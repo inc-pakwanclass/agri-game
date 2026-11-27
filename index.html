@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Agri Story Studio – เกมบทที่ 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@400;500;600&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F0E3; --card:#FBF9F0; --ink:#2F3A22; --muted:#6B705C; --sage:#DEE5D3; --sage2:#C9D6B8;
+  --line:#DAD6C1; --accent:#5E7F2E; --accent2:#7A9A3A; --gold:#C9A646; --bad:#B5543C; --good:#4F7F2A;
+  --serif:'Noto Serif Thai',Georgia,serif; --sans:'Noto Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:16px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;overflow:auto}
+.center-wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:28px;padding:28px}
+.btn{border:0;border-radius:999px;padding:12px 22px;background:var(--ink);color:#F7F4E8;font-weight:600;transition:transform .08s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sec{background:var(--sage);color:var(--ink)}
+.btn.gold{background:var(--gold);color:#2b2a1d}
+.btn.sm{padding:8px 14px;font-size:14px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:14px;color:var(--muted);font-weight:500}
+.field input,.field select,.field textarea{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:11px 14px;color:var(--ink);outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent2)}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+.muted{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--sage);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+.badge-demo{position:fixed;left:12px;bottom:12px;z-index:90;background:#fff6d8;border:1px solid #e8d79a;color:#6b5a14;border-radius:999px;padding:4px 12px;font-size:12px}
+
+/* ---------- Join ---------- */
+.logo-big{font-size:44px;line-height:1}
+.join-card{width:min(460px,100%)}
+.join-card h1{font-size:30px;margin:10px 0 4px}
+.hostlink{background:none;border:0;color:var(--muted);text-decoration:underline;margin-top:14px;font-size:14px}
+
+/* ---------- Avatar creator ---------- */
+.av-wrap{width:min(900px,100%);display:grid;grid-template-columns:300px 1fr;gap:22px}
+@media (max-width:760px){.av-wrap{grid-template-columns:1fr}}
+.av-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--sage);border-radius:24px;padding:18px}
+.av-preview canvas{width:220px;height:260px}
+.opt-row{margin-bottom:14px}
+.opt-row .lbl{font-size:14px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:38px;height:38px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1.5px var(--line) inset}
+.sw.on{border-color:var(--ink)}
+.chipopt{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px}
+.chipopt.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ---------- World ---------- */
+#world{overflow:hidden;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud-top{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:flex-start;pointer-events:none;flex-wrap:wrap}
+.hud-box{pointer-events:auto;background:rgba(251,249,240,.94);border:1.5px solid var(--line);border-radius:20px;padding:10px 16px;box-shadow:0 4px 14px rgba(47,58,34,.08)}
+.hud-me{display:flex;align-items:center;gap:12px}
+.hud-me .nm{font-weight:700}
+.hud-pts{font-family:var(--serif);font-size:22px;font-weight:700}
+.hud-quest{max-width:420px;font-size:14px}
+.hud-quest b{font-family:var(--serif)}
+.hud-right{margin-left:auto;display:flex;gap:8px}
+.hud-bottom{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;width:calc(100% - 24px)}
+.enter-btn{pointer-events:auto;font-size:18px;padding:14px 28px;box-shadow:0 8px 20px rgba(47,58,34,.25);animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.hint{background:rgba(47,58,34,.78);color:#F3F0E3;border-radius:999px;padding:6px 14px;font-size:13px;text-align:center}
+.toast{position:fixed;top:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;z-index:200;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:pop .2s}
+
+/* ---------- Modal (stages) ---------- */
+.modal{position:fixed;inset:0;background:rgba(47,58,34,.45);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.panel{background:var(--card);border-radius:28px;width:min(980px,100%);max-height:calc(100% - 8px);overflow:auto;padding:26px 28px;position:relative;border:1.5px solid var(--line)}
+.panel-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.panel-head .num{font-family:var(--serif);font-size:46px;line-height:1}
+.panel-head h2{font-size:24px}
+.closex{position:absolute;top:14px;right:16px;background:var(--sage);border:0;border-radius:50%;width:38px;height:38px;font-size:18px}
+.progress{display:flex;gap:6px;margin:12px 0 18px}
+.progress i{flex:1;height:6px;border-radius:6px;background:var(--line)}
+.progress i.done{background:var(--accent2)}
+.progress i.now{background:var(--gold)}
+.qtitle{font-family:var(--serif);font-size:21px;font-weight:600;margin:0 0 6px}
+.qsub{color:var(--muted);margin:0 0 16px;font-size:15px}
+.mcq{display:grid;gap:10px}
+.mcq button{text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;line-height:1.55;color:var(--ink)}
+.mcq button:hover{border-color:var(--accent2)}
+.mcq button.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.mcq button.right{background:#E7F0DA;border-color:var(--good)}
+.mcq button.wrong{background:#F6E2DA;border-color:var(--bad)}
+.feedback{margin-top:16px;border-radius:18px;padding:14px 16px;line-height:1.6}
+.feedback.ok{background:#E7F0DA}
+.feedback.no{background:#F6E2DA}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.tag-graded{font-size:12px;background:#fff6d8;border:1px solid #e8d79a;border-radius:999px;padding:2px 10px;color:#6b5a14;margin-left:8px;vertical-align:middle;font-family:var(--sans);font-weight:500}
+
+/* drag chips */
+.pool{display:flex;flex-wrap:wrap;gap:10px;min-height:64px;padding:12px;background:var(--sage);border-radius:18px;margin-bottom:14px}
+.chip{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;max-width:260px;box-shadow:0 2px 6px rgba(47,58,34,.07)}
+.chip.selected{outline:3px solid var(--gold)}
+.chip.ghost{position:fixed;z-index:500;pointer-events:none;opacity:.92;transform:rotate(-2deg);box-shadow:0 12px 26px rgba(0,0,0,.2)}
+.zone{border:2px dashed var(--sage2);border-radius:16px;min-height:82px;padding:8px;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.55);transition:background .15s}
+.zone.hover{background:#EEF4E4;border-color:var(--accent2)}
+.zone .zl{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.3px}
+.zone.right{border-style:solid;border-color:var(--good);background:#E7F0DA}
+.zone.wrong{border-style:solid;border-color:var(--bad);background:#F6E2DA}
+.zone .chip{max-width:none}
+
+/* freytag */
+.fr-stage{position:relative;height:330px;margin-bottom:6px}
+.fr-stage svg{position:absolute;inset:0;width:100%;height:100%}
+.fr-zones{position:absolute;inset:0}
+.fr-zones .zone{position:absolute;width:19%;min-height:96px}
+@media (max-width:760px){
+  .fr-stage{height:auto}.fr-stage svg{display:none}.fr-zones{position:static;display:grid;gap:8px}
+  .fr-zones .zone{position:static;width:auto}
+}
+/* matrix */
+.mx{display:grid;grid-template-columns:34px 1fr 1fr;grid-template-rows:1fr 1fr 30px;gap:8px;height:380px}
+.mx .ax-y{grid-row:1/3;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-size:13px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
+.mx .ax-x{grid-column:2/4;display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:600;padding:4px 6px}
+.mx .zone{min-height:0}
+@media (max-width:760px){.mx{height:auto;grid-template-rows:auto auto 30px}.mx .zone{min-height:120px}}
+
+/* crap fixer */
+.crap{display:grid;grid-template-columns:1fr 330px;gap:20px}
+@media (max-width:820px){.crap{grid-template-columns:1fr}}
+.poster{background:#FFFDF5;border:1.5px solid var(--line);border-radius:16px;height:430px;position:relative;overflow:hidden}
+.poster>*{position:absolute;transition:all .25s}
+.ctrl{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.ctrl .t{font-weight:700;font-size:14px;margin-bottom:8px}
+.ctrl input[type=range]{width:100%}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mini-posters{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+.mp{width:200px;height:260px;border-radius:12px;background:#FFFDF5;border:1.5px solid var(--line);position:relative;overflow:hidden;padding:14px}
+
+/* team */
+.brief{background:var(--sage);border-radius:22px;padding:18px 20px;margin-bottom:16px}
+.brief h3{font-size:22px;margin-bottom:6px}
+.brief ul{margin:8px 0 0;padding-left:20px;line-height:1.7}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.story5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media (max-width:900px){.story5{grid-template-columns:1fr}}
+.story5 textarea{height:96px;resize:none;font-size:14px}
+.phone{width:280px;margin:0 auto;background:#1f241a;border-radius:34px;padding:12px}
+.phone .scr{background:#fff;border-radius:24px;overflow:hidden}
+.phone .post-img{height:200px;display:flex;align-items:center;justify-content:center;font-size:64px;background:linear-gradient(135deg,#DEE5D3,#C9D6B8)}
+.phone .post-body{padding:12px;font-size:14px;line-height:1.5}
+.stats{display:flex;justify-content:space-around;padding:10px;border-top:1px solid #eee;font-weight:700}
+.stats span small{display:block;font-weight:400;color:var(--muted);font-size:11px;text-align:center}
+.fit{display:grid;gap:6px;margin-top:12px}
+.fit div{display:flex;justify-content:space-between;background:#fff;border-radius:12px;padding:8px 12px;font-size:14px}
+.pitch-card{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:16px;cursor:pointer}
+.pitch-card.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.pitch-card.mine{opacity:.5;cursor:not-allowed}
+.pitch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+
+/* ---------- Host ---------- */
+#host{background:var(--bg)}
+.host-wrap{padding:20px;display:grid;grid-template-columns:1.35fr 1fr;gap:18px;min-height:100%}
+@media (max-width:1000px){.host-wrap{grid-template-columns:1fr}}
+.host-head{grid-column:1/-1;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.host-head h1{font-size:28px}
+.phases{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.phases button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:9px 16px;font-weight:600}
+.phases button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.host-map{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:24px;overflow:hidden;min-height:420px}
+.host-map canvas{width:100%;height:100%;display:block}
+.statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:12px 14px}
+.stat b{font-family:var(--serif);font-size:30px;display:block;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+.lb{background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:16px 18px}
+.lb h3{font-size:19px;margin-bottom:10px}
+.lbrow{display:grid;grid-template-columns:28px 92px 1fr 64px;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.lbbar{height:16px;border-radius:8px;background:var(--sage);overflow:hidden}
+.lbbar i{display:block;height:100%;background:var(--accent2);border-radius:8px;transition:width .6s}
+.podium{position:fixed;inset:0;background:rgba(243,240,227,.97);z-index:150;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.podium .pods{display:flex;align-items:flex-end;gap:16px}
+.pod{width:180px;border-radius:22px 22px 0 0;background:var(--sage);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:14px;font-family:var(--serif)}
+.pod .pl{font-size:44px}
+.pod .gn{font-size:24px;font-weight:700}
+.confetti{position:fixed;top:-20px;font-size:22px;z-index:160;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+table.mini{border-collapse:collapse;width:100%;font-size:14px}
+table.mini td{padding:5px 6px;border-bottom:1px solid var(--line)}
+
+/* ================= PIXEL FARM THEME ================= */
+:root{ --bg:#2C86C9; --card:#F7E9C4; --ink:#4A2C14; --muted:#7A5A3A; --sage:#E9D3A0; --sage2:#C9A66B; --line:#C9A66B; --accent:#4F8A2B; --accent2:#6DA83A; --gold:#F2B33D;
+  --serif:'Mitr','Noto Sans Thai',sans-serif; --pix:'Pixelify Sans','Mitr',monospace; }
+html,body{background:#2C86C9}
+#join,#avatar,#host{background:
+  repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 4px, transparent 4px 24px),
+  radial-gradient(circle at 50% 40%, #48A7D8 0 30%, #2C86C9 55%, #1E5FA8 100%);}
+.card,.panel,.lb,.stat,.host-map,.hud-box{border:4px solid #5A3418!important;border-radius:6px!important;background:#F7E9C4!important;
+  box-shadow:inset 0 0 0 3px #E2B979, 0 6px 0 #3B220F!important}
+.btn{border-radius:6px;border:3px solid #2F5A16;background:#6DA83A;color:#fff;box-shadow:0 4px 0 #2F5A16;text-shadow:0 1px 0 rgba(0,0,0,.35);font-family:var(--serif);font-weight:500}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #2F5A16}
+.btn.sec{background:#E8C98A;color:#4A2C14;border-color:#8A5A2B;box-shadow:0 4px 0 #8A5A2B;text-shadow:none}
+.btn.gold{background:#F2B33D;color:#4A2C14;border-color:#8A5A12;box-shadow:0 4px 0 #8A5A12;text-shadow:none}
+.field input,.field select,.field textarea{border:3px solid #A8743F;border-radius:4px;background:#FFF8E4}
+.pill{border-radius:4px;background:#E9D3A0;border:2px solid #A8743F}
+.sw{border-radius:4px}.chipopt{border-radius:4px;border:2px solid #A8743F;background:#FFF8E4}
+.chipopt.on{background:#6DA83A;border-color:#2F5A16;color:#fff}
+.mcq button{border:3px solid #C9A66B;border-radius:6px;background:#FFF8E4}
+.mcq button.sel{border-color:#4A2C14;box-shadow:none;background:#FBEBC0}
+.chip{border:2px solid #A8743F;border-radius:4px;background:#FFF8E4;box-shadow:0 3px 0 #C9A66B}
+.zone{border:3px dashed #A8743F;border-radius:6px;background:rgba(255,248,228,.6)}
+.pool{border-radius:6px;background:#E9D3A0;border:3px solid #C9A66B}
+.ctrl,.brief,.pitch-card,.fit div{border-radius:6px!important}
+.brief{border:3px solid #C9A66B}
+.progress i{border-radius:0;height:8px}
+.closex{border-radius:4px;background:#E8C98A;border:3px solid #8A5A2B}
+.panel-head .num,.hud-pts,.stat b{font-family:var(--pix)}
+.hint{border-radius:4px;background:rgba(59,34,15,.85)}
+.toast{border-radius:6px;background:#4A2C14;border:3px solid #E2B979}
+.tag-graded{border-radius:4px}
+.badge-demo{border-radius:4px}
+.lbbar{border-radius:0;background:#E9D3A0}.lbbar i{border-radius:0}
+.phases button{border-radius:6px;border:3px solid #8A5A2B;background:#E8C98A;color:#4A2C14}
+.phases button.on{background:#6DA83A;border-color:#2F5A16;color:#fff}
+.host-head h1,.host-head .muted{color:#fff;text-shadow:0 2px 0 #1E5FA8}
+.quick{width:100%;margin-top:10px}
+.demo-bar{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;background:rgba(247,233,196,.95);border:3px solid #5A3418;border-radius:6px;padding:6px 8px;font-size:12px;z-index:5;max-width:140px}
+.demo-bar button{border:2px solid #8A5A2B;background:#E8C98A;border-radius:4px;padding:4px 8px;font-size:12px;color:#4A2C14}
+.demo-bar button.on{background:#6DA83A;color:#fff;border-color:#2F5A16}
+canvas{image-rendering:pixelated}
+</style>
+</head>
+<body>
+
+<!-- JOIN -->
+<section id="join" class="screen">
+  <div class="center-wrap">
+    <div class="card join-card">
+      <div class="logo-big">🌾</div>
+      <h1>Agri Story Studio</h1>
+      <p class="muted" style="margin:0 0 20px">เกมบทที่ 3 · การสร้างสื่อสร้างสรรค์ผ่านสื่อดิจิทัลในภาคการเกษตร</p>
+      <form id="joinForm">
+        <div class="field"><label>รหัสนักศึกษา</label><input id="jId" inputmode="numeric" autocomplete="off" placeholder="เช่น 6704101xxx"></div>
+        <div class="field"><label>ชื่อ-นามสกุล</label><input id="jName" autocomplete="off" placeholder="ชื่อจริง นามสกุล"></div>
+        <div class="field"><label>กลุ่ม</label><select id="jGroup"></select></div>
+        <div class="err" id="jErr"></div>
+        <button class="btn" style="width:100%" type="submit">ถัดไป: สร้างตัวละคร →</button>
+        <button class="btn gold quick" type="button" id="quickTest">🎮 ทดลองเล่นด้วยรหัสสมมติ</button>
+      </form>
+      <button class="hostlink" id="toHost">สำหรับอาจารย์ (หน้าจอ Host)</button>
+    </div>
+  </div>
+</section>
+
+<!-- AVATAR -->
+<section id="avatar" class="screen hidden">
+  <div class="center-wrap">
+    <div class="card" style="width:min(940px,100%)">
+      <h2 style="font-size:26px;margin-bottom:4px">สร้างเกษตรกรนักเล่าเรื่องของคุณ</h2>
+      <p class="muted" style="margin:0 0 18px">ตัวละครนี้จะเดินอยู่ในฟาร์มเดียวกับเพื่อนทั้งห้อง</p>
+      <div class="av-wrap">
+        <div class="av-preview"><canvas id="avCv" width="220" height="260"></canvas><div id="avName" style="font-weight:700;margin-top:6px"></div></div>
+        <div id="avOpts"></div>
+      </div>
+      <div class="actions"><button class="btn sec" id="avRand">🎲 สุ่ม</button><button class="btn" id="avGo">เข้าสู่ฟาร์ม 🌱</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- WORLD -->
+<section id="world" class="screen hidden">
+  <canvas id="cv"></canvas>
+  <div class="hud-top">
+    <div class="hud-box hud-me"><canvas id="hudAv" width="44" height="52" style="width:44px;height:52px"></canvas><div><div class="nm" id="hudName"></div><div class="muted" style="font-size:13px" id="hudGroup"></div></div><div style="margin-left:8px;text-align:right"><div class="hud-pts" id="hudPts">0</div><div class="muted" style="font-size:12px">คะแนน</div></div></div>
+    <div class="hud-box hud-quest" id="hudQuest"></div>
+    <div class="hud-right"><button class="btn sec sm" id="btnBoard" style="pointer-events:auto">🏆 อันดับ</button><button class="btn sec sm" id="btnAv" style="pointer-events:auto">👕 แต่งตัว</button></div>
+  </div>
+  <div class="hud-bottom"><button class="btn gold enter-btn hidden" id="enterBtn"></button><div class="hint" id="hint">เดินด้วยปุ่มลูกศร / W A S D หรือแตะ-คลิกพื้นเพื่อเดิน · เข้าใกล้ประตูแล้วกด E หรือ Enter</div></div>
+</section>
+
+<!-- MODAL -->
+<div id="modal" class="modal hidden"><div class="panel" id="panel"></div></div>
+
+<!-- HOST -->
+<section id="host" class="screen hidden">
+  <div id="hostLogin" class="center-wrap">
+    <div class="card join-card">
+      <h1 style="font-size:26px">หน้าจอ Host</h1>
+      <p class="muted">ใส่ PIN อาจารย์เพื่อควบคุมเกม</p>
+      <div class="field"><input id="hPin" type="password" inputmode="numeric" placeholder="PIN"></div>
+      <div class="err" id="hErr"></div>
+      <div class="actions"><button class="btn sec" id="hBack">กลับ</button><button class="btn" id="hGo">เข้าหน้าควบคุม</button></div>
+    </div>
+  </div>
+  <div id="hostMain" class="host-wrap hidden">
+    <div class="host-head">
+      <div><h1>🌾 Agri Story Studio</h1><div class="muted" id="hUrl"></div></div>
+      <div class="phases" id="phaseBtns"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="statrow" id="hStats"></div>
+      <div class="host-map" id="hMapWrap"><canvas id="hMap"></canvas></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap" id="hTools"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="lb"><h3>อันดับทีม</h3><div id="hTeams"></div><div class="muted" style="font-size:12px;margin-top:8px">คะแนนทีม = ค่าเฉลี่ยคะแนนเดี่ยวของสมาชิก + คะแนนแคมเปญจำลอง (สูงสุด 300) + โหวต × 15</div></div>
+      <div class="lb"><h3>Top 5 รายบุคคล</h3><div id="hTop"></div></div>
+    </div>
+  </div>
+</section>
+
+<script src="config.js"></script>
+<script>
+/* =====================================================================
+   CONFIG
+   ===================================================================== */
+const CONFIG = {
+  GROUPS: 12,
+  ID_REGEX: /^\d{10}$/,          // รหัสนักศึกษา 10 หลัก (แก้ได้)
+  DEMO_PIN: '2468',              // PIN ในโหมดทดลอง (โหมดจริงใช้ค่าใน Code.gs)
+  POLL_MS: 8000,                 // ส่งตำแหน่ง/เช็กสถานะทุก ~8–10 วินาที (เหมาะกับ ~100 คน)
+  VOTE_POINTS: 15,
+};
+const PHASES = [
+  {k:'lobby',  t:'1 · รอเริ่ม'},
+  {k:'solo',   t:'2 · ด่านเดี่ยว'},
+  {k:'team',   t:'3 · ภารกิจทีม'},
+  {k:'vote',   t:'4 · โหวต'},
+  {k:'results',t:'5 · ประกาศผล'},
+];
+const GROUP_COLORS = ['#5E7F2E','#B5543C','#3F6E8C','#C9A646','#7A4E8C','#2F8F7A','#C46F2B','#8C3F5E','#4E5E8C','#6E8C3F','#8C6E3F','#3F8C8C'];
+
+/* =====================================================================
+   BRANDS (อิงข้อมูลที่เผยแพร่จริง · ตัวเลขยอด engagement ในเกมเป็นตัวเลขจำลอง)
+   ===================================================================== */
+const BRANDS = [
+  {name:'โอ้กะจู๋', where:'เชียงใหม่', emoji:'🥗',
+   facts:['เพื่อนมัธยม 3 คนในเชียงใหม่เริ่มปลูกผักอินทรีย์บนที่ดินเพียง 1 ไร่','ช่วงแรกเจอน้ำท่วมและพายุจนโรงเรือนเสียหาย ต้องสร้างใหม่ให้แข็งแรงกว่าเดิม','สโลแกน “ปลูกผักเพราะรักแม่” ต่อยอดเป็นร้านอาหารผักจากแปลงถึงจาน'],
+   goal:'ชวนนักศึกษาและคนวัยเริ่มทำงานมาลองเมนูผักจากแปลงถึงจาน เพราะรู้สึกผูกพันกับเรื่องราวของแบรนด์',
+   q:['inspire'], plat:['TikTok','Instagram'], fmt:['VDO']},
+  {name:'ฟาร์มฝันแม่', where:'ราชบุรี', emoji:'🥬',
+   facts:['ลูกชายสานต่อความรู้เกษตรอินทรีย์จากคุณแม่ที่ทำมานานกว่าสิบปี','พลิกที่ดินไร่มันสำปะหลังโล่ง ๆ เป็นแปลงผักอินทรีย์ 15 ไร่','ปลูกผักหมุนเวียนตามฤดูกาลกว่า 40 รายการ'],
+   goal:'ให้พ่อแม่คนเมืองเข้าใจว่าทำไมผักตามฤดูกาลและการปลูกหมุนเวียนถึงดีต่อครอบครัว',
+   q:['educate'], plat:['Facebook'], fmt:['Infographic']},
+  {name:'ไร่ดินดีใจ', where:'อุทัยธานี', emoji:'🌾',
+   facts:['สองสามีภรรยากลับบ้านมาทำไร่หมุนเวียนแบบอินทรีย์ 20 ไร่','จุดเริ่มต้นคือผืนดินแห้งแล้งจนแตกระแหง เหมือนไม่เคยปลูกอะไรมาก่อน','ค่อย ๆ ฟื้นดินจนกลับมามีชีวิต'],
+   goal:'ทำให้คนรุ่นใหม่รู้จักและอยากติดตามชีวิตเกษตรกรอินทรีย์แบบสนุก ๆ',
+   q:['entertain'], plat:['TikTok','YouTube'], fmt:['VDO']},
+  {name:'ฟาร์มโตะ', where:'ปทุมธานี', emoji:'📱',
+   facts:['ผู้ก่อตั้งเป็น Young Smart Farmer ที่ทำเกษตรเฉพาะวันหยุด','ตั้งขึ้นโดย 3 เพื่อน: สายเกษตร สายประชาสัมพันธ์-การตลาด และสายแอป-เทคโนโลยี','ตั้งใจเป็นตัวกลางช่วยเกษตรกรทั่วประเทศ'],
+   goal:'โน้มน้าวเกษตรกรรุ่นใหม่ให้สมัครเข้าร่วมเครือข่าย โดยเห็นประโยชน์ชัดเจนเป็นข้อ ๆ',
+   q:['convince'], plat:['LINE OA','Facebook'], fmt:['Infographic']},
+  {name:'ดอยคำ', where:'เชียงใหม่ (ฝาง)', emoji:'🍓',
+   facts:['ถือกำเนิดจากโรงงานหลวงอาหารสำเร็จรูปที่ 1 (ฝาง) เพื่อรับซื้อผลผลิตเกษตรกรในราคาที่เป็นธรรม','แคมเปญ “ดอยคำขอโทษ” ยอมรับตรง ๆ เรื่องรสชาติ แต่ชูประโยชน์','แคมเปญนี้ช่วยขยายฐานลูกค้าไปยังนักศึกษาและวัยทำงานตอนต้น'],
+   goal:'ให้คนรุ่นใหม่เลือกซื้อดอยคำเพราะรู้สึกว่าได้ช่วยเกษตรกรบนดอย',
+   q:['inspire'], plat:['Instagram','TikTok'], fmt:['VDO']},
+  {name:"Jones' Salad", where:'กรุงเทพฯ', emoji:'🥑',
+   facts:['ผู้ก่อตั้งเคยตรวจพบเนื้องอกที่เสี่ยงเป็นมะเร็ง จึงหันมาดูแลสุขภาพ แต่หาสลัดดี ๆ ในเมืองยาก','ได้สูตรน้ำสลัดจากคุณ Jones แล้วเปิดแผงเล็ก ๆ สาขาแรกที่จามจุรีสแควร์ด้วยงบโปรโมตน้อยมาก','ตัวการ์ตูน “ลุงโจนส์” เล่าเรื่องสุขภาพเข้าใจยากให้สนุก'],
+   goal:'ให้ความรู้เรื่องกินผักและสุขภาพแบบเข้าใจง่าย จนคนอยากแชร์ต่อ',
+   q:['educate','entertain'], plat:['Facebook','Instagram'], fmt:['Image','Infographic']},
+  {name:'แม่ปลูกลูกขาย', where:'เชียงใหม่', emoji:'🥤',
+   facts:['คุณแม่ปลูกพืชผลเมืองหนาว เช่น อะโวคาโด สตรอว์เบอร์รี','ลูกนำผลผลิตมาขายเป็นเมนู เริ่มจากตลาดนัดในเชียงใหม่','เติบโตเป็นแฟรนไชส์อโวคาโดปั่นกว่า 90 สาขา'],
+   goal:'โน้มน้าวคนรุ่นใหม่ที่อยากมีธุรกิจของตัวเองให้สนใจเปิดแฟรนไชส์',
+   q:['convince'], plat:['Facebook','TikTok'], fmt:['VDO']},
+];
+const brandOf = g => BRANDS[(Number(g)-1) % BRANDS.length];
+const QUAD = {entertain:'Entertain (ให้ความบันเทิง)', inspire:'Inspire (สร้างแรงบันดาลใจ)', educate:'Educate (ให้ความรู้)', convince:'Convince (โน้มน้าวให้ซื้อ)'};
+
+/* =====================================================================
+   STAGES (คะแนน Quiz 2 = ข้อที่มีป้าย "นับคะแนน" รวม 10 ข้อ)
+   ===================================================================== */
+const STAGES = {
+ s1:{num:1, title:'บ้านนักเล่าเรื่อง', sub:'Storytelling & Freytag Pyramid', qIdx:[0,1,2], items:[
+  {type:'mcq', title:'ข้อความไหนคือ Storytelling Marketing?', sub:'อ่านแล้วเลือก 1 ข้อ',
+   opts:['สลัดผักสด น้ำสลัดสูตรพิเศษ สะอาด ราคาคุ้มค่า สั่งได้ทุกสาขา',
+         'วันที่หมอบอกว่าก้อนเนื้อมีโอกาสเป็นมะเร็งสูง ชายหนุ่มคนหนึ่งตัดสินใจหันมากินผัก แต่ในเมืองกลับหาสลัดดี ๆ กินยาก… สลัดจานนี้จึงเกิดขึ้น เพื่อทุกคนที่อยากดูแลตัวเองเหมือนเขา',
+         'ลด 50% วันนี้วันเดียว! สลัดทุกเมนู รีบเลย',
+         'สลัดของเราแคลอรีต่ำ ไฟเบอร์สูง วิตามินครบ'],
+   ans:1, exp:'ข้อนี้มีตัวละคร ปัญหา (Conflict) และทางออก ทำให้คนอินและจำได้ ส่วนข้ออื่นเป็นการบอกคุณสมบัติหรือโปรโมชันแบบ Traditional marketing'},
+  {type:'freytag', title:'เรียงเรื่องโอ้กะจู๋ให้ขึ้นยอดพีระมิด', sub:'ลาก (หรือแตะแล้วแตะช่อง) การ์ดไปวางบน Freytag Pyramid ให้ถูกลำดับ',
+   cards:[
+     {id:'exp', t:'เพื่อนมัธยม 3 คนในเชียงใหม่ เริ่มปลูกผักอินทรีย์บนที่ดินเพียง 1 ไร่'},
+     {id:'con', t:'น้ำท่วมและพายุถล่ม โรงเรือนพัง ปลูกผักต่อไม่ได้'},
+     {id:'cli', t:'ทางแยกครั้งใหญ่: จะเลิก หรือจะสร้างใหม่ให้แข็งแรงกว่าเดิม?'},
+     {id:'res', t:'สร้างโรงเรือนใหม่ด้วยไม้สักผสมเหล็ก แล้วเสิร์ฟผักจากแปลงถึงจาน'},
+     {id:'clu', t:'“ปลูกผักเพราะรักแม่” กลายเป็นแบรนด์ที่คนทั้งประเทศจำได้'}],
+   slots:[{id:'exp',t:'The Exposition'},{id:'con',t:'The Conflict'},{id:'cli',t:'The Climax'},{id:'res',t:'The Resolution'},{id:'clu',t:'The Conclusion'}],
+   exp:'โครง Freytag เริ่มจากปูพื้นตัวละคร → ปัญหา → จุดพีค → คลี่คลาย → บทสรุปและข้อคิด (เรื่องนี้เรียบเรียงใหม่จากบทสัมภาษณ์แบรนด์เพื่อใช้สอน)'},
+  {type:'mcq', title:'จากงานวิจัยในสไลด์ เรื่องเล่าช่วยให้คนจดจำได้มากกว่าการบอกข้อเท็จจริงล้วน ๆ สูงสุดประมาณเท่าไร?',
+   opts:['2%','22%','55%','88%'], ans:1, exp:'Enhanced Brand Recall: เรื่องเล่าถูกจดจำได้มากกว่าข้อเท็จจริงล้วน ๆ สูงสุดราว 22%'},
+ ]},
+ s2:{num:2, title:'ตลาดคอนเทนต์', sub:'Content Marketing Matrix & Visual Format', qIdx:[3,4,5], items:[
+  {type:'matrix', title:'วางคอนเทนต์ฟาร์มให้ถูกช่องใน Content Marketing Matrix', sub:'แกนนอน: Awareness → Purchase · แกนตั้ง: Emotional ↕ Rational',
+   cards:[
+     {id:'entertain', t:'🎲 ควิซ “คุณเป็นผักชนิดไหน?”'},
+     {id:'inspire',   t:'⭐ รีวิวลูกค้า + ดาวเรตติ้งจากคนที่สั่งกล่องผักจริง'},
+     {id:'educate',   t:'📊 อินโฟกราฟิก 5 ขั้นตอนปลูกผักไฮโดรโปนิกส์'},
+     {id:'convince',  t:'💰 ตารางเทียบราคาแพ็กเกจกล่องผักรายเดือน'}],
+   exp:'Entertain = Emotional+Awareness (ควิซ เกม ไวรัล) · Inspire = Emotional+Purchase (รีวิว คอมมูนิตี้) · Educate = Rational+Awareness (บทความ อินโฟกราฟิก) · Convince = Rational+Purchase (เทียบราคา เคสสตัดี้ เดโม)'},
+  {type:'mcq', title:'ฟาร์มอยากเล่าผลเปรียบเทียบ “ปลูกแบบเดิม vs ใช้โดรน” ทั้งต้นทุน เวลา และผลผลิต ให้เข้าใจในภาพเดียว ควรเลือก Visual content format แบบไหน?',
+   opts:['ภาพถ่ายโดรนสวย ๆ 1 ภาพ','Infographic','คลิปวิดีโอยาว 15 นาที','โพสต์ข้อความยาวล้วน'], ans:1,
+   exp:'Infographic เหมาะกับข้อมูลเชิงตัวเลขและการเปรียบเทียบ เพราะเข้าใจง่าย แชร์ได้ และข้ามกำแพงภาษา'},
+  {type:'mcq', title:'แคมเปญ “ดอยคำขอโทษ” ใช้วิธีเล่าเรื่องแบบใด?',
+   opts:['ลดราคาแรง ๆ เพื่อกระตุ้นยอดขาย','จ้างดาราดังมารีวิวรสชาติ','ยอมรับจุดอ่อนเรื่องรสชาติอย่างจริงใจ แล้วพลิกเป็นจุดแข็งด้านประโยชน์','บอกข้อมูลโภชนาการเป็นตารางล้วน ๆ'], ans:2,
+   exp:'ดอยคำหยิบมุมลบที่ผู้บริโภครู้สึกมาพูดตรง ๆ แล้วพลิกเป็นมุมบวก สร้างความจริงใจ (Increased Trust) และดึงคนรุ่นใหม่ได้'},
+ ]},
+ s3:{num:3, title:'สตูดิโอ C.R.A.P.', sub:'Contrast · Repetition · Alignment · Proximity', qIdx:[6,7,8,9], items:[
+  {type:'crapfix', title:'คลินิกซ่อมโปสเตอร์: ปรับให้ถูกหลัก C.R.A.P. ครบ 4 ข้อ', sub:'ลองขยับตัวปรับ แล้วดูโปสเตอร์เปลี่ยนแบบสด ๆ'},
+  {type:'mcq', visual:'contrast', title:'โปสเตอร์นี้ผิดหลักข้อไหนชัดที่สุด?', opts:['Contrast','Repetition','Alignment','Proximity'], ans:0,
+   exp:'ทุกข้อความขนาดและน้ำหนักเท่ากัน ตาเลยไม่รู้จะอ่านอะไรก่อน ต้องสร้างลำดับความสำคัญด้วยขนาด สี และความหนา'},
+  {type:'mcq', visual:'repetition', title:'โพสต์ซีรีส์ 3 ชิ้นของแบรนด์เดียวกันนี้ผิดหลักข้อไหน?', opts:['Contrast','Repetition','Alignment','Proximity'], ans:1,
+   exp:'ซีรีส์เดียวกันแต่ฟอนต์ สี และเลย์เอาต์ไม่ซ้ำกันเลย แบรนด์จึงไม่มีระบบ คนจำไม่ได้ ต้องใช้ Repetition ให้สม่ำเสมอ'},
+  {type:'mcq', visual:'proximity', title:'โปสเตอร์ประกาศตลาดนัดนี้ผิดหลักข้อไหน?', opts:['Contrast','Repetition','Alignment','Proximity'], ans:3,
+   exp:'วัน เวลา สถานที่ ซึ่งเป็นข้อมูลชุดเดียวกัน ถูกวางกระจายห่างกัน แต่กลับวางชิดสิ่งที่ไม่เกี่ยวกัน ควรจัดกลุ่มข้อมูลที่เกี่ยวข้องไว้ใกล้กัน'},
+ ]},
+};
+const ITEM_COUNT = 10;
+
+/* =====================================================================
+   UTIL
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k);}catch(e){} }
+};
+function show(id){ ['join','avatar','world','host'].forEach(s => $('#'+s).classList.toggle('hidden', s!==id)); }
+function toast(msg, ms=2600){ const d=document.createElement('div'); d.className='toast'; d.textContent=msg; document.body.appendChild(d); setTimeout(()=>d.remove(), ms); }
+const rnd = (a,b)=> a+Math.random()*(b-a);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+/* =====================================================================
+   BACKEND: LIVE (Google Apps Script) หรือ DEMO (localStorage)
+   ===================================================================== */
+/* ---------- LIVE = Supabase (ตั้งค่าใน config.js) · ไม่มีค่า = โหมดทดลอง ---------- */
+const SBCFG = window.GAME_CONFIG || {};
+const LIVE = !!(SBCFG.SUPABASE_URL && SBCFG.SUPABASE_ANON_KEY);
+const POLL = LIVE ? 2000 : CONFIG.POLL_MS;
+const NO_RETRY = /PIN|ไม่ถูกต้อง|ไม่ได้|ปิดรับ|ยังไม่เปิด|ไม่พบ/;
+async function rpc1(fn, body){
+  const url = String(SBCFG.SUPABASE_URL).replace(/\/+$/,'') + '/rest/v1/rpc/' + fn;
+  const r = await fetch(url, {method:'POST', headers:{'apikey':SBCFG.SUPABASE_ANON_KEY, 'Authorization':'Bearer '+SBCFG.SUPABASE_ANON_KEY, 'Content-Type':'application/json'}, body: JSON.stringify(body||{})});
+  const txt = await r.text(); let j; try{ j = JSON.parse(txt); }catch(e){ j = txt; }
+  if(!r.ok) throw new Error((j && j.message) || ('HTTP '+r.status));
+  return j;
+}
+// เน็ตสะดุด/คนเข้าพร้อมกันมาก → ลองใหม่อัตโนมัติ (ฐานข้อมูลกันข้อมูลซ้ำไว้แล้ว)
+async function rpc(fn, body, retry=true){
+  for(let a=0; a<4; a++){
+    try{ return await rpc1(fn, body); }
+    catch(e){ if(!retry || a===3 || NO_RETRY.test(e.message)) throw e; await new Promise(r => setTimeout(r, 700*(a+1) + Math.random()*1200)); }
+  }
+}
+const ROSTER = {}; let rosterAt = 0;
+const Demo = (() => {
+  const K = 'asg_demo_db_v1';
+  const load = () => store.get(K, null) || {phase:'lobby', players:{}, pos:{}, pitches:{}, votes:{}};
+  const save = db => store.set(K, db);
+  function playerPublic(p){ return {id:p.id, name:p.name, group:p.group, av:p.av, items:p.items||{}, stages:p.stages||{}, points:p.points||0}; }
+  return {
+    async getState(){ return {phase: load().phase}; },
+    async register(p){ const db=load(); const ex=db.players[p.id];
+      if(ex && ex.name!==p.name) {/* allow update */}
+      db.players[p.id] = Object.assign({items:{}, stages:{}, points:0}, ex||{}, {id:p.id, name:p.name, group:p.group, av:p.av}); save(db);
+      return {ok:true, player: playerPublic(db.players[p.id]), phase: db.phase}; },
+    async heartbeat(p){ const db=load(); db.pos[p.id] = {id:p.id, name:p.name, group:p.group, av:p.av, x:p.x, y:p.y, t:Date.now()};
+      // move bots a little
+      Object.values(db.pos).forEach(o => { if(o.bot){ for(let k=0;k<6;k++){ const nx=o.x+rnd(-170,170), ny=o.y+rnd(-120,120); if(isFree(nx,ny)){ o.x=nx; o.y=ny; break; } } o.t=Date.now(); } });
+      save(db);
+      const others = Object.values(db.pos).filter(o => o.id!==p.id && Date.now()-o.t < 90000);
+      return {phase: db.phase, others}; },
+    async submitStage(id, stage, items, points){ const db=load(); const p=db.players[id]; if(!p) throw new Error('ไม่พบผู้เล่น');
+      if(p.stages[stage]) return {ok:true, dup:true, player:playerPublic(p)};
+      Object.assign(p.items, items); p.stages[stage] = points; p.points = Object.values(p.stages).reduce((a,b)=>a+b,0); save(db); return {ok:true, player:playerPublic(p)}; },
+    async submitPitch(pt){ const db=load(); if(db.pitches[pt.group]) return {ok:false, existing: db.pitches[pt.group]};
+      db.pitches[pt.group] = Object.assign({t:Date.now()}, pt); save(db); return {ok:true, pitch: db.pitches[pt.group]}; },
+    async getPitches(){ return Object.values(load().pitches); },
+    async vote(voterId, group){ const db=load(); const me=db.players[voterId]; if(!me) throw new Error('ไม่พบผู้เล่น');
+      if(String(me.group)===String(group)) throw new Error('โหวตทีมตัวเองไม่ได้'); if(db.votes[voterId]) return {ok:false, already:db.votes[voterId]};
+      db.votes[voterId]=group; save(db); return {ok:true}; },
+    async getBoard(){ const db=load(); return {phase:db.phase, players:Object.values(db.players).map(playerPublic), pitches:Object.values(db.pitches), votes:db.votes, pos:Object.values(db.pos).filter(o=>Date.now()-o.t<90000)}; },
+    async hostCheck(pin){ return pin===CONFIG.DEMO_PIN; },
+    async hostSetPhase(pin, ph){ const db=load(); db.phase=ph; save(db); return true; },
+    async hostReset(pin){ store.del(K); return true; },
+    async hostQuiz2(pin){ return quiz2Rows(Object.values(load().players)); },
+    addBots(n){ const db=load(); const names=['ต้นข้าว','ใบเตย','มะปราง','ข้าวหอม','ดอกคูน','ลำไย','น้ำผึ้ง','สายรุ้ง','ภูผา','ทะเลดาว','ฟ้าใส','ไผ่'];
+      for(let i=0;i<n;i++){ const id='99'+String(Math.floor(Math.random()*1e8)).padStart(8,'0'); const g=1+Math.floor(Math.random()*CONFIG.GROUPS);
+        const items={}; for(let q=0;q<ITEM_COUNT;q++) items['q'+(q+1)] = Math.random()<0.72?1:0;
+        const st={s1:0,s2:0,s3:0}; [0,1,2].forEach(q=>st.s1+=items['q'+(q+1)]*100); [3,4,5].forEach(q=>st.s2+=items['q'+(q+1)]*100); [6,7,8,9].forEach(q=>st.s3+=items['q'+(q+1)]*100);
+        const av = randomAvatar();
+        db.players[id] = {id, name:pick(names)+' (บอท)', group:g, av, items, stages:st, points:st.s1+st.s2+st.s3, bot:true};
+        db.pos[id] = {id, name:db.players[id].name, group:g, av, ...landSpot(), t:Date.now(), bot:true};
+      }
+      for(let g=1; g<=CONFIG.GROUPS; g++){ if(!db.pitches[g] && Math.random()<0.8){ const b=brandOf(g);
+        const pt={group:g, brand:b.name, quad:pick(Object.keys(QUAD)), fmt:pick(['Image','VDO','Infographic']), plat:pick(['TikTok','Facebook','Instagram','LINE OA','YouTube']), hook:'ทีม '+g+' เล่าเรื่อง '+b.name, story:['ตัวละคร','ปัญหา','จุดพีค','ทางออก','ข้อคิด'], by:'บอท'};
+        pt.score = simScore(b, pt); db.pitches[g]=Object.assign({t:Date.now()}, pt);} }
+      const ids=Object.keys(db.players).filter(id=>db.players[id].bot);
+      ids.forEach(id=>{ if(!db.votes[id] && Math.random()<0.7){ let g; do{ g=1+Math.floor(Math.random()*CONFIG.GROUPS);}while(g==db.players[id].group); db.votes[id]=g; } });
+      save(db); }
+  };
+})();
+const API = LIVE ? {
+  getState: () => rpc('gs_get_state'),
+  register: async p => { const r = await rpc('gs_register', {p_id:p.id, p_name:p.name, p_grp:Number(p.group), p_av:p.av});
+    ME.slot = r.player.slot; store.set('asg_me', ME); return r; },
+  heartbeat: async p => {
+    const txt = String(await rpc('gs_beat', {p_slot:ME.slot, p_x:p.x, p_y:p.y, p_d:p.d||1}, false));
+    const k = txt.indexOf('#'), phase = txt.slice(0,k), rest = txt.slice(k+1);
+    const list = rest ? rest.split(';').map(s => { const [sl,x,y,d] = s.split(',').map(Number); return {slot:sl,x,y,d}; }) : [];
+    const unknown = list.some(o => !ROSTER[o.slot]);
+    if((unknown && Date.now()-rosterAt > 4000) || Date.now()-rosterAt > 20000){ rosterAt = Date.now();
+      try{ (await rpc('gs_roster', {}, false)).forEach(o => ROSTER[o.s] = {name:o.n, group:o.g, av:o.a}); }catch(e){} }
+    return {phase, others: list.filter(o => ROSTER[o.slot]).map(o => ({id:'s'+o.slot, x:o.x, y:o.y, dir:o.d, name:ROSTER[o.slot].name, group:ROSTER[o.slot].group, av:ROSTER[o.slot].av}))};
+  },
+  submitStage: (id, st, items) => rpc('gs_submit_stage', {p_id:id, p_stage:st, p_items:items}),
+  submitPitch: p => rpc('gs_submit_pitch', {p}),
+  getPitches: () => rpc('gs_get_pitches'),
+  vote: (id, g) => rpc('gs_vote', {p_voter:id, p_grp:Number(g)}),
+  getBoard: pin => rpc('gs_board', {p_pin:pin||''}),
+  hostCheck: pin => rpc('gs_host_check', {p_pin:pin}),
+  hostSetPhase: (pin, ph) => rpc('gs_host_phase', {p_pin:pin, p_phase:ph}),
+  hostReset: pin => rpc('gs_host_reset', {p_pin:pin}),
+  hostQuiz2: async pin => quiz2Rows((await rpc('gs_board', {p_pin:pin})).players),
+} : Demo;
+
+/* ---------- scoring shared ---------- */
+function rubricLevel(n){ return n>=9?5: n>=7?4: n>=5?3: n>=3?2: n>=1?1:0; }
+function quiz2Rows(players){
+  return players.filter(p=>!p.bot).map(p => {
+    const items = p.items||{}; let n=0; for(let q=1;q<=ITEM_COUNT;q++) n += Number(items['q'+q]||0);
+    const done = ['s1','s2','s3'].every(s => p.stages && p.stages[s]!=null);
+    const lvl = rubricLevel(n); const score = Math.round((lvl*0.9 + (done?5*0.1:0))*100)/100;
+    return {id:p.id, name:p.name, group:p.group, correct:n, level:lvl, onTime:done?'ครบ':'ไม่ครบ', quiz2:score};
+  }).sort((a,b)=> String(a.id).localeCompare(String(b.id)));
+}
+function simScore(brand, pt){
+  let s=0; const parts=[];
+  const q = brand.q.includes(pt.quad); s += q?40:10; parts.push(['ช่อง Matrix ตรงเป้าหมาย', q?40:10, 40]);
+  const pl = brand.plat.includes(pt.plat); s += pl?30:10; parts.push(['แพลตฟอร์มเข้าถึงกลุ่มเป้าหมาย', pl?30:10, 30]);
+  const f = brand.fmt.includes(pt.fmt); s += f?20:8; parts.push(['รูปแบบสื่อเหมาะกับสาร', f?20:8, 20]);
+  const full = (pt.hook||'').trim().length>=8 && (pt.story||[]).every(x => (x||'').trim().length>=6);
+  s += full?10:0; parts.push(['เรื่องเล่าครบ 5 องก์ + hook', full?10:0, 10]);
+  pt._parts = parts; return s;
+}
+function computeBoard(b){
+  const teams = {}; for(let g=1; g<=CONFIG.GROUPS; g++) teams[g] = {g, members:0, sum:0, pitch:0, votes:0};
+  (b.players||[]).forEach(p => { const t=teams[p.group]; if(!t) return; t.members++; t.sum += Number(p.points||0); });
+  (b.pitches||[]).forEach(p => { const t=teams[p.group]; if(t) t.pitch = Math.round(Number(p.score||0)*3); });
+  Object.values(b.votes||{}).forEach(g => { const t=teams[g]; if(t) t.votes++; });
+  const arr = Object.values(teams).map(t => Object.assign(t, {avg: t.members? Math.round(t.sum/t.members):0})).map(t => Object.assign(t, {total: t.avg + t.pitch + t.votes*CONFIG.VOTE_POINTS}));
+  arr.sort((a,b)=> b.total-a.total);
+  const top = (b.players||[]).slice().sort((a,b)=> (b.points||0)-(a.points||0)).slice(0,5);
+  return {teams: arr, top};
+}
+
+/* =====================================================================
+   AVATAR
+   ===================================================================== */
+const AV = {
+  skin:['#F6D7B8','#E9BC8F','#D19A6A','#A8714A','#7A4E33'],
+  hairC:['#2B2118','#5A3A22','#8A5A2B','#C9A646','#B5543C','#6B6F7A'],
+  hairS:['สั้น','ยาว','มวย','หัวเกรียน'],
+  hat:['ไม่ใส่','งอบ','หมวกแก๊ป','ต้นกล้า'],
+  shirt:['#5E7F2E','#3F6E8C','#B5543C','#C9A646','#7A4E8C','#2F8F7A','#E8E2CC','#2F3A22'],
+  pants:['#2F3A22','#3F5A8C','#6B5A3F','#8C8C8C','#1F1F1F'],
+  acc:['ไม่มี','แว่นตา','ผ้าขาวม้า','ตะกร้าผัก'],
+};
+function randomAvatar(){ return {skin:Math.floor(Math.random()*5), hairC:Math.floor(Math.random()*6), hairS:Math.floor(Math.random()*4), hat:Math.floor(Math.random()*4), shirt:Math.floor(Math.random()*8), pants:Math.floor(Math.random()*5), acc:Math.floor(Math.random()*4)}; }
+function drawAvatarVec(ctx, x, y, av, t, moving, dir, scale=1){
+  av = av || {}; const S=scale;
+  ctx.save(); ctx.translate(x, y); ctx.scale(S*(dir<0?-1:1), S);
+  const sw = moving ? Math.sin(t*12)*5 : 0, bob = moving ? Math.abs(Math.sin(t*12))*2 : 0;
+  // shadow
+  ctx.fillStyle='rgba(47,58,34,.18)'; ctx.beginPath(); ctx.ellipse(0,0,15,5,0,0,Math.PI*2); ctx.fill();
+  ctx.translate(0,-bob);
+  // legs
+  ctx.fillStyle = AV.pants[av.pants||0];
+  rr(ctx,-8+sw*0.4,-16,6,15,3); ctx.fill(); rr(ctx,2-sw*0.4,-16,6,15,3); ctx.fill();
+  ctx.fillStyle='#3a2b1d'; rr(ctx,-9+sw*0.4,-3,8,4,2); ctx.fill(); rr(ctx,1-sw*0.4,-3,8,4,2); ctx.fill();
+  // body
+  ctx.fillStyle = AV.shirt[av.shirt||0]; rr(ctx,-12,-36,24,23,8); ctx.fill();
+  // arms
+  ctx.fillStyle = AV.shirt[av.shirt||0]; rr(ctx,-16,-33-sw*0.3,6,15,3); ctx.fill(); rr(ctx,10,-33+sw*0.3,6,15,3); ctx.fill();
+  ctx.fillStyle = AV.skin[av.skin||0]; ctx.beginPath(); ctx.arc(-13,-17-sw*0.3,3.2,0,7); ctx.arc(13,-17+sw*0.3,3.2,0,7); ctx.fill();
+  if(av.acc===2){ ctx.fillStyle='#C0392B'; rr(ctx,-12,-38,24,6,3); ctx.fill(); ctx.fillStyle='#2E6FB0'; for(let i=-10;i<12;i+=6){ ctx.fillRect(i,-38,2,6);} }
+  if(av.acc===3){ ctx.fillStyle='#A9783F'; rr(ctx,12,-22,14,11,3); ctx.fill(); ctx.fillStyle='#6FA23A'; ctx.beginPath(); ctx.arc(16,-23,4,0,7); ctx.arc(22,-24,4,0,7); ctx.fill(); }
+  // head
+  const hc = AV.hairC[av.hairC||0];
+  if(av.hairS===1){ ctx.fillStyle=hc; rr(ctx,-14,-58,28,26,10); ctx.fill(); }
+  ctx.fillStyle = AV.skin[av.skin||0]; ctx.beginPath(); ctx.arc(0,-50,13,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = hc;
+  if(av.hairS===0||av.hairS===1){ ctx.beginPath(); ctx.arc(0,-52,13.5,Math.PI*1.02,Math.PI*1.98); ctx.fill(); ctx.fillRect(-13,-55,6,6); }
+  if(av.hairS===2){ ctx.beginPath(); ctx.arc(0,-52,13.5,Math.PI*1.05,Math.PI*1.95); ctx.fill(); ctx.beginPath(); ctx.arc(0,-66,6,0,7); ctx.fill(); }
+  if(av.hairS===3){ ctx.beginPath(); ctx.arc(0,-52,13.2,Math.PI*1.15,Math.PI*1.85); ctx.fill(); }
+  // face
+  ctx.fillStyle='#2b2118'; ctx.beginPath(); ctx.arc(4,-50,1.8,0,7); ctx.arc(9,-50,1.8,0,7); ctx.fill();
+  ctx.fillStyle='rgba(214,110,90,.35)'; ctx.beginPath(); ctx.arc(2,-45,2.4,0,7); ctx.arc(11,-45,2.2,0,7); ctx.fill();
+  ctx.strokeStyle='#2b2118'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(7,-46,2.5,0.2,Math.PI-0.2); ctx.stroke();
+  if(av.acc===1){ ctx.strokeStyle='#2b2118'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(4,-50,3.4,0,7); ctx.moveTo(12.4,-50); ctx.arc(9,-50,3.4,0,7); ctx.stroke(); }
+  // hat
+  if(av.hat===1){ ctx.fillStyle='#D9B45A'; ctx.beginPath(); ctx.ellipse(0,-59,24,6,0,0,7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-11,-59); ctx.lineTo(0,-73); ctx.lineTo(11,-59); ctx.fill(); ctx.strokeStyle='#A8863A'; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(0,-59,24,6,0,0,7); ctx.stroke(); }
+  if(av.hat===2){ ctx.fillStyle=AV.shirt[(av.shirt+3)%8]; ctx.beginPath(); ctx.arc(0,-56,13.5,Math.PI,0); ctx.fill(); rr(ctx,0,-58,20,5,2); ctx.fill(); }
+  if(av.hat===3){ ctx.strokeStyle='#4F7F2A'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,-63); ctx.lineTo(0,-72); ctx.stroke(); ctx.fillStyle='#7AB648'; ctx.beginPath(); ctx.ellipse(-5,-73,5,3,-0.5,0,7); ctx.ellipse(5,-74,5,3,0.5,0,7); ctx.fill(); }
+  ctx.restore();
+}
+function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawTag(ctx, x, y, name, group, me){
+  ctx.font='500 13px Mitr, "Noto Sans Thai", sans-serif'; const label = (me?'⭐ ':'')+name+' · ก.'+group; const w = Math.round(ctx.measureText(label).width+16);
+  x=Math.round(x); y=Math.round(y);
+  ctx.fillStyle = GROUP_COLORS[(group-1)%12]; ctx.fillRect(x-w/2-3, y-3, w+6, 28);
+  ctx.fillStyle = me ? '#4A2C14' : '#F7E9C4'; ctx.fillRect(x-w/2, y, w, 22);
+  ctx.fillStyle = me ? '#fff' : '#4A2C14'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(label, x, y+11.5);
+}
+
+/* =====================================================================
+   PLAYER STATE
+   ===================================================================== */
+let ME = store.get('asg_me', null);          // {id,name,group,av}
+let PROG = store.get('asg_prog', {});        // {id: {s1:{done,items,points}, ...}}
+let PHASE = 'lobby';
+function myProg(){ if(!ME) return {}; PROG[ME.id] = PROG[ME.id] || {}; return PROG[ME.id]; }
+function saveProg(){ store.set('asg_prog', PROG); }
+function myPoints(){ const p=myProg(); return ['s1','s2','s3'].reduce((a,s)=> a + (p[s]?p[s].points:0), 0); }
+
+/* ---------- Join ---------- */
+(function initJoin(){
+  const sel = $('#jGroup'); sel.innerHTML = '<option value="">— เลือกกลุ่ม —</option>' + Array.from({length:CONFIG.GROUPS},(_,i)=>`<option value="${i+1}">กลุ่ม ${i+1}</option>`).join('');
+  if(ME){ $('#jId').value=ME.id; $('#jName').value=ME.name; sel.value=ME.group; }
+  $('#joinForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const id=$('#jId').value.trim(), name=$('#jName').value.trim().replace(/\s+/g,' '), g=$('#jGroup').value;
+    if(!CONFIG.ID_REGEX.test(id)) return $('#jErr').textContent='กรุณากรอกรหัสนักศึกษาเป็นตัวเลข 10 หลัก';
+    if(name.length<3) return $('#jErr').textContent='กรุณากรอกชื่อ-นามสกุล';
+    if(!g) return $('#jErr').textContent='กรุณาเลือกกลุ่ม';
+    $('#jErr').textContent='';
+    ME = Object.assign({av: (ME && ME.id===id && ME.av) || randomAvatar()}, {id, name, group:Number(g)});
+    store.set('asg_me', ME); openAvatar();
+  });
+  $('#toHost').onclick = () => { show('host'); $('#hPin').focus(); };
+  $('#quickTest').onclick = async () => {
+    const id = '6799' + String(Math.floor(Math.random()*1e6)).padStart(6,'0');
+    ME = {id, name:'ผู้ทดสอบ ' + id.slice(-3), group: 1+Math.floor(Math.random()*CONFIG.GROUPS), av: randomAvatar()};
+    store.set('asg_me', ME); $('#jId').value=ME.id; $('#jName').value=ME.name; $('#jGroup').value=ME.group;
+    if(!LIVE){ const st = await API.getState(); if(st.phase==='lobby'){ await API.hostSetPhase(CONFIG.DEMO_PIN,'solo'); }
+      const b = await API.getBoard(); if((b.players||[]).filter(p=>p.id.startsWith('99')).length < 10) Demo.addBots(28); }
+    toast('ได้รหัสสมมติ '+ME.id+' · กลุ่ม '+ME.group);
+    openAvatar();
+  };
+})();
+
+/* ---------- Avatar creator ---------- */
+function openAvatar(){
+  show('avatar'); $('#avName').textContent = ME.name;
+  const rows = [
+    ['skin','สีผิว','color',AV.skin],['hairS','ทรงผม','text',AV.hairS],['hairC','สีผม','color',AV.hairC],
+    ['hat','หมวก','text',AV.hat],['shirt','เสื้อ','color',AV.shirt],['pants','กางเกง','color',AV.pants],['acc','ของติดตัว','text',AV.acc]];
+  const box = $('#avOpts');
+  function render(){
+    box.innerHTML = rows.map(([k,l,type,list]) => `<div class="opt-row"><div class="lbl">${l}</div><div class="opts">${
+      list.map((v,i)=> type==='color' ? `<button class="sw ${ME.av[k]===i?'on':''}" data-k="${k}" data-i="${i}" style="background:${v}" aria-label="${l} ${i+1}"></button>`
+                                      : `<button class="chipopt ${ME.av[k]===i?'on':''}" data-k="${k}" data-i="${i}">${v}</button>`).join('')}</div></div>`).join('');
+    box.querySelectorAll('button').forEach(b => b.onclick = () => { ME.av[b.dataset.k] = Number(b.dataset.i); store.set('asg_me', ME); render(); });
+  }
+  render();
+  const cv=$('#avCv'), ctx=cv.getContext('2d'); let t0=performance.now(), alive=true;
+  (function loop(now){ if(!alive || $('#avatar').classList.contains('hidden')) return; const t=(now-t0)/1000;
+    ctx.clearRect(0,0,220,260); drawAvatar(ctx,110,225,ME.av,t,true,1,2.6); requestAnimationFrame(loop); })(t0);
+  $('#avRand').onclick = () => { ME.av = randomAvatar(); store.set('asg_me', ME); render(); };
+  $('#avGo').onclick = async () => {
+    $('#avGo').disabled = true;
+    try{ const r = await API.register({id:ME.id, name:ME.name, group:ME.group, av:ME.av}); PHASE = r.phase || PHASE;
+      if(r.player && r.player.stages){ const p=myProg(); Object.keys(r.player.stages).forEach(s => { if(!p[s]) p[s]={done:true, points:r.player.stages[s], items:{}}; }); saveProg(); }
+      alive=false; enterWorld();
+    }catch(e){ toast('เข้าเกมไม่สำเร็จ: '+e.message); }
+    $('#avGo').disabled = false;
+  };
+}
+
+/* =====================================================================
+   WORLD
+   ===================================================================== */
+const WORLD = {w:2000, h:1250};
+const BUILDINGS = [
+  {key:'s1',  name:'บ้านนักเล่าเรื่อง', sub:'ด่าน 1 · Storytelling', icon:'📖', x:220,  y:170, w:300, h:190, roof:'#3F4FA0', wall:'#F1E3C6'},
+  {key:'s2',  name:'ตลาดคอนเทนต์',    sub:'ด่าน 2 · Matrix & Format', icon:'🧺', x:850,  y:120, w:300, h:190, roof:'#A8442E', wall:'#F6EED6'},
+  {key:'s3',  name:'สตูดิโอ C.R.A.P.', sub:'ด่าน 3 · Design', icon:'🎨', x:1480, y:170, w:300, h:190, roof:'#3F4FA0', wall:'#EEF0E6'},
+  {key:'s4',  name:'เอเจนซีเกษตร',     sub:'ด่าน 4 · ภารกิจทีม', icon:'🌾', x:300,  y:820, w:320, h:200, roof:'#4E7A2E', wall:'#F1EAD2'},
+  {key:'vote',name:'ลานโหวต',         sub:'โหวตแคมเปญเพื่อน', icon:'🗳️', x:1400, y:820, w:320, h:200, roof:'#6A3F8C', wall:'#F3ECF1'},
+];
+BUILDINGS.forEach(b => { b.door = {x:b.x+b.w/2, y:b.y+b.h+18}; });
+const SPAWN = {x:1000, y:640};
+let W = null; // world runtime
+
+/* ---------- crisp pixel-art world (per-pixel at 1/3 res, scaled ×3 nearest) ---------- */
+const PX = 3;
+const LW = Math.ceil(WORLD.w/PX), LH = Math.ceil(WORLD.h/PX);
+const COAST = [[150,90],[600,50],[1000,70],[1400,50],[1850,100],[1945,360],[1890,620],[1955,900],[1840,1120],[1300,1150],[1080,1135],[920,1135],[620,1165],[170,1130],[70,870],[115,600],[55,330]];
+const hex = h => [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];
+const COL = {
+  deep:'#1D5596', deep2:'#194A85', mid:'#2A7CC0', mid2:'#3188CC', shal:'#4AA6D6', shal2:'#62B8E0', foam:'#D4F1F7',
+  sand:'#EBCB8B', sand2:'#D9B272', sand3:'#F6DFA8',
+  cliff:'#8A5A33', cliff2:'#6B4226', cliffT:'#4E2F18',
+  grass:'#6DB33F', grass2:'#5FA338', grass3:'#86C653', grassD:'#3F7F2A', grassE:'#4E9233',
+  stone:'#CDBB98', stone2:'#A8946E', stone3:'#E2D4B4',
+  dirt:'#C7975A', dirt2:'#A87A44', dirt3:'#D8AC70',
+  till:'#7A4A28', till2:'#5E381C', till3:'#8E5A33',
+  pond:'#3E9AD6', pond2:'#6CC0EA',
+  plank:'#B07A45', plank2:'#8A5A30', plank3:'#C99158', outline:'#3B220F',
+};
+const RGB = {}; Object.keys(COL).forEach(k => RGB[k] = hex(COL[k]));
+function h2(x,y){ let n = (x|0)*374761393 + (y|0)*668265263; n = Math.imul(n ^ (n>>>13), 1274126177); return ((n ^ (n>>>16))>>>0)/4294967296; }
+function vnoise(x,y,s){ const gx=Math.floor(x/s), gy=Math.floor(y/s), fx=x/s-gx, fy=y/s-gy;
+  const a=h2(gx,gy), b=h2(gx+1,gy), c=h2(gx,gy+1), d=h2(gx+1,gy+1); const sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
+  return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy; }
+
+/* ---- sprites (string art) ---- */
+const TREE_ART = [
+".......OOOOO.......",
+".....OOLLLLLOO.....",
+"....OLLHHLLLLLO....",
+"...OLLHHHHLLLLLO...",
+"..OLLLLHHLLLLLDLO..",
+".OLLLLLLLLLLLLDDLO.",
+".OLHHLLLLLLHHLDDLO.",
+"OLHHHHLLLLHHHHLDDLO",
+"OLLHHLLLLLLHHLLDDLO",
+"OLLLLLLLLLLLLLDDDLO",
+"OLLLLLLLLLLLLDDDDLO",
+".OLLLLLLLLLLDDDDLO.",
+".ODLLLLLLLLDDDDDDO.",
+"..ODDLLLLLDDDDDDO..",
+"...OODDDDDDDDDOO...",
+".....OOOTTtOOO.....",
+"........TTt........",
+"........TTt........",
+".......TTTtt.......",
+"......OOOOOOO......"];
+const TREE_PAL = {O:'#1F3A1E', L:'#4E9A3A', H:'#7CC24E', D:'#2F6E2E', T:'#7A4A28', t:'#5A3418'};
+const CROP_ART = {
+  carrot:[".g.g.","..g..",".ooo.","..o.."], tomato:[".g.g.","grgrg",".rgr.","..g.."],
+  corn:["..y..",".gyg.",".gyg.","..g.."], cabbage:[".ggg.","gGgGg",".ggg.","....."],
+  sprout:[".....","..g..",".g.g.","....."] };
+const CROP_PAL = {g:'#3F8F2A', G:'#7CC24E', o:'#E8722B', r:'#D94848', y:'#F2C230'};
+const FLOWER_ART = [".p.","pyp",".p."];
+
+let WALKMASK = null, STATIC_CACHE = null;
+function buildStatic(){
+  if(STATIC_CACHE) return STATIC_CACHE;
+  const img = new ImageData(LW, LH), D = img.data; WALKMASK = new Uint8Array(LW*LH);
+  const put = (x,y,rgb,walk) => { x|=0; y|=0; if(x<0||y<0||x>=LW||y>=LH) return; const i=(y*LW+x)*4; D[i]=rgb[0]; D[i+1]=rgb[1]; D[i+2]=rgb[2]; D[i+3]=255; if(walk!==undefined) WALKMASK[y*LW+x]=walk; };
+  const get = (x,y) => { const i=((y|0)*LW+(x|0))*4; return [D[i],D[i+1],D[i+2]]; };
+  const darken = (x,y,k) => { if(x<0||y<0||x>=LW||y>=LH) return; const i=((y|0)*LW+(x|0))*4; D[i]*=k; D[i+1]*=k; D[i+2]*=k; };
+  // 1) signed distance to coast (low-res units, + inside)
+  const poly = COAST.map(([x,y]) => [x/PX, y/PX]); const n=poly.length;
+  const SD = new Float32Array(LW*LH);
+  for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){
+    let inside=false, md=1e9;
+    for(let i=0,j=n-1;i<n;j=i++){ const [xi,yi]=poly[i],[xj,yj]=poly[j];
+      if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) inside=!inside;
+      const dx=xj-xi, dy=yj-yi, t=Math.max(0,Math.min(1,((x-xi)*dx+(y-yi)*dy)/(dx*dx+dy*dy))); const ex=xi+t*dx-x, ey=yi+t*dy-y; const dd=ex*ex+ey*ey; if(dd<md) md=dd; }
+    // wobble the coastline a little so it looks hand-drawn
+    const w = (vnoise(x,y,9)-0.5)*5;
+    SD[y*LW+x] = (inside?1:-1)*Math.sqrt(md) + w;
+  }
+  const sd = (x,y) => (x<0||y<0||x>=LW||y>=LH) ? -99 : SD[(y|0)*LW+(x|0)];
+  const SAND=11, GRASS=15;
+  // 2) terrain
+  for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){
+    const d = SD[y*LW+x], r=h2(x,y);
+    if(d<0){
+      const e=-d; let c;
+      if(e<2.2) c = (h2(x>>1,y)>0.25)?'foam':'shal2';
+      else if(e<8) c = 'shal';
+      else if(e<11) c = ((x+y)%2===0)?'shal':'mid';      // dithered band
+      else if(e<22) c = 'mid';
+      else if(e<25) c = ((x+y)%2===0)?'mid':'deep';
+      else c = 'deep';
+      // wave glints
+      if(e>4 && ((x*3 + y*7) % 41 === 0) && r>0.5) c = e<11?'foam':'shal';
+      if(e>4 && ((x*3 + y*7) % 41 === 1) && r>0.5) c = e<11?'foam':'shal';
+      if(c==='deep' && r<0.03) c='deep2';
+      put(x,y,RGB[c],0); continue;
+    }
+    if(d<SAND){ put(x,y,RGB[r<0.06?'sand2':r>0.97?'sand3':'sand'],1); continue; }
+    // cliff face where sand is just below
+    if(d<GRASS+6 && sd(x,y+6)<SAND && sd(x,y+6)>-99){
+      const top = sd(x,y-1)>=GRASS+6 || !(sd(x,y-1)<GRASS+6 && sd(x,y+5)<SAND);
+      put(x,y,RGB[top?'grassD':(((y+(x>>2))%4===0)?'cliff2':(r<0.08?'cliffT':'cliff'))],0); continue; }
+    if(d<GRASS){ put(x,y,RGB[r<0.1?'sand2':'sand'],1); continue; }
+    if(d<GRASS+1.2){ put(x,y,RGB.grassE,1); continue; }
+    const nz = vnoise(x,y,22);
+    let c = nz>0.62 ? (((x+y)%2===0 && nz<0.66)?'grass':'grass3') : nz<0.3 ? (((x+y)%2===0 && nz>0.26)?'grass':'grass2') : 'grass';
+    put(x,y,RGB[c],1);
+  }
+  // grass tufts
+  for(let i=0;i<5200;i++){ const x=(h2(i,1)*LW)|0, y=(h2(i,2)*LH)|0; if(sd(x,y)<GRASS+2) continue;
+    put(x,y,RGB.grassD); put(x-1,y-1,RGB.grassD); put(x+1,y-1,RGB.grassD); put(x,y-1,RGB.grass3); }
+  // 3) dirt paths (stamped discs)
+  const P = new Uint8Array(LW*LH);
+  const sx0=SPAWN.x/PX, sy0=SPAWN.y/PX;
+  BUILDINGS.forEach(b => { const ex=b.door.x/PX, ey=b.door.y/PX, cx=(sx0+ex)/2, cy=(sy0+ey)/2+13;
+    for(let t=0;t<=1;t+=0.004){ const px=(1-t)*(1-t)*sx0+2*(1-t)*t*cx+t*t*ex, py=(1-t)*(1-t)*sy0+2*(1-t)*t*cy+t*t*ey;
+      for(let dy=-9;dy<=9;dy++) for(let dx=-9;dx<=9;dx++){ const r2=dx*dx+dy*dy; if(r2>81) continue; const X=(px+dx)|0, Y=(py+dy)|0; if(X<0||Y<0||X>=LW||Y>=LH) continue; const k=Y*LW+X; P[k]=Math.max(P[k], r2<=49?2:1); } } });
+  for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){ const k=y*LW+x; if(!P[k] || SD[k]<GRASS) continue; const r=h2(x+7,y+3);
+    put(x,y,RGB[P[k]===1?'dirt2':(r<0.07?'dirt2':r>0.95?'dirt3':'dirt')],1); }
+  // 4) cobblestone plaza
+  const ecx=SPAWN.x/PX, ecy=SPAWN.y/PX, erx=232/PX, ery=150/PX;
+  for(let y=Math.floor(ecy-ery-2);y<=ecy+ery+2;y++) for(let x=Math.floor(ecx-erx-2);x<=ecx+erx+2;x++){
+    const q=((x-ecx)/erx)**2+((y-ecy)/ery)**2; if(q>1.0) continue;
+    if(q>0.9){ put(x,y,RGB.stone2,1); continue; }
+    const row=Math.floor(y/4), off=(row%2)*3, cx=Math.floor((x+off)/6);
+    const mortar = (y%4===0) || ((x+off)%6===0);
+    const shade = h2(cx,row);
+    put(x,y, mortar?RGB.stone2: (shade<0.2?RGB.stone3: shade>0.85?hex('#BFAD88'):RGB.stone), 1);
+  }
+  // fountain-ish garden in the plaza centre
+  for(let y=-10;y<=10;y++) for(let x=-15;x<=15;x++){ const q=(x/15)**2+(y/10)**2; if(q>1) continue; put(ecx+x,ecy+y, q>0.8?RGB.stone2: q>0.55?RGB.grassD:RGB.grass3, 0); }
+  stamp(FLOWER_ART, {p:'#E86FA8',y:'#F2C230'}, ecx-6, ecy-5); stamp(FLOWER_ART, {p:'#F4F0E0',y:'#F2C230'}, ecx+3, ecy-2); stamp(FLOWER_ART, {p:'#9C6FE8',y:'#F2C230'}, ecx-2, ecy+3);
+  // 5) tilled fields + crops + fences
+  function field(wx,wy,ww,wh,crop){ const x0=Math.round(wx/PX), y0=Math.round(wy/PX), w=Math.round(ww/PX), h=Math.round(wh/PX);
+    for(let y=y0;y<y0+h;y++) for(let x=x0;x<x0+w;x++){ const edge = x===x0||y===y0||x===x0+w-1||y===y0+h-1;
+      put(x,y, edge?RGB.till2: ((y-y0)%7===6?RGB.till2: (y-y0)%7===0?RGB.till3: RGB.till), 1); }
+    for(let y=y0+2;y<y0+h-5;y+=7) for(let x=x0+3;x<x0+w-5;x+=7) stamp(CROP_ART[crop], CROP_PAL, x, y);
+    // fence
+    for(let x=x0-3;x<=x0+w+2;x++){ [y0-4,y0+h+3].forEach(fy=>{ put(x,fy,RGB.plank2,0); put(x,fy-2,RGB.plank,0); if((x-x0)%6===0){ for(let k=-4;k<=1;k++) put(x,fy+k,RGB.outline,0); } }); }
+  }
+  field(610,450,240,150,'carrot'); field(1160,450,240,150,'cabbage'); field(740,880,200,170,'tomato'); field(1040,880,200,170,'corn');
+  // 6) pond
+  const pcx=1720/PX, pcy=600/PX, prx=95/PX, pry=55/PX;
+  for(let y=Math.floor(pcy-pry-3);y<=pcy+pry+3;y++) for(let x=Math.floor(pcx-prx-3);x<=pcx+prx+3;x++){
+    const q=((x-pcx)/(prx+3))**2+((y-pcy)/(pry+3))**2; if(q>1) continue;
+    const q2=((x-pcx)/prx)**2+((y-pcy)/pry)**2;
+    if(q2>1) put(x,y,RGB.stone2,0); else put(x,y, (q2<0.25&&((x+y)%9===0))?RGB.pond2: (y<pcy-pry*0.6?hex('#2F7FBF'):RGB.pond), 0); }
+  for(let k=0;k<3;k++){ const lx=pcx-12+k*10, ly=pcy+3-k*4; for(let y=-2;y<=2;y++) for(let x=-3;x<=3;x++) if(x*x/9+y*y/4<=1) put(lx+x,ly+y, hex(y<0?'#6FBF4A':'#4E9A3A'),0); }
+  // 7) dock
+  const dx0=Math.round(958/PX), dy0=Math.round(1100/PX), dw=Math.round(84/PX);
+  for(let y=dy0;y<LH;y++) for(let x=dx0;x<dx0+dw;x++){ const edge=x===dx0||x===dx0+dw-1; put(x,y, edge?RGB.outline: ((y-dy0)%5===4?RGB.plank2: x%9===0?RGB.plank2: RGB.plank), edge?0:1); }
+  [[dx0-2,dy0+22],[dx0+dw+1,dy0+22],[dx0-2,dy0+42],[dx0+dw+1,dy0+42]].forEach(([x,y])=>{ for(let k=0;k<6;k++){ put(x,y+k,RGB.plank2,0); put(x+1,y+k,RGB.outline,0);} });
+  // 8) flowers on grass
+  for(let i=0;i<260;i++){ const x=(h2(i,9)*LW)|0, y=(h2(i,10)*LH)|0; if(sd(x,y)<GRASS+3 || P[y*LW+x]) continue; const c=get(x,y); if(c[1]<140) continue;
+    stamp(FLOWER_ART, {p:['#F4F0E0','#E86FA8','#F2C230','#9C6FE8'][i%4], y:'#F2C230'}, x-1, y-1, true); }
+  // 9) trees (shadow + sprite) — trunk area blocks walking
+  const trees=[[200,1040],[160,700],[130,420],[560,120],[1250,110],[1800,160],[1830,400],[1860,820],[1700,1060],[1450,1090],[600,1080],[380,600],[700,360],[1560,700],[260,500],[1780,980],[520,700],[1500,520],[90,250],[1930,600]];
+  trees.sort((a,b)=>a[1]-b[1]).forEach(([wx,wy]) => { const x=Math.round(wx/PX), y=Math.round(wy/PX); if(sd(x,y)<SAND) return;
+    for(let yy=-2;yy<=2;yy++) for(let xx=-8;xx<=8;xx++) if(xx*xx/64+yy*yy/4<=1) darken(x+xx,y+yy,0.72);
+    stamp(TREE_ART, TREE_PAL, x-9, y-19, false, 0);
+    for(let yy=-6;yy<=0;yy++) for(let xx=-3;xx<=3;xx++){ const X=x+xx, Y=y+yy; if(X>=0&&Y>=0&&X<LW&&Y<LH) WALKMASK[Y*LW+X]=0; } });
+  // 10) building bases
+  BUILDINGS.forEach(b => drawBuildingPixels(b));
+  function stamp(art, pal, x0, y0, onlyOnWalk, walk){ art.forEach((row,yy)=>{ for(let xx=0;xx<row.length;xx++){ const ch=row[xx]; if(ch==='.') continue; const col=pal[ch]; if(!col) continue; put(x0+xx, y0+yy, hex(col), walk); } }); }
+  function drawBuildingPixels(b){
+    const x0=Math.round(b.x/PX), y0=Math.round(b.y/PX), w=Math.round(b.w/PX), h=Math.round(b.h/PX);
+    const roof=hex(b.roof), roofD=hex(shade(b.roof,-0.3)), roofL=hex(shade(b.roof,0.18)), O=RGB.outline;
+    const R=(x,y,ww,hh,c)=>{ for(let yy=y;yy<y+hh;yy++) for(let xx=x;xx<x+ww;xx++) put(xx,yy,c); };
+    // ground shadow
+    for(let y=y0+h-2;y<y0+h+4;y++) for(let x=x0+3;x<x0+w+4;x++) darken(x,y,0.7);
+    // walls
+    const wy=y0+24; R(x0+3,wy,w-6,h-24,O);
+    for(let y=wy+1;y<y0+h-1;y++) for(let x=x0+4;x<x0+w-4;x++){ put(x,y, (y-wy)%5===0?RGB.plank2: (x===x0+4||x===x0+w-5)?hex('#6B4226'): ((x*7+y*3)%23===0?RGB.plank3:RGB.plank)); }
+    // stepped roof with shingles
+    const rows=26, top=w*0.46, bot=w+10;
+    for(let i=0;i<rows;i++){ const rw=Math.round(top+(bot-top)*i/(rows-1)), rx=Math.round(x0+w/2-rw/2);
+      for(let x=rx;x<rx+rw;x++){ const edge = x===rx||x===rx+rw-1||i===0; const sh = (i%4===3) || (((x+(Math.floor(i/4)%2)*3)%6===0) && i%4!==0);
+        put(x, y0+i, edge?O: i>=rows-2?roofD: sh?roofD: (i%4===0?roofL:roof)); } }
+    R(Math.round(x0-5),y0+rows,w+10,1,O);
+    // chimney
+    const cx=x0+Math.round(w*0.7); R(cx,y0-6,7,10,O); R(cx+1,y0-5,5,8,hex('#8C8C8C')); R(cx+1,y0-5,5,1,hex('#B0B0B0'));
+    // sign board on roof
+    const sw=Math.round(w*0.84), sx=Math.round(x0+w/2-sw/2), sy=y0+8; R(sx,sy,sw,17,O); R(sx+1,sy+1,sw-2,15,hex('#D9A866')); R(sx+1,sy+1,sw-2,1,hex('#F0CC8E')); R(sx+1,sy+15,sw-2,1,hex('#B07A45'));
+    // windows
+    [x0+10, x0+w-26].forEach(wx => { const wy2=wy+8; R(wx,wy2,16,12,O); R(wx+1,wy2+1,14,10,hex('#F4E3A1')); R(wx+1,wy2+1,6,4,hex('#FFF6D0')); R(wx+7,wy2+1,2,10,O); R(wx+1,wy2+5,14,1,O);
+      R(wx-1,wy2+12,18,3,O); R(wx,wy2+12,16,2,hex('#8A5A30')); for(let k=0;k<16;k+=3) put(wx+k,wy2+11,hex(k%2?'#E86FA8':'#6DB33F')); });
+    // door
+    const dw2=16, dx=Math.round(x0+w/2-dw2/2), dy=y0+h-22; R(dx,dy,dw2,22,O); R(dx+1,dy+1,dw2-2,21,hex('#8A5A30')); R(dx+1,dy+1,dw2-2,1,hex('#A8743F'));
+    for(let y=dy+3;y<dy+22;y+=4) R(dx+2,y,dw2-4,1,hex('#6B4226')); R(dx+dw2-5,dy+11,2,2,hex('#F2C230'));
+    // step stone
+    R(dx-2,y0+h,dw2+4,2,RGB.stone2);
+  }
+  // compose & upscale
+  const lo=document.createElement('canvas'); lo.width=LW; lo.height=LH; lo.getContext('2d').putImageData(img,0,0);
+  const big=document.createElement('canvas'); big.width=LW*PX; big.height=LH*PX; const bg=big.getContext('2d'); bg.imageSmoothingEnabled=false; bg.drawImage(lo,0,0,LW*PX,LH*PX);
+  STATIC_CACHE = big; return big;
+}
+function walkable(x,y){ if(!WALKMASK) return true; const X=Math.floor(x/PX), Y=Math.floor(y/PX); if(X<0||Y<0||X>=LW||Y>=LH) return false; return WALKMASK[Y*LW+X]===1; }
+function inBuilding(x,y){ return BUILDINGS.some(b => x>b.x-12 && x<b.x+b.w+12 && y>b.y+20 && y<b.y+b.h+8); }
+function isFree(x,y){ buildStatic(); return walkable(x,y) && walkable(x-10,y) && walkable(x+10,y) && !inBuilding(x,y) && x>20 && y>60; }
+function landSpot(){ for(let i=0;i<300;i++){ const x=rnd(150,WORLD.w-150), y=rnd(150,WORLD.h-100); if(isFree(x,y)) return {x:Math.round(x),y:Math.round(y)}; } return {x:SPAWN.x,y:SPAWN.y}; }
+/* dynamic overlay for buildings (crisp text + state icons) */
+function drawBuilding(ctx, b, state){
+  const x0=Math.round(b.x/PX)*PX, w=Math.round(b.w/PX)*PX, y0=Math.round(b.y/PX)*PX;
+  ctx.fillStyle='#4A2C14'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='600 17px Mitr, "Noto Sans Thai", sans-serif'; ctx.fillText(b.icon+' '+b.name, x0+w/2, y0+8*PX+18);
+  ctx.font='400 11px Mitr, "Noto Sans Thai", sans-serif'; ctx.fillStyle='#6B4226'; ctx.fillText(b.sub, x0+w/2, y0+8*PX+37);
+  if(state.done){ ctx.font='26px sans-serif'; ctx.fillText('✅', x0+w-16, y0+b.h-40); }
+  if(state.locked){ ctx.font='22px sans-serif'; ctx.fillText('🔒', b.door.x, b.y+b.h-36); }
+  if(state.glow){ const on=((performance.now()/280)|0)%2; ctx.fillStyle = on?'#F2C230':'#FFF3B0';
+    for(let k=0;k<10;k++){ const a=k/10*Math.PI*2; ctx.fillRect(Math.round((b.door.x+Math.cos(a)*44)/PX)*PX, Math.round((b.door.y+Math.sin(a)*16)/PX)*PX, PX*2, PX*2); } }
+}
+function shade(hx, k){ const n=parseInt(hx.slice(1),16); let r=n>>16,g=(n>>8)&255,b=n&255; const f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k))); return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join(''); }
+
+/* ---------- hand-made character sprite (16×22) ---------- */
+const CH_BASE = [
+"................",
+"................",
+".....OOOOOO.....",
+"....OSSSSSSO....",
+"...OSSSSSSSSO...",
+"...OSSSSSSSSO...",
+"...OSSESSESSO...",
+"...OSSSSSSSSO...",
+"...OSCSSSSCSO...",
+"....OSSMMSSO....",
+".....OOSSOO.....",
+"....OTTTTTTO....",
+"...OTTTTTTTTO...",
+"..OTOTTTTTTOTO..",
+"..OTOTTTTTTOTO..",
+"..OSOttttttOSO..",
+"...OPPPPPPPPO...",
+"...OPPPOOPPPO...",
+"...OPPO..OPPO...",
+"...OPPO..OPPO...",
+"...OBBO..OBBO...",
+"...OOOO..OOOO..."];
+const CH_LEGS = {
+  1:["...OPPPOOPPPO...","..OPPO....OPPO..","..OPPO....OBBO..","..OBBO....OOOO..","..OOOO.........."],
+  3:["...OPPPOOPPPO...","..OPPO....OPPO..","..OBBO....OPPO..","..OOOO....OBBO..","..........OOOO.."] };
+const CH_HAIR = [
+  {2:".....OOOOOO.....",3:"....OHHHHHHO....",4:"...OHHHHHHHHO...",5:"...OHSSSSSSHO..."},
+  {2:".....OOOOOO.....",3:"....OHHHHHHO....",4:"...OHHHHHHHHO...",5:"...OHHSSSSHHO...",6:"..OHHSESSESHHO..",7:"..OHHSSSSSSHHO..",8:"..OHHCSSSSCHHO..",9:"..OHHOSMMSOHHO..",10:"..OOO.OSSO.OOO.."},
+  {0:".......OO.......",1:"......OHHO......",2:".....OOHHOO.....",3:"....OHHHHHHO....",4:"...OHHHHHHHHO...",5:"...OHSSSSSSHO..."},
+  {3:"....OHHHHHHO....",4:"...OSHSHSHSSO..."} ];
+const CH_HAT = [ null,
+  {0:".......OO.......",1:".....OYYYYO.....",2:"...OYYYYYYYYO...",3:".OYYYYYYYYYYYYO.",4:"..OOOOOOOOOOOO.."},
+  {1:".....OOOOOO.....",2:"....OKKKKKKO....",3:"...OKKKKKKKKO...",4:"...OOOOOOOOOKKO."},
+  {0:".....GG..GG.....",1:"......GGGG......",2:".......gg......."} ];
+const CH_ACC = [ null, {6:"...OSOEOOEOSO..."}, {11:"....OROUROURO...",12:"...OTRTTTTTTO..."}, {14:"..OTOTTTTTTOTZZZ",15:"..OSOttttttOSZVZ",16:"...OPPPPPPPPOZZZ"} ];
+const SPR = {};
+function avSprite(av, frame){
+  av = av || {}; const key = JSON.stringify(av)+'|'+frame; if(SPR[key]) return SPR[key];
+  const rows = CH_BASE.slice();
+  if(frame===1||frame===3) CH_LEGS[frame].forEach((r,i)=> rows[17+i]=r);
+  const over = (o)=>{ if(!o) return; Object.keys(o).forEach(k=>{ const r=o[k]; let base=rows[k].split(''); for(let i=0;i<r.length;i++) if(r[i]!=='.') base[i]=r[i]; rows[k]=base.join(''); }); };
+  over(CH_HAIR[av.hairS||0]); if(av.hat) over(CH_HAT[av.hat]); if(av.acc) over(CH_ACC[av.acc]);
+  const skin=AV.skin[av.skin||0], shirt=AV.shirt[av.shirt||0];
+  const pal = {O:'#3B220F', S:skin, C:shade(skin,-0.12), E:'#2B1A10', M:'#9A4A3A', H:AV.hairC[av.hairC||0], T:shirt, t:shade(shirt,-0.25), P:AV.pants[av.pants||0], B:'#4A2C14',
+    Y:'#E2B85A', K:AV.shirt[((av.shirt||0)+3)%8], G:'#6DBF3F', g:'#3F7A2A', R:'#C0392B', U:'#2E6FB0', Z:'#A9783F', V:'#6FBF3F'};
+  const c=document.createElement('canvas'); c.width=16; c.height=22; const g=c.getContext('2d');
+  rows.forEach((r,y)=>{ for(let x=0;x<16;x++){ const ch=r[x]; if(ch==='.'||!pal[ch]) continue; g.fillStyle=pal[ch]; g.fillRect(x,y,1,1); } });
+  // tiny highlight on shirt & hair
+  SPR[key]=c; return c;
+}
+function drawAvatar(ctx, x, y, av, t, moving, dir, scale=1){
+  const frame = moving ? [1,0,3,0][Math.floor(t*8)%4] : 0; const sp = avSprite(av, frame); const k = Math.max(1, Math.round(PX*scale));
+  const bob = (moving && (frame===1||frame===3)) ? k : 0;
+  ctx.save(); ctx.imageSmoothingEnabled=false; ctx.translate(Math.round(x), Math.round(y)); if(dir<0) ctx.scale(-1,1);
+  ctx.fillStyle='rgba(30,20,10,.25)'; ctx.fillRect(-5*k,-1*k,10*k,2*k);
+  ctx.drawImage(sp, -8*k, -22*k - bob, 16*k, 22*k); ctx.restore();
+}
+function bState(b){
+  const p = myProg();
+  if(['s1','s2','s3'].includes(b.key)) return {done: !!(p[b.key]&&p[b.key].done), locked: !['solo','team','vote','results'].includes(PHASE)};
+  if(b.key==='s4') return {done: !!p.pitchDone, locked: PHASE!=='team' && !p.pitchDone};
+  if(b.key==='vote') return {done: !!p.voted, locked: PHASE!=='vote'};
+  return {};
+}
+function nextQuest(){
+  const p=myProg();
+  if(PHASE==='lobby') return '⏳ <b>รออาจารย์เริ่มเกม</b><br>ระหว่างนี้ลองเดินสำรวจฟาร์ม ทักทายเพื่อน ๆ ได้เลย';
+  if(PHASE==='results') return '🏆 <b>ประกาศผลแล้ว!</b> ดูอันดับที่จอใหญ่ หรือกดปุ่ม “อันดับ”';
+  const left = ['s1','s2','s3'].filter(s => !(p[s]&&p[s].done));
+  if(PHASE==='vote') return p.voted ? '✅ <b>โหวตแล้ว</b> รอประกาศผล' : '🗳️ <b>เดินไป “ลานโหวต”</b> เลือกแคมเปญที่ชอบที่สุด (ห้ามโหวตทีมตัวเอง)';
+  if(PHASE==='team') return p.pitchDone ? '✅ <b>ทีมส่งแคมเปญแล้ว</b>' + (left.length?'<br>ยังเก็บด่านเดี่ยวที่เหลือได้':'') : '🌾 <b>รวมทีมที่ “เอเจนซีเกษตร”</b> ส่งแคมเปญ 1 ชิ้นต่อทีม';
+  if(left.length){ const b=BUILDINGS.find(x=>x.key===left[0]); return `🎯 <b>ไปที่ “${b.name}”</b><br>ด่านเดี่ยวเหลือ ${left.length} ด่าน (มีข้อนับคะแนน Quiz 2)`; }
+  return '✅ <b>ครบทุกด่านเดี่ยวแล้ว!</b> รออาจารย์เปิดภารกิจทีม';
+}
+function updateHud(){
+  if(!ME || !W) return;
+  $('#hudName').textContent = ME.name; $('#hudGroup').textContent = 'กลุ่ม '+ME.group+' · '+brandOf(ME.group).name;
+  $('#hudPts').textContent = myPoints(); $('#hudQuest').innerHTML = nextQuest();
+  document.querySelectorAll('#demoBar button[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k===PHASE));
+  const hc=$('#hudAv').getContext('2d'); hc.clearRect(0,0,44,52); drawAvatar(hc,22,50,ME.av,0,false,1,0.62);
+}
+
+function enterWorld(){
+  show('world');
+  if(W){ W.running=true; updateHud(); requestAnimationFrame(W.loop); return; }
+  const cv=$('#cv'), ctx=cv.getContext('2d'); const staticLayer=buildStatic();
+  const me = Object.assign({x:SPAWN.x+rnd(-90,90), y:SPAWN.y+70+rnd(-15,25), dir:1, moving:false, target:null}, store.get('asg_pos_'+ME.id, {}));
+  me.target=null; if(!isFree(me.x,me.y)){ me.x=SPAWN.x; me.y=SPAWN.y+80; }
+  const keys={}; const others={}; let cam={x:0,y:0}, dpr=1, last=performance.now(), nearB=null;
+  W = {running:true, me, others};
+  function resize(){ dpr=Math.min(2, window.devicePixelRatio||1); cv.width=cv.clientWidth*dpr; cv.height=cv.clientHeight*dpr; }
+  window.addEventListener('resize', resize); resize();
+  window.addEventListener('keydown', e => { if(!$('#modal').classList.contains('hidden') || $('#world').classList.contains('hidden')) return;
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+    keys[e.key.toLowerCase()]=true; if((e.key==='e'||e.key==='E'||e.key==='Enter') && nearB) tryEnter(nearB); });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()]=false; });
+  cv.addEventListener('pointerdown', e => { const r=cv.getBoundingClientRect(); const wx=(e.clientX-r.left)+cam.x, wy=(e.clientY-r.top)+cam.y;
+    const b = BUILDINGS.find(b => wx>b.x && wx<b.x+b.w && wy>b.y && wy<b.y+b.h);
+    me.target = b ? {x:b.door.x, y:b.door.y} : {x:wx, y:wy}; });
+  $('#enterBtn').onclick = () => nearB && tryEnter(nearB);
+  function blocked(x,y){ if(x<20||y<60||x>WORLD.w-20||y>WORLD.h-10) return true; if(!walkable(x,y)||!walkable(x-10,y)||!walkable(x+10,y)) return true;
+    return BUILDINGS.some(b => x>b.x-8 && x<b.x+b.w+8 && y>b.y+30 && y<b.y+b.h+4); }
+  function step(dt){
+    let dx=0, dy=0;
+    if(keys['arrowleft']||keys['a']) dx-=1; if(keys['arrowright']||keys['d']) dx+=1; if(keys['arrowup']||keys['w']) dy-=1; if(keys['arrowdown']||keys['s']) dy+=1;
+    if(dx||dy) me.target=null;
+    else if(me.target){ const tx=me.target.x-me.x, ty=me.target.y-me.y, d=Math.hypot(tx,ty); if(d<6) me.target=null; else { dx=tx/d; dy=ty/d; } }
+    const len=Math.hypot(dx,dy); me.moving = len>0;
+    if(len){ dx/=len; dy/=len; const sp=230*dt; const nx=me.x+dx*sp, ny=me.y+dy*sp;
+      if(!blocked(nx,me.y)) me.x=nx; else if(me.target) me.target=null;
+      if(!blocked(me.x,ny)) me.y=ny; else if(me.target) me.target=null;
+      if(Math.abs(dx)>0.1) me.dir = dx<0?-1:1; }
+    Object.values(others).forEach(o => { const tx=o.tx-o.x, ty=o.ty-o.y, d=Math.hypot(tx,ty); o.moving = d>3;
+      if(o.moving){ const sp=Math.min(d, (o.sp||110)*dt); o.x+=tx/d*sp; o.y+=ty/d*sp; if(Math.abs(tx)>1) o.dir = tx<0?-1:1; } });
+    nearB = BUILDINGS.find(b => Math.hypot(me.x-b.door.x, me.y-b.door.y) < 75) || null;
+    const eb=$('#enterBtn');
+    if(nearB){ const st=bState(nearB); eb.classList.remove('hidden'); const tx2 = st.locked ? `🔒 ${nearB.name} ยังไม่เปิด` : (st.done ? `✅ ${nearB.name} (ดูอีกครั้ง)` : `เข้า ${nearB.icon} ${nearB.name}  [E]`); if(eb.textContent!==tx2) eb.textContent=tx2; }
+    else eb.classList.add('hidden');
+  }
+  function draw(t){
+    const vw=cv.clientWidth, vh=cv.clientHeight;
+    cam.x = Math.max(0, Math.min(WORLD.w-vw, me.x-vw/2)); cam.y = Math.max(0, Math.min(WORLD.h-vh, me.y-vh/2));
+    if(vw>WORLD.w) cam.x=(WORLD.w-vw)/2; if(vh>WORLD.h) cam.y=(WORLD.h-vh)/2;
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#BFCFA3'; ctx.fillRect(0,0,vw,vh);
+    cam.x=Math.round(cam.x); cam.y=Math.round(cam.y); ctx.imageSmoothingEnabled=false; ctx.translate(-cam.x,-cam.y); ctx.drawImage(staticLayer,0,0);
+    if(me.target){ ctx.strokeStyle='rgba(47,58,34,.4)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(me.target.x,me.target.y,10+Math.sin(t*6)*2,0,7); ctx.stroke(); }
+    BUILDINGS.forEach(b => { const st=bState(b); st.glow = !st.locked && !st.done && nearB!==b && (b.key===(['s1','s2','s3'].find(s=>!(myProg()[s]&&myProg()[s].done))||'') || (b.key==='s4'&&PHASE==='team') || (b.key==='vote'&&PHASE==='vote')); drawBuilding(ctx,b,st); });
+    const list = Object.values(others).map(o=>Object.assign({me:false},o)).concat([{x:me.x,y:me.y,av:ME.av,dir:me.dir,moving:me.moving,name:ME.name,group:ME.group,me:true}]);
+    list.sort((a,b)=>a.y-b.y).forEach(o => { drawAvatar(ctx,o.x,o.y,o.av,t,o.moving,o.dir,1.15); });
+    list.forEach(o => drawTag(ctx,o.x,o.y-94,o.name.split(' ')[0],o.group,o.me));
+  }
+  W.loop = function loop(now){ if(!W.running) return; const dt=Math.min(0.05,(now-last)/1000); last=now; step(dt); draw(now/1000); requestAnimationFrame(loop); };
+  requestAnimationFrame(W.loop);
+  async function beat(){
+    if(W.running && !document.hidden){
+      try{ const r = await API.heartbeat({id:ME.id,name:ME.name,group:ME.group,av:ME.av,x:Math.round(me.x),y:Math.round(me.y),d:me.dir});
+        store.set('asg_pos_'+ME.id, {x:Math.round(me.x), y:Math.round(me.y)});
+        if(r.phase && r.phase!==PHASE){ const old=PHASE; PHASE=r.phase; onPhaseChange(old); }
+        const seen = {};
+        (r.others||[]).forEach(o => { seen[o.id]=1; const ex=others[o.id];
+          if(ex){ ex.sp=Math.max(40, Math.hypot(o.x-ex.x,o.y-ex.y)/(POLL/1000)); ex.tx=o.x; ex.ty=o.y; ex.av=o.av; ex.name=o.name; ex.group=o.group; }
+          else others[o.id] = {id:o.id, x:o.x, y:o.y, tx:o.x, ty:o.y, av:o.av, name:o.name, group:o.group, dir:1}; });
+        Object.keys(others).forEach(id => { if(!seen[id]) delete others[id]; });
+      }catch(e){ console.warn(e); }
+      updateHud();
+    }
+    setTimeout(beat, LIVE ? POLL + Math.random()*300 : POLL + Math.random()*2000);
+  }
+  beat(); updateHud();
+  if(!LIVE){ const bar=document.createElement('div'); bar.className='demo-bar'; bar.id='demoBar';
+    bar.innerHTML = '<b>แผงทดลอง:</b>' + PHASES.map(p=>`<button data-k="${p.k}">${p.t.split(' · ')[1]}</button>`).join('') + '<button data-bots="1">+ บอท 20</button>';
+    $('#world').appendChild(bar);
+    bar.querySelectorAll('button').forEach(b => b.onclick = async () => {
+      if(b.dataset.bots){ Demo.addBots(20); toast('เพิ่มเพื่อนจำลองแล้ว เดี๋ยวจะเดินเข้ามาในแผนที่'); return; }
+      const old=PHASE; await API.hostSetPhase(CONFIG.DEMO_PIN, b.dataset.k); PHASE=b.dataset.k; onPhaseChange(old); updateHud(); });
+  }
+}
+function onPhaseChange(old){
+  const msg = {solo:'🌱 เปิดด่านเดี่ยวแล้ว! ไปที่บ้านนักเล่าเรื่องก่อนเลย', team:'🌾 เปิดภารกิจทีมแล้ว! รวมทีมที่เอเจนซีเกษตร', vote:'🗳️ เปิดโหวตแล้ว! ไปที่ลานโหวต', results:'🏆 ประกาศผลแล้ว!', lobby:'⏳ กลับสู่ช่วงรอเริ่ม'}[PHASE];
+  if(msg) toast(msg, 4000);
+}
+$('#btnAv').onclick = () => { W && (W.running=false); openAvatar(); };
+$('#btnBoard').onclick = async () => {
+  openModal(`<button class="closex" onclick="closeModal()">✕</button><h2 style="font-size:24px">🏆 อันดับทีม</h2><div id="mBoard" class="muted" style="margin-top:12px">กำลังโหลด…</div>`);
+  try{ const b = await API.getBoard(''); const cb = computeBoard(b); const max=Math.max(1,...cb.teams.map(t=>t.total));
+    $('#mBoard').innerHTML = cb.teams.map((t,i)=>`<div class="lbrow"><b>${i+1}</b><span style="${t.g==ME.group?'font-weight:700':''}">กลุ่ม ${t.g}${t.g==ME.group?' (คุณ)':''}</span><div class="lbbar"><i style="width:${t.total/max*100}%;background:${GROUP_COLORS[(t.g-1)%12]}"></i></div><b style="text-align:right">${t.total}</b></div>`).join('');
+  }catch(e){ $('#mBoard').textContent='โหลดไม่สำเร็จ'; }
+};
+
+/* =====================================================================
+   MODAL + STAGE RUNNER
+   ===================================================================== */
+function openModal(html){ $('#panel').innerHTML = html; $('#modal').classList.remove('hidden'); $('#panel').scrollTop=0; }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#panel').innerHTML=''; updateHud(); }
+window.closeModal = closeModal;
+
+function tryEnter(b){
+  const st = bState(b);
+  if(st.locked){ toast(b.key==='vote' ? 'ลานโหวตจะเปิดเมื่ออาจารย์กดเริ่มโหวต' : b.key==='s4' ? 'ภารกิจทีมจะเปิดเมื่ออาจารย์กดเริ่ม' : 'รออาจารย์เปิดด่านก่อนนะ'); return; }
+  if(['s1','s2','s3'].includes(b.key)) return st.done ? showStageSummary(b.key) : runStage(b.key);
+  if(b.key==='s4') return openTeam();
+  if(b.key==='vote') return openVote();
+}
+function showStageSummary(key){
+  const S=STAGES[key], p=myProg()[key];
+  openModal(`<button class="closex" onclick="closeModal()">✕</button><div class="panel-head"><div class="num">${S.num}</div><div><h2>${S.title}</h2><div class="muted">${S.sub}</div></div></div>
+   <p style="font-size:18px;margin-top:18px">คุณผ่านด่านนี้แล้ว ได้ <b>${p.points}</b> คะแนน ✅</p><div class="actions"><button class="btn" onclick="closeModal()">กลับฟาร์ม</button></div>`);
+}
+
+function runStage(key){
+  const S = STAGES[key]; let idx = 0; const results = {}; let points = 0;
+  function frame(inner){
+    return `<button class="closex" onclick="if(confirmLeave()) closeModal()">✕</button>
+      <div class="panel-head"><div class="num">${S.num}</div><div><h2>${S.title}</h2><div class="muted">${S.sub}</div></div></div>
+      <div class="progress">${S.items.map((_,i)=>`<i class="${i<idx?'done':i===idx?'now':''}"></i>`).join('')}</div>${inner}`;
+  }
+  window.confirmLeave = () => true; // progress within a stage restarts if closed before finishing
+  function next(){
+    if(idx >= S.items.length) return finish();
+    const it = S.items[idx]; const qNo = S.qIdx[idx]+1;
+    const head = `<p class="qtitle">${esc(it.title)} <span class="tag-graded">นับคะแนน · ข้อ ${qNo}/10</span></p>${it.sub?`<p class="qsub">${esc(it.sub)}</p>`:''}`;
+    const onDone = (ok) => { results['q'+qNo] = ok?1:0; if(ok) points += 100; };
+    const ctl = {head, frame, onDone, advance: () => { idx++; next(); }};
+    if(it.type==='mcq') renderMCQ(it, ctl);
+    else if(it.type==='freytag') renderFreytag(it, ctl);
+    else if(it.type==='matrix') renderMatrix(it, ctl);
+    else if(it.type==='crapfix') renderCrapFix(it, ctl);
+  }
+  async function finish(){
+    openModal(frame(`<p class="qtitle">กำลังบันทึกคะแนน…</p>`));
+    const p = myProg(); p[key] = {done:true, items:results, points}; saveProg();
+    try{ await API.submitStage(ME.id, key, results, points); }catch(e){ p[key].pending = true; saveProg(); }
+    const n = Object.values(results).reduce((a,b)=>a+b,0);
+    openModal(frame(`<div style="text-align:center;padding:20px 0"><div style="font-size:64px">${n===S.items.length?'🏆':n>0?'🌱':'💪'}</div>
+      <h2 style="font-size:28px;margin:8px 0">ผ่าน${S.title}!</h2><p style="font-size:18px">ตอบถูก ${n}/${S.items.length} ข้อ · ได้ <b>${points}</b> คะแนน</p>
+      <p class="muted">${p[key].pending?'⚠️ เน็ตสะดุด ระบบจะส่งคะแนนให้อีกครั้งอัตโนมัติ':'บันทึกคะแนนแล้ว'}</p></div>
+      <div class="actions" style="justify-content:center"><button class="btn" onclick="closeModal()">กลับฟาร์ม เดินไปด่านถัดไป →</button></div>`));
+    if(n===S.items.length) confetti(40);
+    updateHud();
+  }
+  next();
+}
+// retry pending submissions
+setInterval(async () => { if(!ME) return; const p=myProg(); for(const s of ['s1','s2','s3']){ if(p[s] && p[s].pending){ try{ await API.submitStage(ME.id, s, p[s].items, p[s].points); p[s].pending=false; saveProg(); }catch(e){} } } }, 15000);
+
+function feedbackHTML(ok, exp){ return `<div class="feedback ${ok?'ok':'no'}"><b>${ok?'ถูกต้อง! +100':'ยังไม่ถูก'}</b><br>${esc(exp)}</div>`; }
+
+/* ---------- MCQ ---------- */
+function renderMCQ(it, ctl){
+  const visual = it.visual ? `<div class="mini-posters">${miniPoster(it.visual)}</div>` : '';
+  const order = it.opts.map((_,i)=>i);
+  openModal(ctl.frame(ctl.head + visual + `<div class="mcq">${order.map(i=>`<button data-i="${i}">${esc(it.opts[i])}</button>`).join('')}</div><div id="fb"></div><div class="actions"><button class="btn" id="ok" disabled>ส่งคำตอบ</button></div>`));
+  let sel=-1, answered=false; const btns=[...document.querySelectorAll('.mcq button')];
+  btns.forEach(b => b.onclick = () => { if(answered) return; sel=Number(b.dataset.i); btns.forEach(x=>x.classList.toggle('sel', x===b)); $('#ok').disabled=false; });
+  $('#ok').onclick = () => {
+    if(!answered){ answered=true; const ok = sel===it.ans; ctl.onDone(ok);
+      btns.forEach(x=>{ const i=Number(x.dataset.i); if(i===it.ans) x.classList.add('right'); else if(i===sel) x.classList.add('wrong'); });
+      $('#fb').innerHTML = feedbackHTML(ok, it.exp); $('#ok').textContent='ถัดไป →'; }
+    else ctl.advance();
+  };
+}
+function miniPoster(kind){
+  if(kind==='contrast') return `<div class="mp" style="width:260px">${['ตลาดนัดเกษตรอินทรีย์','ผักสดจากสวนแม่โจ้','เสาร์ที่ 19 ธ.ค. 08:00–12:00','ลานกิจกรรม คณะสารสนเทศฯ','ฟรี! ชิมน้ำผักปั่น','สอบถาม 08x-xxx-xxxx'].map(s=>`<div style="position:static;font-size:13px;font-weight:400;margin:0 0 10px;color:#555">${s}</div>`).join('')}</div>`;
+  if(kind==='repetition'){ const v=[{f:'Georgia,serif',c:'#B5543C',bg:'#FFF4E8',al:'left'},{f:'"Comic Sans MS",cursive',c:'#3F6E8C',bg:'#E8F4FF',al:'center'},{f:'Impact,sans-serif',c:'#7A4E8C',bg:'#F7EAF6',al:'right'}];
+    return v.map((s,i)=>`<div class="mp" style="width:170px;height:210px;background:${s.bg};text-align:${s.al}"><div style="position:static;font-family:${s.f};color:${s.c};font-size:${[24,18,28][i]}px;line-height:1.1">EP.${i+1}<br>${['ปลูกผัก','ดูแลดิน','เก็บเกี่ยว'][i]}</div><div style="position:static;margin-top:${[10,40,70][i]}px;font-size:${[12,14,10][i]}px;color:#444">ฟาร์มลุงคำ</div></div>`).join(''); }
+  if(kind==='proximity') return `<div class="mp" style="width:280px;height:300px"><div style="left:14px;top:14px;font-family:var(--serif);font-size:22px;font-weight:700">ตลาดนัดสีเขียว 🌿</div><div style="left:14px;top:60px;font-size:13px">📅 เสาร์ 19 ธ.ค.</div><div style="right:14px;top:110px;font-size:13px">ฟรี! ชิมน้ำผักปั่น</div><div style="left:14px;top:180px;font-size:13px">⏰ 08:00–12:00</div><div style="right:14px;top:150px;font-size:13px">👕 แต่งชุดผ้าฝ้ายรับส่วนลด</div><div style="left:14px;bottom:14px;font-size:13px">📍 ลานกิจกรรม คณะสารสนเทศฯ</div><div style="right:14px;bottom:60px;font-size:12px;color:#777">IG: @greenmarket</div></div>`;
+  return '';
+}
+
+/* ---------- Drag & drop (pointer events; works with mouse + touch + tap-tap) ---------- */
+function makeDnD(root, onChange){
+  let selected=null, drag=null;
+  root.addEventListener('pointerdown', e => {
+    const chip = e.target.closest('.chip'); if(!chip || root.dataset.locked) return;
+    e.preventDefault(); const r=chip.getBoundingClientRect();
+    drag = {chip, sx:e.clientX, sy:e.clientY, ox:e.clientX-r.left, oy:e.clientY-r.top, ghost:null, moved:false};
+    chip.setPointerCapture && chip.setPointerCapture(e.pointerId);
+  });
+  root.addEventListener('pointermove', e => {
+    if(!drag) return; const d=Math.hypot(e.clientX-drag.sx, e.clientY-drag.sy);
+    if(!drag.moved && d>6){ drag.moved=true; const g=drag.chip.cloneNode(true); g.classList.add('ghost'); g.style.width=drag.chip.offsetWidth+'px'; document.body.appendChild(g); drag.ghost=g; drag.chip.style.opacity=.35; }
+    if(drag.moved){ drag.ghost.style.left=(e.clientX-drag.ox)+'px'; drag.ghost.style.top=(e.clientY-drag.oy)+'px';
+      root.querySelectorAll('.zone').forEach(z=>z.classList.remove('hover')); const z=zoneAt(e.clientX,e.clientY); if(z) z.classList.add('hover'); }
+  });
+  const end = e => {
+    if(!drag) return; const {chip, moved, ghost} = drag; drag=null; chip.style.opacity='';
+    root.querySelectorAll('.zone').forEach(z=>z.classList.remove('hover'));
+    if(moved){ ghost && ghost.remove(); const z=zoneAt(e.clientX,e.clientY); if(z) place(chip, z); selected && selected.classList.remove('selected'); selected=null; }
+    else { if(selected===chip){ chip.classList.remove('selected'); selected=null; } else { selected && selected.classList.remove('selected'); selected=chip; chip.classList.add('selected'); } }
+  };
+  root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
+  root.addEventListener('click', e => { const z=e.target.closest('.zone, .pool'); if(!z || !selected || e.target.closest('.chip')) return; place(selected, z); selected.classList.remove('selected'); selected=null; });
+  function zoneAt(x,y){ const el=document.elementFromPoint(x,y); return el && el.closest && root.contains(el) ? el.closest('.zone, .pool') : null; }
+  function place(chip, zone){
+    if(zone.classList.contains('zone') && zone.dataset.single){ const ex=zone.querySelector('.chip'); if(ex && ex!==chip) root.querySelector('.pool').appendChild(ex); }
+    zone.appendChild(chip); onChange && onChange();
+  }
+}
+
+/* ---------- Freytag ---------- */
+function renderFreytag(it, ctl){
+  const pos = [{l:1,t:62},{l:21,t:36},{l:40.5,t:2},{l:60,t:36},{l:80,t:62}];
+  const zones = it.slots.map((s,i)=>`<div class="zone" data-single="1" data-slot="${s.id}" style="left:${pos[i].l}%;top:${pos[i].t}%"><div class="zl">${i+1}. ${s.t}</div></div>`).join('');
+  openModal(ctl.frame(ctl.head + `<div id="dnd"><div class="pool">${shuffle(it.cards).map(c=>`<div class="chip" data-id="${c.id}">${esc(c.t)}</div>`).join('')}</div>
+    <div class="fr-stage"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline id="frLine" points="3,96 25,70 50,26 75,70 97,96" fill="none" stroke="#C9D6B8" stroke-width="1.4" vector-effect="non-scaling-stroke" style="stroke-width:6px"/></svg><div class="fr-zones">${zones}</div></div></div>
+    <div id="fb"></div><div class="actions"><button class="btn" id="ok" disabled>ตรวจลำดับ</button></div>`));
+  const root=$('#dnd'); let answered=false;
+  makeDnD(root, () => { $('#ok').disabled = root.querySelectorAll('.zone .chip').length < it.slots.length; });
+  $('#ok').onclick = () => {
+    if(answered) return ctl.advance(); answered=true; root.dataset.locked=1;
+    let ok=true; root.querySelectorAll('.zone').forEach(z => { const c=z.querySelector('.chip'); const r = c && c.dataset.id===z.dataset.slot; z.classList.add(r?'right':'wrong'); if(!r) ok=false; });
+    const line=$('#frLine'); line.style.stroke = ok ? '#5E7F2E' : '#B5543C'; line.style.strokeDasharray='400'; line.style.strokeDashoffset='400'; line.style.transition='stroke-dashoffset 1.2s ease'; requestAnimationFrame(()=>line.style.strokeDashoffset='0');
+    ctl.onDone(ok);
+    const ans = it.slots.map((s,i)=>`${i+1}) ${s.t}: ${it.cards.find(c=>c.id===s.id).t}`).join('<br>');
+    $('#fb').innerHTML = feedbackHTML(ok, it.exp) + (ok?'':`<div class="feedback" style="background:#fff">ลำดับที่ถูก:<br>${ans}</div>`);
+    $('#ok').textContent='ถัดไป →'; if(ok) confetti(20);
+  };
+}
+
+/* ---------- Matrix ---------- */
+function renderMatrix(it, ctl){
+  const z = (k, lab, bg) => `<div class="zone" data-single="1" data-slot="${k}" style="background:${bg}"><div class="zl">${lab}</div></div>`;
+  openModal(ctl.frame(ctl.head + `<div id="dnd"><div class="pool">${shuffle(it.cards).map(c=>`<div class="chip" data-id="${c.id}">${esc(c.t)}</div>`).join('')}</div>
+    <div class="mx"><div class="ax-y"><span>Rational</span><span>Emotional</span></div>
+      ${z('entertain','ENTERTAIN','rgba(201,166,70,.10)')}${z('inspire','INSPIRE','rgba(181,84,60,.08)')}${z('educate','EDUCATE','rgba(63,110,140,.08)')}${z('convince','CONVINCE','rgba(94,127,46,.10)')}
+      <div class="ax-x"><span>← Awareness</span><span>Purchase →</span></div></div></div>
+    <div id="fb"></div><div class="actions"><button class="btn" id="ok" disabled>ตรวจคำตอบ</button></div>`));
+  const root=$('#dnd'); let answered=false;
+  makeDnD(root, () => { $('#ok').disabled = root.querySelectorAll('.zone .chip').length < 4; });
+  $('#ok').onclick = () => {
+    if(answered) return ctl.advance(); answered=true; root.dataset.locked=1; let ok=true;
+    root.querySelectorAll('.zone').forEach(z => { const c=z.querySelector('.chip'); const r=c && c.dataset.id===z.dataset.slot; z.classList.add(r?'right':'wrong'); if(!r) ok=false; });
+    ctl.onDone(ok); $('#fb').innerHTML = feedbackHTML(ok, it.exp); $('#ok').textContent='ถัดไป →'; if(ok) confetti(20);
+  };
+}
+
+/* ---------- C.R.A.P. fixer ---------- */
+function renderCrapFix(it, ctl){
+  const st = {size:16, palette:'mixed', align:'mixed', gap:150};
+  openModal(ctl.frame(ctl.head + `<div class="crap"><div class="poster" id="pst"></div><div>
+    <div class="ctrl"><div class="t">C · ขนาดหัวข้อหลัก <span id="vSize"></span></div><input type="range" min="12" max="60" value="16" id="cSize"></div>
+    <div class="ctrl"><div class="t">R · ชุดสีและฟอนต์</div><div class="seg" id="cPal"><button data-v="mixed" class="on">สีและฟอนต์หลากหลาย</button><button data-v="brand">ชุดสีแบรนด์ 2 สี + ฟอนต์เดียว</button></div></div>
+    <div class="ctrl"><div class="t">A · การจัดแนว</div><div class="seg" id="cAl"><button data-v="mixed" class="on">กระจัดกระจาย</button><button data-v="left">ชิดซ้ายทั้งหมด</button><button data-v="center">กึ่งกลางทั้งหมด</button></div></div>
+    <div class="ctrl"><div class="t">P · ระยะห่าง ชื่อสินค้า ↔ ราคา <span id="vGap"></span></div><input type="range" min="6" max="180" value="150" id="cGap"></div>
+    </div></div><div id="fb"></div><div class="actions"><button class="btn" id="ok">ส่งโปสเตอร์</button></div>`));
+  function paint(){
+    const brand = st.palette==='brand', P=$('#pst'); const W0=P.clientWidth||520;
+    const colors = brand ? ['#2F3A22','#5E7F2E','#2F3A22','#5E7F2E','#2F3A22'] : ['#D2342A','#2E6FB0','#E0A000','#7A3FA0','#1E9E6A'];
+    const fonts = brand ? Array(5).fill('var(--sans)') : ['Georgia,serif','"Comic Sans MS",cursive','Impact,sans-serif','"Courier New",monospace','var(--sans)'];
+    const xs = st.align==='left' ? Array(5).fill('left') : st.align==='center' ? Array(5).fill('center') : ['left','right','center','right','left'];
+    const pad=26; const items=[
+      {t:'อะโวคาโดปั่น', fs:st.size, fw:800, y:40},
+      {t:'ส่งตรงจากสวนบนดอย สดทุกเช้า', fs:15, fw:500, y:40+st.size*1.25+8},
+      {t:'แก้วละ 69.-', fs:26, fw:800, y:40+st.size*1.25+8+28+st.gap},
+      {t:'สั่งเลย ✨', fs:15, fw:700, y:350, btn:true},
+      {t:'ร้านสวนดอยน้อย · ตลาดนัดแม่โจ้', fs:12, fw:400, y:396},
+    ];
+    P.style.background = brand ? '#F7F4E8' : 'linear-gradient(135deg,#FFE9E0,#E6F0FF 50%,#FFF6C8)';
+    P.innerHTML = items.map((o,i)=>{ const al=xs[i]; const pos = al==='left'?`left:${pad}px;`: al==='right'?`right:${pad}px;text-align:right;`:`left:0;right:0;text-align:center;`;
+      return `<div style="${pos}top:${o.y}px;font-size:${o.fs}px;font-weight:${o.fw};color:${o.btn?'#fff':colors[i]};font-family:${fonts[i]};line-height:1.2;${o.btn?`background:${brand?'#5E7F2E':'#E0A000'};padding:8px 16px;border-radius:999px;${al==='center'?'width:max-content;margin:0 auto;':''}`:''}">${esc(o.t)}</div>`; }).join('')
+      + `<div style="right:${st.align==='mixed'?140:28}px;top:${st.align==='mixed'?120:230}px;font-size:72px">🥑</div>`;
+    $('#vSize').textContent = st.size+'px'; $('#vGap').textContent = st.gap+'px';
+  }
+  const seg = (id,k) => document.querySelectorAll('#'+id+' button').forEach(b => b.onclick = () => { if(answered) return; st[k]=b.dataset.v; document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b)); paint(); });
+  seg('cPal','palette'); seg('cAl','align');
+  $('#cSize').oninput = e => { if(!answered){ st.size=Number(e.target.value); paint(); } };
+  $('#cGap').oninput = e => { if(!answered){ st.gap=Number(e.target.value); paint(); } };
+  paint(); let answered=false;
+  $('#ok').onclick = () => {
+    if(answered) return ctl.advance(); answered=true;
+    const checks = [['Contrast: หัวข้อใหญ่เด่นชัด (≥ 36px)', st.size>=36],['Repetition: ใช้ชุดสี/ฟอนต์เดียวกัน', st.palette==='brand'],['Alignment: จัดแนวเดียวกันทั้งหมด', st.align!=='mixed'],['Proximity: ราคาอยู่ใกล้ชื่อสินค้า (≤ 40px)', st.gap<=40]];
+    const ok = checks.every(c=>c[1]); ctl.onDone(ok);
+    $('#fb').innerHTML = `<div class="feedback ${ok?'ok':'no'}"><b>${ok?'โปสเตอร์ผ่านครบ 4 หลัก! +100':'ยังผ่านไม่ครบทั้ง 4 หลัก'}</b><br>${checks.map(c=>(c[1]?'✅ ':'❌ ')+c[0]).join('<br>')}</div>`;
+    $('#ok').textContent='ถัดไป →'; if(ok) confetti(20);
+  };
+}
+
+/* =====================================================================
+   TEAM STAGE
+   ===================================================================== */
+async function openTeam(){
+  const b = brandOf(ME.group);
+  openModal(`<button class="closex" onclick="closeModal()">✕</button><div class="panel-head"><div class="num">4</div><div><h2>เอเจนซีเกษตร · ภารกิจทีม</h2><div class="muted">กลุ่ม ${ME.group} · ส่ง 1 แคมเปญต่อทีม (ใครส่งก่อนนับอันนั้น ควรคุยกันก่อนกดส่ง)</div></div></div><div id="teamBody" class="muted" style="margin-top:14px">กำลังเช็กว่าทีมส่งแล้วหรือยัง…</div>`);
+  let existing=null; try{ existing = (await API.getPitches()).find(p => String(p.group)===String(ME.group)); }catch(e){}
+  if(existing){ myProg().pitchDone=true; saveProg(); return showPost(b, existing, true); }
+  if(PHASE!=='team'){ $('#teamBody').textContent='ภารกิจทีมปิดรับแล้ว'; return; }
+  $('#teamBody').classList.remove('muted');
+  $('#teamBody').innerHTML = `<div class="brief"><div class="pill">โจทย์จริงของทีมคุณ</div><h3 style="margin-top:8px">${b.emoji} ${esc(b.name)} <span class="muted" style="font-size:15px;font-family:var(--sans)">· ${esc(b.where)}</span></h3>
+     <ul>${b.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><p style="margin:10px 0 0"><b>เป้าหมายแคมเปญ:</b> ${esc(b.goal)}</p></div>
+   <div class="grid2">
+     <div class="field"><label>ช่องใน Content Marketing Matrix</label><select id="tQuad">${Object.entries(QUAD).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
+     <div class="field"><label>Visual content format</label><select id="tFmt"><option>Image</option><option>VDO</option><option>Infographic</option></select></div>
+     <div class="field"><label>แพลตฟอร์ม</label><select id="tPlat"><option>TikTok</option><option>Facebook</option><option>Instagram</option><option>LINE OA</option><option>YouTube</option></select></div>
+     <div class="field"><label>Hook 3 วินาทีแรก (ไม่เกิน 90 ตัวอักษร)</label><input id="tHook" maxlength="90" placeholder="ประโยคแรกที่ทำให้คนหยุดเลื่อน"></div>
+   </div>
+   <div class="field"><label>เล่าเรื่องย่อตาม Freytag Pyramid (ช่องละ 1 ประโยค)</label><div class="story5">${['Exposition','Conflict','Climax','Resolution','Conclusion'].map((s,i)=>`<textarea id="tS${i}" maxlength="120" placeholder="${i+1}. ${s}"></textarea>`).join('')}</div></div>
+   <div class="err" id="tErr"></div>
+   <div class="actions"><button class="btn gold" id="tGo">🚀 โพสต์แคมเปญ!</button></div>`;
+  $('#tGo').onclick = async () => {
+    const pt = {group:ME.group, brand:b.name, quad:$('#tQuad').value, fmt:$('#tFmt').value, plat:$('#tPlat').value, hook:$('#tHook').value.trim(), story:[0,1,2,3,4].map(i=>$('#tS'+i).value.trim()), by:ME.name};
+    if(pt.hook.length<5) return $('#tErr').textContent='ใส่ Hook ก่อนนะ';
+    if(pt.story.some(s=>s.length<3)) return $('#tErr').textContent='เขียนเรื่องให้ครบทั้ง 5 ช่อง';
+    pt.score = simScore(b, pt); delete pt._parts; $('#tGo').disabled=true;
+    try{ const r = await API.submitPitch(pt);
+      if(!r.ok && r.existing){ toast('เพื่อนในทีมส่งไปก่อนแล้ว แสดงแคมเปญของทีม'); myProg().pitchDone=true; saveProg(); return showPost(b, r.existing, true); }
+      myProg().pitchDone=true; saveProg(); showPost(b, pt, false);
+    }catch(e){ $('#tErr').textContent='ส่งไม่สำเร็จ: '+e.message; $('#tGo').disabled=false; }
+  };
+}
+function showPost(b, pt, quick){
+  simScore(b, pt); const sc = Number(pt.score||0);
+  const views = Math.round(1500 + sc*sc*9), likes = Math.round(views*(0.02+sc/1400)), shares = Math.round(likes*(0.08+sc/900));
+  const icon = {Image:'🖼️', VDO:'🎬', Infographic:'📊'}[pt.fmt] || '📣';
+  $('#teamBody').classList.remove('muted');
+  $('#teamBody').innerHTML = `<div class="grid2" style="align-items:start"><div class="phone"><div class="scr">
+      <div style="padding:10px 12px;font-weight:700;font-size:14px">${b.emoji} ${esc(b.name)} <span class="muted" style="font-weight:400">· ${esc(pt.plat)}</span></div>
+      <div class="post-img">${icon}</div><div class="post-body"><b>${esc(pt.hook)}</b><br><span class="muted">${esc((pt.story||[]).join(' → '))}</span></div>
+      <div class="stats"><span id="stV">0<small>views</small></span><span id="stL">0<small>likes</small></span><span id="stS">0<small>shares</small></span></div></div></div>
+    <div><h3 style="font-size:22px">ผลจำลองแคมเปญ: <span id="stSc">0</span>/100</h3><p class="muted" style="margin:4px 0 0">* ตัวเลขยอดชมเป็นการจำลองเพื่อการเรียนรู้ ไม่ใช่สถิติจริง</p>
+      <div class="fit">${pt._parts.map(p=>`<div><span>${p[1]===p[2]?'✅':'⚠️'} ${p[0]}</span><b>${p[1]}/${p[2]}</b></div>`).join('')}</div>
+      <p style="margin-top:12px">คะแนนทีมจากแคมเปญ: <b>${Math.round(sc*3)}</b> · ส่งโดย ${esc(pt.by||'-')}</p>
+      <p class="muted">ช่วงโหวต เพื่อนต่างกลุ่มจะโหวตให้แคมเปญที่ชอบ ได้คะแนนเพิ่มโหวตละ ${CONFIG.VOTE_POINTS}</p>
+      <div class="actions"><button class="btn" onclick="closeModal()">กลับฟาร์ม</button></div></div></div>`;
+  const dur = quick?400:2400, t0=performance.now();
+  (function anim(now){ const k=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-k,3);
+    const set=(id,v)=>{ const el=$(id); if(el) el.firstChild.nodeValue = Math.round(v*e).toLocaleString(); };
+    set('#stV',views); set('#stL',likes); set('#stS',shares); const s=$('#stSc'); if(s) s.textContent=Math.round(sc*e);
+    if(k<1 && $('#stV')) requestAnimationFrame(anim); else if(!quick && sc>=80) confetti(40); })(t0);
+  updateHud();
+}
+
+/* =====================================================================
+   VOTE
+   ===================================================================== */
+async function openVote(){
+  openModal(`<button class="closex" onclick="closeModal()">✕</button><div class="panel-head"><div class="num">🗳️</div><div><h2>ลานโหวต</h2><div class="muted">เลือก 1 แคมเปญที่เล่าเรื่องได้ดีที่สุด (โหวตทีมตัวเองไม่ได้)</div></div></div><div id="vBody" class="muted" style="margin-top:14px">กำลังโหลดแคมเปญ…</div>`);
+  if(myProg().voted){ $('#vBody').textContent = 'คุณโหวตให้กลุ่ม '+myProg().voted+' แล้ว ขอบคุณ! 🙏'; return; }
+  let ps=[]; try{ ps = await API.getPitches(); }catch(e){ $('#vBody').textContent='โหลดไม่สำเร็จ'; return; }
+  ps.sort((a,b)=>a.group-b.group);
+  $('#vBody').classList.remove('muted');
+  $('#vBody').innerHTML = `<div class="pitch-grid">${ps.map(p=>{ const mine=String(p.group)===String(ME.group); const b=brandOf(p.group);
+    return `<div class="pitch-card ${mine?'mine':''}" data-g="${p.group}"><div class="pill" style="background:${GROUP_COLORS[(p.group-1)%12]};color:#fff">กลุ่ม ${p.group}${mine?' (ทีมคุณ)':''}</div>
+      <div style="margin:8px 0 4px;font-weight:700">${b.emoji} ${esc(p.brand)} · ${esc(p.plat)} · ${esc(p.fmt)}</div>
+      <div style="font-family:var(--serif);font-size:17px;margin-bottom:6px">“${esc(p.hook)}”</div>
+      <div class="muted" style="font-size:13px;line-height:1.6">${(p.story||[]).map((s,i)=>`${i+1}. ${esc(s)}`).join('<br>')}</div></div>`; }).join('') || '<p>ยังไม่มีทีมส่งแคมเปญ</p>'}</div>
+    <div class="err" id="vErr"></div><div class="actions"><button class="btn gold" id="vGo" disabled>ยืนยันโหวต</button></div>`;
+  let sel=null; document.querySelectorAll('.pitch-card:not(.mine)').forEach(c => c.onclick = () => { sel=c.dataset.g; document.querySelectorAll('.pitch-card').forEach(x=>x.classList.toggle('sel',x===c)); $('#vGo').disabled=false; });
+  $('#vGo').onclick = async () => { $('#vGo').disabled=true;
+    try{ const r = await API.vote(ME.id, sel); myProg().voted = r.already || sel; saveProg(); $('#vBody').innerHTML = `<p style="font-size:18px">โหวตให้กลุ่ม ${esc(myProg().voted)} แล้ว ขอบคุณ! 🙏</p><div class="actions"><button class="btn" onclick="closeModal()">กลับฟาร์ม</button></div>`; updateHud(); }
+    catch(e){ $('#vErr').textContent=e.message; $('#vGo').disabled=false; } };
+}
+
+/* =====================================================================
+   CONFETTI
+   ===================================================================== */
+function confetti(n){ const em=['🌱','🍃','🥬','🌾','✨','🍓','🥑']; for(let i=0;i<n;i++){ const d=document.createElement('div'); d.className='confetti'; d.textContent=pick(em); d.style.left=rnd(0,100)+'vw'; d.style.animationDuration=rnd(1.8,3.6)+'s'; d.style.animationDelay=rnd(0,.6)+'s'; document.body.appendChild(d); setTimeout(()=>d.remove(),4500);} }
+
+/* =====================================================================
+   HOST
+   ===================================================================== */
+let HOST = {pin:'', board:null, timer:null};
+$('#hBack').onclick = () => show('join');
+$('#hGo').onclick = async () => {
+  const pin = $('#hPin').value.trim();
+  try{ const ok = await API.hostCheck(pin); if(!ok) return $('#hErr').textContent='PIN ไม่ถูกต้อง'; }catch(e){ return $('#hErr').textContent='เชื่อมต่อไม่สำเร็จ: '+e.message; }
+  HOST.pin = pin; $('#hostLogin').classList.add('hidden'); $('#hostMain').classList.remove('hidden'); startHost();
+};
+$('#hPin').addEventListener('keydown', e => { if(e.key==='Enter') $('#hGo').click(); });
+function startHost(){
+  $('#hUrl').textContent = LIVE ? 'ลิงก์สำหรับนักศึกษา: '+location.href.split('#')[0] : 'โหมดทดลอง: เปิดอีกแท็บในเบราว์เซอร์เดียวกันเพื่อเล่นเป็นนักศึกษา';
+  $('#phaseBtns').innerHTML = PHASES.map(p=>`<button data-k="${p.k}">${p.t}</button>`).join('');
+  document.querySelectorAll('#phaseBtns button').forEach(b => b.onclick = async () => {
+    try{ await API.hostSetPhase(HOST.pin, b.dataset.k); await hostRefresh(); if(b.dataset.k==='results') showPodium(); }catch(e){ toast(e.message); } });
+  $('#hTools').innerHTML = `<button class="btn sec sm" id="hQ2">📋 สรุปคะแนน Quiz 2</button>` + (LIVE?'':`<button class="btn sec sm" id="hBots">🤖 เพิ่มนักศึกษาจำลอง 30 คน</button>`) + `<button class="btn sec sm" id="hPod">🏆 แสดงโพเดียม</button><button class="btn sec sm" id="hReset" style="margin-left:auto">↺ ล้างข้อมูลเกม</button>`;
+  $('#hQ2').onclick = hostQuiz2;
+  $('#hPod').onclick = showPodium;
+  if(!LIVE) $('#hBots').onclick = async () => { Demo.addBots(30); await hostRefresh(); };
+  $('#hReset').onclick = () => { openModal(`<h2>ล้างข้อมูลเกมทั้งหมด?</h2><p>ผู้เล่น คะแนน แคมเปญ และโหวตจะหายทั้งหมด${LIVE?' (ข้อมูลใน Supabase จะถูกล้างด้วย)':''} ย้อนกลับไม่ได้</p><div class="actions"><button class="btn sec" onclick="closeModal()">ยกเลิก</button><button class="btn" style="background:var(--bad)" id="rsYes">ล้างข้อมูล</button></div>`);
+    $('#rsYes').onclick = async () => { await API.hostReset(HOST.pin); closeModal(); hostRefresh(); }; };
+  hostMapLoop(); hostRefresh(); clearInterval(HOST.timer); HOST.timer = setInterval(hostRefresh, LIVE?3000:5000);
+}
+async function hostRefresh(){
+  let b; try{ b = await API.getBoard(HOST.pin); }catch(e){ return; } HOST.board = b;
+  document.querySelectorAll('#phaseBtns button').forEach(x => x.classList.toggle('on', x.dataset.k===b.phase));
+  const cb = computeBoard(b); const players=b.players||[];
+  const solo = players.filter(p => ['s1','s2','s3'].every(s => p.stages && p.stages[s]!=null)).length;
+  $('#hStats').innerHTML = [[players.length,'ผู้เล่นเข้าเกม'],[solo,'ผ่านด่านเดี่ยวครบ'],[(b.pitches||[]).length+'/'+CONFIG.GROUPS,'ทีมส่งแคมเปญ'],[Object.keys(b.votes||{}).length,'โหวตแล้ว']].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  const max = Math.max(1, ...cb.teams.map(t=>t.total));
+  $('#hTeams').innerHTML = cb.teams.map((t,i)=>`<div class="lbrow"><b>${i+1}</b><span>กลุ่ม ${t.g} <small class="muted">(${t.members})</small></span><div class="lbbar"><i style="width:${t.total/max*100}%;background:${GROUP_COLORS[(t.g-1)%12]}"></i></div><b style="text-align:right">${t.total}</b></div>`).join('');
+  $('#hTop').innerHTML = `<table class="mini">${cb.top.map((p,i)=>`<tr><td>${['🥇','🥈','🥉','4','5'][i]}</td><td>${esc(p.name)}</td><td>กลุ่ม ${p.group}</td><td style="text-align:right"><b>${p.points}</b></td></tr>`).join('') || '<tr><td class="muted">ยังไม่มีคะแนน</td></tr>'}</table>`;
+  const others = {}; (b.pos||[]).forEach(o => others[o.id]=o); HOST.pos = others;
+}
+function hostMapLoop(){
+  const cv=$('#hMap'), ctx=cv.getContext('2d'); const st=buildStatic(); const live={};
+  function loop(now){
+    if($('#host').classList.contains('hidden')) return;
+    const w=$('#hMapWrap').clientWidth, h=Math.round(w*WORLD.h/WORLD.w); cv.style.height=h+'px'; const dpr=Math.min(2,window.devicePixelRatio||1);
+    if(cv.width!==Math.round(w*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+    const s=cv.width/WORLD.w; ctx.setTransform(s,0,0,s,0,0); ctx.drawImage(st,0,0);
+    BUILDINGS.forEach(b => drawBuilding(ctx,b,{}));
+    const t=now/1000; Object.values(HOST.pos||{}).forEach(o => { const L = live[o.id] = live[o.id] || {x:o.x,y:o.y,dir:1};
+      const dx=o.x-L.x, dy=o.y-L.y, d=Math.hypot(dx,dy); L.m = d>3; if(L.m){ const sp=Math.min(d,Math.max(1.5,d/80)); L.x+=dx/d*sp; L.y+=dy/d*sp; if(Math.abs(dx)>1) L.dir=dx<0?-1:1; }
+      drawAvatar(ctx,L.x,L.y,o.av,t,L.m,L.dir,1.25); });
+    Object.values(HOST.pos||{}).forEach(o => { const L=live[o.id]; drawTag(ctx,L.x,L.y-94,String(o.name).split(' ')[0],o.group,false); });
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+async function hostQuiz2(){
+  let rows=[]; try{ rows = await API.hostQuiz2(HOST.pin); }catch(e){ return toast(e.message); }
+  const csv = ['รหัสนักศึกษา,ชื่อ,กลุ่ม,ตอบถูก(10),ระดับรูบริก,ความตรงต่อเวลา,คะแนน Quiz2 (เต็ม 5)'].concat(rows.map(r=>[r.id,'"'+String(r.name).replace(/"/g,'""')+'"',r.group,r.correct,r.level,r.onTime,r.quiz2].join(','))).join('\n');
+  openModal(`<button class="closex" onclick="closeModal()">✕</button><h2>สรุปคะแนน Quiz 2 (${rows.length} คน)</h2>
+    <p class="muted">คิดตามรูบริก OBE3: ความถูกต้อง 90% (ถูก 9–10 ข้อ = ระดับ 5, 7–8 = 4, 5–6 = 3, 3–4 = 2, 1–2 = 1) + ความตรงต่อเวลา 10% (ทำครบ 3 ด่านในคาบ)${LIVE?'':''}</p>
+    <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:14px"><table class="mini"><tr><td><b>รหัส</b></td><td><b>ชื่อ</b></td><td><b>กลุ่ม</b></td><td><b>ถูก</b></td><td><b>Quiz2</b></td></tr>
+    ${rows.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.group}</td><td>${r.correct}/10</td><td><b>${r.quiz2}</b></td></tr>`).join('')}</table></div>
+    <div class="actions"><button class="btn sec" id="cpCsv">คัดลอก CSV</button><button class="btn" onclick="closeModal()">ปิด</button></div>`);
+  $('#cpCsv').onclick = async () => { try{ await navigator.clipboard.writeText(csv); toast('คัดลอกแล้ว วางใน Excel/Sheets ได้เลย'); }catch(e){ toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้'); } };
+}
+function showPodium(){
+  const b=HOST.board; if(!b) return; const cb=computeBoard(b); const t=cb.teams;
+  const d=document.createElement('div'); d.className='podium';
+  const pod=(x,i,h)=> x?`<div class="pod" style="height:${h}px;background:${GROUP_COLORS[(x.g-1)%12]}22;border:2px solid ${GROUP_COLORS[(x.g-1)%12]}"><div class="pl">${['🥇','🥈','🥉'][i]}</div><div class="gn">กลุ่ม ${x.g}</div><div>${x.total} คะแนน</div><div style="font-family:var(--sans);font-size:13px;margin-top:6px">${esc(brandOf(x.g).name)}</div></div>`:'';
+  d.innerHTML = `<h1 style="font-size:40px">🏆 ทีมนักเล่าเรื่องเกษตรยอดเยี่ยม</h1><div class="pods">${pod(t[1],1,230)}${pod(t[0],0,300)}${pod(t[2],2,190)}</div>
+    <div class="muted">นักเล่าเรื่องเดี่ยวอันดับ 1: <b>${cb.top[0]?esc(cb.top[0].name)+' (กลุ่ม '+cb.top[0].group+')':'-'}</b></div><button class="btn" id="podX">ปิด</button>`;
+  document.body.appendChild(d); d.querySelector('#podX').onclick=()=>d.remove(); confetti(80);
+}
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+if(!LIVE){ const d=document.createElement('div'); d.className='badge-demo'; d.textContent='โหมดทดลอง · ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น'; document.body.appendChild(d); }
+show('join');
+</script>
+</body>
+</html>
