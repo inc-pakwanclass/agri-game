@@ -253,6 +253,20 @@ canvas{image-rendering:pixelated}
 .chat-tog{position:relative}
 .chat-tog i{position:absolute;top:-8px;right:-8px;background:#C8452C;color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:1px 6px;border:2px solid #fff}
 .chat.min{width:auto}.chat.min .chat-log,.chat.min .chat-emo,.chat.min input,.chat.min .chat-send{display:none}
+.design-box{margin-top:16px;padding:14px;border:3px dashed #A8743F;border-radius:6px;background:rgba(255,248,228,.7)}
+.design-box h3{font-size:20px;margin:0 0 6px}
+.design-prev{max-width:100%;max-height:380px;display:block;margin:10px auto;border:3px solid #5A3418;border-radius:4px;background:#fff}
+.crap-chk label{display:block;font-size:14px;margin:3px 0}
+.team-box{padding:10px 12px;background:#E9D3A0;border:3px solid #C9A66B;border-radius:6px;margin-bottom:12px;font-size:14px}
+.team-box .mem{display:inline-block;margin:3px 6px 0 0;padding:2px 8px;border-radius:4px;background:#FFF8E4;border:2px solid #C9A66B}
+.team-box .mem.ok{background:#CFE8B0;border-color:#6DA83A}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;max-height:62vh;overflow:auto}
+.gal button{border:3px solid #5A3418;border-radius:6px;background:#FFF8E4;padding:6px;cursor:pointer;text-align:left;font-family:inherit}
+.gal img{width:100%;height:150px;object-fit:cover;border-radius:3px;display:block;background:#eee}
+.gal b{display:block;font-size:14px;margin-top:4px}.gal small{color:#7A5A3A}
+.bigview{position:fixed;inset:0;background:rgba(20,12,6,.92);z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;color:#FFF8E4}
+.bigview img{max-width:96vw;max-height:80vh;border:4px solid #E2B979;border-radius:6px;background:#fff}
+.bigview h2{color:#FFF8E4;margin:10px 0 4px;font-size:26px}
 .hchat div{padding:3px 0;border-bottom:1px dashed #D9BE84;display:flex;gap:6px;align-items:flex-start}
 .hchat div span{flex:1}.hchat button{border:none;background:none;cursor:pointer;font-size:14px;padding:0 2px}
 </style>
@@ -346,6 +360,7 @@ canvas{image-rendering:pixelated}
     <div style="display:flex;flex-direction:column;gap:14px">
       <div class="phases" id="hSec"></div>
       <div class="lb"><h3>อันดับรายบุคคล (Top 10)</h3><div id="hTop"></div><div class="muted" style="font-size:12px;margin-top:8px">คะแนนรวม = ด่าน 1–3 (ข้อละ 100) + ภารกิจโบนัส (สูงสุด 300)</div></div>
+      <div class="lb hidden" id="hTeamsBox"><h3>🤝 อันดับทีม</h3><div id="hTeams" style="font-size:14px"></div><div class="muted" style="font-size:12px;margin-top:6px">คะแนนทีม = ผลรวมคะแนนแคมเปญ ÷ สมาชิกที่เข้าเกม · 🎨 = ส่งชิ้นงานแล้ว</div></div>
       <div class="lb"><h3 style="display:flex;align-items:center;gap:8px">💬 แชทนักศึกษา <button class="btn sec sm" id="hChatTog" style="margin-left:auto"></button></h3><div id="hChat" class="hchat" style="max-height:260px;overflow:auto;font-size:13px"></div></div>
       <div class="lb"><h3>ยังไม่เข้าเกม <span class="muted" id="hAbsN"></span></h3><div id="hAbs" style="max-height:220px;overflow:auto;font-size:13px"></div></div>
     </div>
@@ -499,16 +514,20 @@ const ROSTER = {}; let rosterAt = 0;
 const Demo = (() => {
   const K = 'asg_demo_db_v1';
   const load = () => Object.assign({chat:[], chatOn:true, chatN:0}, store.get(K, null) || {phase:'lobby', players:{}, pos:{}, pitches:{}});
+  const DEMO_TEAMS = ['ทีมข้าวหอม','ทีมมะม่วงมัน','ทีมดอกคูน','ทีมผักสลัด'];
+  const designs = {};
+  const teamOf = db => Object.values(db.players).filter(p=>p.team);
   const BOT_LINES = ['สวัสดีทุกคน 👋','ด่าน 1 ยากไหม','ใครทำด่าน 2 แล้วบ้าง','ตลาดคอนเทนต์อยู่ทางไหนนะ','ไปหอเกียรติยศกัน','👍','555','สู้ ๆ 💪','Matrix ช่องไหนดี','เพิ่งทำครบ 3 ด่าน 🎉'];
   const save = db => store.set(K, db);
-  function playerPublic(p){ return {id:p.id, name:p.name, full:p.full||'', group:p.group, av:p.av, items:p.items||{}, stages:p.stages||{}, bonus:p.bonus||0, points:p.points||0}; }
+  function playerPublic(p){ return {id:p.id, name:p.name, full:p.full||'', group:p.group, team:p.team||null, av:p.av, items:p.items||{}, stages:p.stages||{}, bonus:p.bonus||0, points:p.points||0}; }
   return {
     async getState(){ return {phase: load().phase}; },
     async register(p){ const db=load(); const ex=db.players[p.id];
       if(ex && ex.name!==p.name) {/* allow update */}
-      db.players[p.id] = Object.assign({items:{}, stages:{}, points:0}, ex||{}, {id:p.id, name:p.name, group:p.group, av:p.av}); save(db);
+      const team = String(p.group)==='2' && /^9999/.test(p.id) ? ((ex&&ex.team) || DEMO_TEAMS[parseInt(p.id.slice(-2))%DEMO_TEAMS.length]) : (ex&&ex.team) || null;
+      db.players[p.id] = Object.assign({items:{}, stages:{}, points:0}, ex||{}, {id:p.id, name:p.name, group:p.group, av:p.av, team}); save(db);
       return {ok:true, player: playerPublic(db.players[p.id]), phase: db.phase}; },
-    async heartbeat(p){ const db=load(); db.pos[p.id] = {id:p.id, name:p.name, group:p.group, av:p.av, x:p.x, y:p.y, t:Date.now()};
+    async heartbeat(p){ const db=load(); db.pos[p.id] = {id:p.id, name:p.name, group:p.group, team:(db.players[p.id]||{}).team||null, av:p.av, x:p.x, y:p.y, t:Date.now()};
       // move bots a little
       Object.values(db.pos).forEach(o => { if(o.bot){ for(let k=0;k<6;k++){ const nx=o.x+rnd(-170,170), ny=o.y+rnd(-120,120); if(isFree(nx,ny)){ o.x=nx; o.y=ny; break; } } o.t=Date.now(); } });
       const bots = Object.values(db.pos).filter(o => o.bot);
@@ -517,6 +536,20 @@ const Demo = (() => {
       const others = Object.values(db.pos).filter(o => o.id!==p.id && Date.now()-o.t < 90000);
       const chats = db.chatOn ? db.chat.filter(c => c.i>(p.since||0) && String(c.group)===String(p.group) && Date.now()-c.t < 600000).slice(-30).map(c => ({i:c.i, id:c.id, name:c.name, m:c.m})) : [];
       return {phase: db.phase, chatOn: db.chatOn, others, chats}; },
+    async teams(){ const db=load(); const by={};
+      teamOf(db).filter(p=>p.id!=='teacher').forEach(p => { const t = by[p.team] = by[p.team] || {team:p.team, sec:p.group, joined:0, sub:0, total:0, roster:0};
+        t.joined++; const pt=db.pitches[p.id]; if(pt){ t.sub++; t.total += Number(pt.score||0); } });
+      return Object.values(by).map(t => Object.assign(t, {roster:t.joined, score:Math.round(t.total/t.joined), design: !!(designs['T:'+t.team] || localStorage.getItem('asg_demo_design_T:'+t.team))})).sort((a,b)=>b.score-a.score); },
+    async myTeam(id){ const db=load(); const me=db.players[id]; if(!me||!me.team) return null;
+      const mem = teamOf(db).filter(p=>p.team===me.team); return {team:me.team, roster:mem.length, members:mem.map(p=>({n:p.name, s: db.pitches[p.id] ? Number(db.pitches[p.id].score) : null}))}; },
+    async submitDesign(id, img, thumb, caption){ const db=load(); const me=db.players[id]; if(!me) throw new Error('ไม่พบผู้เล่น'); if(db.phase!=='solo') throw new Error('ปิดรับผลงานแล้ว');
+      const owner = me.team ? 'T:'+me.team : id; designs[owner] = {owner, sec:me.group, team:me.team, by:me.name, full:me.full||'', caption, img, thumb, t:new Date().toTimeString().slice(0,5)};
+      try{ localStorage.setItem('asg_demo_design_'+owner, JSON.stringify(designs[owner])); }catch(e){} return {ok:true}; },
+    async myDesign(id){ const db=load(); const me=db.players[id]; if(!me) return null; const owner = me.team ? 'T:'+me.team : id;
+      let d = designs[owner]; if(!d){ try{ d = JSON.parse(localStorage.getItem('asg_demo_design_'+owner)||'null'); }catch(e){} } return d; },
+    async hostDesigns(pin){ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.startsWith('asg_demo_design_')) try{ const d=JSON.parse(localStorage.getItem(k)); designs[d.owner]=designs[d.owner]||d; }catch(e){} }
+      return Object.values(designs).map(d => Object.assign({}, d, {img:undefined})); },
+    async hostDesign(pin, owner){ return (designs[owner]||{}).img || null; },
     async hostJoin(pin, p){ if(pin!==CONFIG.DEMO_PIN) throw new Error('PIN ไม่ถูกต้อง'); const db=load();
       db.players.teacher = Object.assign({items:{}, stages:{}, points:0}, db.players.teacher||{}, {id:'teacher', name:p.name, full:'อาจารย์', group:p.group, av:Object.assign({}, p.av, {role:'teacher'})}); save(db);
       return {ok:true, player: playerPublic(db.players.teacher), phase: db.phase}; },
@@ -536,7 +569,7 @@ const Demo = (() => {
     async getBoard(){ const db=load(); return {phase:db.phase, players:Object.values(db.players).map(playerPublic), roster:[], pos:Object.values(db.pos).filter(o=>Date.now()-o.t<90000)}; },
     async hostCheck(pin){ return pin===CONFIG.DEMO_PIN; },
     async hostSetPhase(pin, ph){ const db=load(); db.phase=ph; save(db); return true; },
-    async hostReset(pin){ store.del(K); return true; },
+    async hostReset(pin){ store.del(K); Object.keys(designs).forEach(k=>delete designs[k]); for(let i=localStorage.length-1;i>=0;i--){ const k=localStorage.key(i); if(k && k.startsWith('asg_demo_design_')) localStorage.removeItem(k); } return true; },
     async hostQuiz2(pin){ return quiz2Rows(Object.values(load().players)); },
     addBots(n){ const db=load(); const names=['ต้นข้าว','ใบเตย','มะปราง','ข้าวหอม','ดอกคูน','ลำไย','น้ำผึ้ง','สายรุ้ง','ภูผา','ทะเลดาว','ฟ้าใส','ไผ่'];
       for(let i=0;i<n;i++){ const id='99'+String(Math.floor(Math.random()*1e8)).padStart(8,'0'); const g=1+Math.floor(Math.random()*CONFIG.GROUPS);
@@ -544,8 +577,10 @@ const Demo = (() => {
         const st={s1:0,s2:0,s3:0}; [0,1,2].forEach(q=>st.s1+=items['q'+(q+1)]*100); [3,4,5].forEach(q=>st.s2+=items['q'+(q+1)]*100); [6,7,8,9].forEach(q=>st.s3+=items['q'+(q+1)]*100);
         const av = randomAvatar();
         const bonus = Math.random()<0.6 ? Math.round((40+Math.random()*60))*CONFIG.BONUS_MULT : 0;
-        db.players[id] = {id, name:pick(names)+' (บอท)', full:'นักศึกษาจำลอง '+id.slice(-4), group:g, av, items, stages:st, bonus, points:st.s1+st.s2+st.s3+bonus, bot:true};
-        db.pos[id] = {id, name:db.players[id].name, group:g, av, ...landSpot(), t:Date.now(), bot:true};
+        const team = g===2 && Math.random()<0.85 ? pick(DEMO_TEAMS) : null;
+        if(bonus) db.pitches[id] = {score: bonus/CONFIG.BONUS_MULT, t:Date.now()};
+        db.players[id] = {id, name:pick(names)+' (บอท)', full:'นักศึกษาจำลอง '+id.slice(-4), group:g, team, av, items, stages:st, bonus, points:st.s1+st.s2+st.s3+bonus, bot:true};
+        db.pos[id] = {id, name:db.players[id].name, group:g, team, av, ...landSpot(), t:Date.now(), bot:true};
       }
       save(db); }
   };
@@ -553,7 +588,7 @@ const Demo = (() => {
 const API = LIVE ? {
   getState: () => rpc('gs_get_state'),
   register: async p => { const r = await rpc('gs_register', {p_id:p.id, p_name:p.name, p_grp:Number(p.group)||1, p_av:p.av});
-    ME.slot = r.player.slot; ME.group = r.player.group; ME.full = r.player.full||''; store.set('asg_me', ME); return r; },
+    ME.slot = r.player.slot; ME.group = r.player.group; ME.full = r.player.full||''; ME.team = r.player.team||null; store.set('asg_me', ME); return r; },
   heartbeat: async p => {
     const txt = String(await rpc('gs_beat', {p_slot:ME.slot, p_x:p.x, p_y:p.y, p_d:p.d||1, p_since:p.since||0}, false));
     const k1 = txt.indexOf('#'), k2 = txt.indexOf('#', k1+1), k3 = txt.indexOf('#', k2+1);
@@ -562,11 +597,11 @@ const API = LIVE ? {
     const list = rest ? rest.split(';').map(s => { const [sl,x,y,d] = s.split(',').map(Number); return {slot:sl,x,y,d}; }) : [];
     const unknown = list.some(o => !ROSTER[o.slot]);
     if((unknown && Date.now()-rosterAt > 4000) || Date.now()-rosterAt > 20000){ rosterAt = Date.now();
-      try{ (await rpc('gs_roster', {}, false)).forEach(o => ROSTER[o.s] = {name:o.n, group:o.g, av:o.a}); }catch(e){} }
+      try{ (await rpc('gs_roster', {}, false)).forEach(o => ROSTER[o.s] = {name:o.n, group:o.g, av:o.a, team:o.t}); }catch(e){} }
     if(raw.some(c => c.s!==ME.slot && !ROSTER[c.s]) && Date.now()-rosterAt > 1500){ rosterAt = Date.now();
-      try{ (await rpc('gs_roster', {}, false)).forEach(o => ROSTER[o.s] = {name:o.n, group:o.g, av:o.a}); }catch(e){} }
+      try{ (await rpc('gs_roster', {}, false)).forEach(o => ROSTER[o.s] = {name:o.n, group:o.g, av:o.a, team:o.t}); }catch(e){} }
     const chats = raw.map(c => ({i:c.i, id: c.s===ME.slot ? 'me' : 's'+c.s, name: c.s===ME.slot ? ME.name : (ROSTER[c.s]||{name:'เพื่อน'}).name, m:c.m}));
-    return {phase, chatOn, chats, others: list.filter(o => ROSTER[o.slot]).map(o => ({id:'s'+o.slot, x:o.x, y:o.y, dir:o.d, name:ROSTER[o.slot].name, group:ROSTER[o.slot].group, av:ROSTER[o.slot].av}))};
+    return {phase, chatOn, chats, others: list.filter(o => ROSTER[o.slot]).map(o => ({id:'s'+o.slot, x:o.x, y:o.y, dir:o.d, name:ROSTER[o.slot].name, group:ROSTER[o.slot].group, av:ROSTER[o.slot].av, team:ROSTER[o.slot].team}))};
   },
   submitStage: (id, st, items) => rpc('gs_submit_stage', {p_id:id, p_stage:st, p_items:items}),
   submitPitch: (id, p) => rpc('gs_submit_pitch', {p_id:id, p}),
@@ -576,6 +611,12 @@ const API = LIVE ? {
   hostSetPhase: (pin, ph) => rpc('gs_host_phase', {p_pin:pin, p_phase:ph}),
   hostReset: pin => rpc('gs_host_reset', {p_pin:pin}),
   hostQuiz2: async pin => quiz2Rows((await rpc('gs_board', {p_pin:pin})).players),
+  teams: () => rpc('gs_teams', {}, false),
+  myTeam: id => rpc('gs_my_team', {p_id:id}, false),
+  submitDesign: (id, img, thumb, caption) => rpc('gs_submit_design', {p_id:id, p_img:img, p_thumb:thumb, p_caption:caption}, false),
+  myDesign: id => rpc('gs_my_design', {p_id:id}, false),
+  hostDesigns: pin => rpc('gs_host_designs', {p_pin:pin}, false),
+  hostDesign: (pin, owner) => rpc('gs_host_design', {p_pin:pin, p_owner:owner}, false),
   say: (id, m) => rpc('gs_say', {p_id:id, p_msg:m, p_pin: id==='teacher' ? HOST.pin : ''}, false),
   hostJoin: async (pin, p) => { const r = await rpc('gs_host_join', {p_pin:pin, p_name:p.name, p_grp:Number(p.group)||1, p_av:p.av});
     ME.slot = r.player.slot; store.set('asg_me', ME); return r; },
@@ -591,7 +632,7 @@ function quiz2Rows(players){
     const items = p.items||{}; let n=0; for(let q=1;q<=ITEM_COUNT;q++) n += Number(items['q'+q]||0);
     const done = ['s1','s2','s3'].every(s => p.stages && p.stages[s]!=null);
     const lvl = rubricLevel(n); const score = Math.round((lvl*0.9 + (done?5*0.1:0))*100)/100;
-    return {id:p.id, name:p.full||p.name, nick:p.name, group:p.group, correct:n, level:lvl, onTime:done?'ครบ':'ไม่ครบ', quiz2:score, bonus:p.bonus||0};
+    return {id:p.id, name:p.full||p.name, nick:p.name, group:p.group, team:p.team||'', correct:n, level:lvl, onTime:done?'ครบ':'ไม่ครบ', quiz2:score, bonus:p.bonus||0};
   }).sort((a,b)=> (a.group-b.group) || String(a.id).localeCompare(String(b.id)));
 }
 function simScore(brand, pt){
@@ -674,7 +715,7 @@ function drawTag(ctx, x, y, name, group, me, av){
   if(isTeacher(av)){ ctx.font='600 14px Mitr, "Noto Sans Thai", sans-serif'; const label='👑 '+name; const w=Math.round(ctx.measureText(label).width+20); x=Math.round(x); y=Math.round(y);
     ctx.fillStyle='#8A5A12'; ctx.fillRect(x-w/2-3, y-3, w+6, 30); ctx.fillStyle='#F2B33D'; ctx.fillRect(x-w/2, y, w, 24); ctx.fillStyle='#FFE08A'; ctx.fillRect(x-w/2, y, w, 4);
     ctx.fillStyle='#3B220F'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(label, x, y+13); return; }
-  ctx.font='500 13px Mitr, "Noto Sans Thai", sans-serif'; const label = (me?'⭐ ':'')+name+' · S'+group; const w = Math.round(ctx.measureText(label).width+16);
+  ctx.font='500 13px Mitr, "Noto Sans Thai", sans-serif'; const label = (me?'⭐ ':(drawTag.mate?'🤝 ':''))+name+' · S'+group; drawTag.mate=false; const w = Math.round(ctx.measureText(label).width+16);
   x=Math.round(x); y=Math.round(y);
   ctx.fillStyle = GROUP_COLORS[((group||1)-1)%12]; ctx.fillRect(x-w/2-3, y-3, w+6, 28);
   ctx.fillStyle = me ? '#4A2C14' : '#F7E9C4'; ctx.fillRect(x-w/2, y, w, 22);
@@ -747,6 +788,7 @@ function openAvatar(){
     try{ const r = isTeacher(ME.av) ? await API.hostJoin(HOST.pin, {id:ME.id, name:ME.name, group:ME.group, av:ME.av}) : await API.register({id:ME.id, name:ME.name, group:ME.group, av:ME.av}); PHASE = r.phase || PHASE;
       if(r.player && r.player.stages){ const p=myProg(); Object.keys(r.player.stages).forEach(s => { if(!p[s]) p[s]={done:true, points:r.player.stages[s], items:{}}; }); if(r.player.bonus){ p.bonus=r.player.bonus; p.pitchDone=true; } saveProg(); }
       if(r.player && r.player.full && LIVE && !isTeacher(ME.av)) toast('สวัสดี '+r.player.full+' (Section '+r.player.group+')', 3500);
+      if(r.player && !isTeacher(ME.av)){ ME.team = r.player.team || null; store.set('asg_me', ME); }
       if(isTeacher(ME.av)) store.set('asg_teacher', ME);
       alive=false; if(W) enterWorld(); else openArch();
     }catch(e){ toast('เข้าเกมไม่สำเร็จ: '+e.message, 5000); if(/รายชื่อ/.test(e.message)){ show('join'); $('#jErr').textContent=e.message; } }
@@ -1221,12 +1263,13 @@ function nextQuest(){
   if(PHASE==='results') return '🏆 <b>ประกาศผลแล้ว!</b> ดูอันดับที่จอใหญ่ หรือกดปุ่ม “อันดับ”';
   const left = ['s1','s2','s3'].filter(s => !(p[s]&&p[s].done));
   if(left.length){ const b=BUILDINGS.find(x=>x.key===left[0]); return `🎯 <b>ไปที่ “${b.name}”</b><br>เหลือ ${left.length} ด่าน (มีข้อนับคะแนน Quiz 2)`; }
-  if(!p.pitchDone) return '🌾 <b>ครบ 3 ด่านแล้ว!</b> ไปที่ “เอเจนซีเกษตร”<br>ทำภารกิจโบนัสเพื่อไต่อันดับ';
+  if(!p.pitchDone) return ME.team ? `🤝 <b>ครบ 3 ด่านแล้ว!</b> ไปที่ “เอเจนซีเกษตร”<br>ทำแคมเปญทีม ${esc(ME.team)} แล้วออกแบบชิ้นงานจริง` : '🌾 <b>ครบ 3 ด่านแล้ว!</b> ไปที่ “เอเจนซีเกษตร”<br>วางแคมเปญแล้วออกแบบชิ้นงานจริง';
+  if(!p.designDone) return '🎨 <b>ขั้นสุดท้าย:</b> ออกแบบชิ้นงานจริงแล้วอัปโหลด<br>ที่ “เอเจนซีเกษตร”';
   return '✅ <b>ทำครบทุกภารกิจแล้ว!</b> แวะ “หอเกียรติยศ” ดูอันดับได้';
 }
 function updateHud(){
   if(!ME || !W) return;
-  $('#hudName').textContent = ME.name; $('#hudGroup').textContent = 'Section '+ME.group;
+  $('#hudName').textContent = ME.name; $('#hudGroup').textContent = 'Section '+ME.group + (ME.team ? ' · ทีม '+ME.team : '');
   $('#hudPts').textContent = myPoints(); $('#hudQuest').innerHTML = nextQuest();
   document.querySelectorAll('#demoBar button[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k===PHASE));
   const hc=$('#hudAv').getContext('2d'); hc.clearRect(0,0,44,52); drawAvatar(hc,22,50,ME.av,0,false,1,0.62,true);
@@ -1456,7 +1499,7 @@ function enterWorld(){
     drawScene(ctx, t, list);
     BUILDINGS.forEach(b => { const st=bState(b); st.glow = !st.locked && !st.done && nearB!==b && (b.key===(['s1','s2','s3'].find(s=>!(myProg()[s]&&myProg()[s].done))||(myProg().pitchDone?'':'s4'))); drawBuilding(ctx,b,st); });
     ambDrawSky(ctx,t);
-    list.forEach(o => { const p=toScr(o.x,o.y); drawTag(ctx,p.x,p.y+tagDY(o),String(o.name).slice(0,20),o.group,o.me,o.av); });
+    list.forEach(o => { const p=toScr(o.x,o.y); drawTag.mate = !o.me && ME.team && o.team===ME.team; drawTag(ctx,p.x,p.y+tagDY(o),String(o.name).slice(0,20),o.group,o.me,o.av); });
     list.forEach(o => { const b = Chat.bubbles[o.me?'me':o.id]; if(b && b.until > performance.now()){ const p=toScr(o.x,o.y); drawBubble(ctx, p.x, p.y+tagDY(o)-10, b.m, Math.min(1,(b.until-performance.now())/400)); } });
   }
   W.loop = function loop(now){ if(!W.running) return; const dt=Math.min(0.05,(now-last)/1000); last=now; step(dt); draw(now/1000); requestAnimationFrame(loop); };
@@ -1469,8 +1512,8 @@ function enterWorld(){
         if(r.phase && r.phase!==PHASE){ const old=PHASE; PHASE=r.phase; onPhaseChange(old); }
         const seen = {};
         (r.others||[]).forEach(o => { seen[o.id]=1; const ex=others[o.id];
-          if(ex){ ex.sp=Math.max(40, Math.hypot(o.x-ex.x,o.y-ex.y)/(POLL/1000)); ex.tx=o.x; ex.ty=o.y; ex.av=o.av; ex.name=o.name; ex.group=o.group; }
-          else others[o.id] = {id:o.id, x:o.x, y:o.y, tx:o.x, ty:o.y, av:o.av, name:o.name, group:o.group, dir:1}; });
+          if(ex){ ex.sp=Math.max(40, Math.hypot(o.x-ex.x,o.y-ex.y)/(POLL/1000)); ex.tx=o.x; ex.ty=o.y; ex.av=o.av; ex.name=o.name; ex.group=o.group; ex.team=o.team; }
+          else others[o.id] = {id:o.id, x:o.x, y:o.y, tx:o.x, ty:o.y, av:o.av, name:o.name, group:o.group, team:o.team, dir:1}; });
         Object.keys(others).forEach(id => { if(!seen[id]) delete others[id]; });
       }catch(e){ console.warn(e); }
       updateHud();
@@ -1500,7 +1543,9 @@ async function openBoard(){
     const myRank = all.findIndex(p => p.id===ME.id || (ME.slot && p.id==='p'+ME.slot)) + 1;
     $('#mBoard').classList.remove('muted');
     $('#mBoard').innerHTML = all.slice(0,10).map((p,i)=>`<div class="lbrow"><b>${['🥇','🥈','🥉'][i]||i+1}</b><span>${esc(p.name)}</span><div class="lbbar"><i style="width:${(p.points||0)/max*100}%;background:${GROUP_COLORS[i%12]}"></i></div><b style="text-align:right">${p.points||0}</b></div>`).join('')
-      + `<p style="margin-top:14px">คุณอยู่อันดับ <b>${myRank||'-'}</b> จาก ${all.length} คน · ${myPoints()} คะแนน</p><p class="muted" style="font-size:13px">คะแนนรวม = ด่าน 1–3 (ข้อละ 100) + ภารกิจโบนัส (สูงสุด 300) · คะแนน Quiz 2 คิดจากด่าน 1–3 เท่านั้น</p>`;
+      + `<p style="margin-top:14px">คุณอยู่อันดับ <b>${myRank||'-'}</b> จาก ${all.length} คน · ${myPoints()} คะแนน</p><p class="muted" style="font-size:13px">คะแนนรวม = ด่าน 1–3 (ข้อละ 100) + ภารกิจโบนัส (สูงสุด 300) · คะแนน Quiz 2 คิดจากด่าน 1–3 เท่านั้น</p><div id="mTeams"></div>`;
+    try{ const ts = (await API.teams()).filter(t => String(t.sec)===String(ME.group)); if(ts.length) $('#mTeams').innerHTML = `<h3 style="font-size:20px;margin-top:14px">🤝 อันดับทีม</h3>` +
+      ts.map((t,i)=>`<div class="lbrow"><b>${['🥇','🥈','🥉'][i]||i+1}</b><span>${t.team===ME.team?'⭐ ':''}${esc(t.team)} <small class="muted">ส่ง ${t.sub}/${t.joined}${t.design?' · 🎨':''}</small></span><div class="lbbar"><i style="width:${t.score}%;background:${GROUP_COLORS[(i+3)%12]}"></i></div><b style="text-align:right">${t.score}</b></div>`).join(''); }catch(e){}
   }catch(e){ $('#mBoard').textContent='โหลดไม่สำเร็จ'; }
 }
 
@@ -1696,9 +1741,19 @@ function renderCrapFix(it, ctl){
 /* =====================================================================
    TEAM STAGE
    ===================================================================== */
+function myBrand(){ return brandFor(ME.team ? 'team:'+ME.team : ME.id); }
+async function teamBox(){
+  if(!ME.team) return '';
+  let t=null; try{ t = await API.myTeam(ME.id); }catch(e){} if(!t) return '';
+  const sub = t.members.filter(m=>m.s!=null), avg = t.members.length ? Math.round(sub.reduce((a,m)=>a+Number(m.s),0)/t.members.length) : 0;
+  return `<div class="team-box">🤝 <b>ทีม ${esc(t.team)}</b> · ส่งแผนแล้ว ${sub.length}/${t.members.length} คนที่เข้าเกม (ทั้งทีม ${t.roster} คน) · คะแนนทีมตอนนี้ <b>${avg}</b>/100
+    <div>${t.members.map(m=>`<span class="mem ${m.s!=null?'ok':''}">${m.s!=null?'✅':'⏳'} ${esc(m.n)}</span>`).join('')}</div>
+    <div class="muted" style="font-size:12px;margin-top:6px">คะแนนทีม = ผลรวมคะแนนแคมเปญของสมาชิก ÷ จำนวนสมาชิกที่เข้าเกม · ใช้จัดอันดับทีม ไม่นับใน Quiz 2</div></div>`;
+}
 async function openTeam(){
-  const b = brandFor(ME.id);
-  openModal(`<button class="closex" onclick="closeModal()">✕</button><div class="panel-head"><div class="num">★</div><div><h2>เอเจนซีเกษตร · ภารกิจโบนัส</h2><div class="muted">วางแผนแคมเปญให้แบรนด์จริง 1 ชิ้น ส่งได้ครั้งเดียว · ได้คะแนนโบนัสสูงสุด 300 (ไม่นับใน Quiz 2)</div></div></div><div id="teamBody" class="muted" style="margin-top:14px">กำลังโหลด…</div>`);
+  const b = myBrand();
+  openModal(`<button class="closex" onclick="closeModal()">✕</button><div class="panel-head"><div class="num">★</div><div><h2>เอเจนซีเกษตร · ${ME.team ? 'แคมเปญทีม '+esc(ME.team) : 'ภารกิจโบนัส'}</h2><div class="muted">${ME.team ? 'ทุกคนในทีมได้แบรนด์เดียวกัน · แต่ละคนวางแผนของตัวเอง แล้วช่วยกันออกแบบชิ้นงานจริง 1 ชิ้นต่อทีม' : 'วางแผนแคมเปญให้แบรนด์จริง แล้วออกแบบชิ้นงานจริงอัปโหลด'} · โบนัสสูงสุด 300 (ไม่นับใน Quiz 2)</div></div></div><div id="tBox"></div><div id="teamBody" class="muted" style="margin-top:14px">กำลังโหลด…</div>`);
+  teamBox().then(h => { const el=$('#tBox'); if(el) el.innerHTML = h; });
   let existing=null; try{ existing = await API.getMyPitch(ME.id); }catch(e){}
   if(existing){ myProg().pitchDone=true; saveProg(); return showPost(b, existing, true); }
   if(PHASE!=='solo'){ $('#teamBody').textContent='ภารกิจปิดรับแล้ว'; return; }
@@ -1737,13 +1792,55 @@ function showPost(b, pt, quick){
     <div><h3 style="font-size:22px">ผลจำลองแคมเปญ: <span id="stSc">0</span>/100</h3><p class="muted" style="margin:4px 0 0">* ตัวเลขยอดชมเป็นการจำลองเพื่อการเรียนรู้ ไม่ใช่สถิติจริง</p>
       <div class="fit">${pt._parts.map(p=>`<div><span>${p[1]===p[2]?'✅':'⚠️'} ${p[0]}</span><b>${p[1]}/${p[2]}</b></div>`).join('')}</div>
       <p style="margin-top:12px">คะแนนโบนัสที่ได้: <b>${Math.round(sc*CONFIG.BONUS_MULT)}</b></p>
-      <div class="actions"><button class="btn" onclick="closeModal()">กลับฟาร์ม</button></div></div></div>`;
+      <div class="actions"><button class="btn" onclick="closeModal()">กลับฟาร์ม</button></div></div></div><div id="designStep"></div>`;
+  designStep(b, pt);
   const dur = quick?400:2400, t0=performance.now();
   (function anim(now){ const k=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-k,3);
     const set=(id,v)=>{ const el=$(id); if(el) el.firstChild.nodeValue = Math.round(v*e).toLocaleString(); };
     set('#stV',views); set('#stL',likes); set('#stS',shares); const s=$('#stSc'); if(s) s.textContent=Math.round(sc*e);
     if(k<1 && $('#stV')) requestAnimationFrame(anim); else if(!quick && sc>=80) confetti(40); })(t0);
   updateHud();
+}
+
+/* =====================================================================
+   DESIGN UPLOAD · ออกแบบชิ้นงานจริงด้วยแอปใดก็ได้ แล้วอัปโหลดรูป (1 ชิ้นต่อทีม / ต่อคนที่เล่นเดี่ยว)
+   ===================================================================== */
+const PLAT_SIZE = {Instagram:'1080×1350 px (แนวตั้ง 4:5)', Facebook:'1080×1350 px (4:5) หรือ 1080×1080', TikTok:'1080×1920 px (9:16) ภาพปกหรือเฟรมแรก', 'LINE OA':'1040×1040 px (Rich message)', YouTube:'1280×720 px (ภาพปกคลิป 16:9)'};
+function shrinkImage(file, maxSide, q){
+  return new Promise((res, rej) => { const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, maxSide/Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); const g = c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); let d = c.toDataURL('image/jpeg', q); while(d.length > (maxSide>800?1100000:110000) && q > 0.35){ q -= 0.1; d = c.toDataURL('image/jpeg', q); } res(d); };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('เปิดไฟล์รูปนี้ไม่ได้ ลองบันทึกเป็น JPG หรือ PNG')); }; im.src = url; });
+}
+async function designStep(b, pt){
+  const box = $('#designStep'); if(!box) return;
+  teamBox().then(h => { const el=$('#tBox'); if(el) el.innerHTML = h; });
+  let ex = null; try{ ex = await API.myDesign(ME.id); }catch(e){}
+  if(ex){ myProg().designDone = true; saveProg(); updateHud(); }
+  const open = PHASE==='solo';
+  box.innerHTML = `<div class="design-box"><h3>🎨 ขั้นที่ 2: ออกแบบชิ้นงานจริง${ME.team ? ' (ทีมละ 1 ชิ้น)' : ''}</h3>
+    <p style="margin:0 0 6px">ออกแบบโพสต์ ${esc(pt.fmt)} สำหรับ <b>${esc(pt.plat)}</b> ให้ <b>${b.emoji} ${esc(b.name)}</b> ตามแผนด้านบน ใช้ Canva, CapCut, Ibis Paint, PowerPoint หรือแอปไหนก็ได้ แล้วบันทึกเป็นรูปมาอัปโหลด${ME.team ? ' · สมาชิกคนไหนในทีมอัปโหลดก็ได้ อัปใหม่จะแทนชิ้นเดิมของทีม' : ''}</p>
+    <ul style="margin:4px 0 8px;font-size:14px"><li>ขนาดแนะนำ: ${esc(PLAT_SIZE[pt.plat]||'1080×1080 px')}</li>${pt.fmt==='VDO'?'<li>ถ้าเป็นวิดีโอ: อัปโหลดภาพปกหรือสตอรีบอร์ด 4–6 ช่องแทน</li>':''}<li>ใส่ Hook “${esc(pt.hook)}” ให้เห็นชัดในชิ้นงาน</li><li>ห้ามใช้รูปหรือโลโก้ที่ไม่ได้รับอนุญาต ใช้ภาพที่ถ่ายเองหรือภาพฟรีลิขสิทธิ์</li></ul>
+    ${ex ? `<div style="text-align:center"><img class="design-prev" src="${ex.img}" alt="ชิ้นงานที่ส่งแล้ว"><div class="muted" style="font-size:13px">✅ ส่งแล้ว โดย ${esc(ex.by)} เวลา ${esc(ex.t||'')}${ex.caption?' · '+esc(ex.caption):''}</div></div>` : ''}
+    ${open ? `<div class="crap-chk" style="margin-top:8px"><b style="font-size:14px">เช็กหลัก C.R.A.P. ก่อนส่ง</b>
+        <label><input type="checkbox" class="ck"> Contrast: หัวเรื่องเด่น อ่านชัดบนพื้นหลัง</label><label><input type="checkbox" class="ck"> Repetition: สี ฟอนต์ สไตล์ ใช้ซ้ำอย่างสม่ำเสมอ</label>
+        <label><input type="checkbox" class="ck"> Alignment: ข้อความและภาพจัดแนวเป็นระเบียบ</label><label><input type="checkbox" class="ck"> Proximity: ข้อมูลที่เกี่ยวกันอยู่ใกล้กัน</label></div>
+      <div class="field" style="margin-top:8px"><label>${ex?'อัปโหลดใหม่แทนชิ้นเดิม':'เลือกไฟล์รูป (JPG / PNG)'}</label><input type="file" id="dFile" accept="image/*"></div>
+      <img id="dPrev" class="design-prev hidden" alt="ตัวอย่าง">
+      <div class="field"><label>แคปชันโพสต์ (ไม่เกิน 200 ตัวอักษร)</label><input id="dCap" maxlength="200" placeholder="แคปชันที่จะโพสต์จริง พร้อมแฮชแท็ก"></div>
+      <div class="err" id="dErr"></div><div class="actions"><button class="btn gold" id="dGo" disabled>📤 อัปโหลดชิ้นงาน</button></div>` : (ex ? '' : '<p class="muted">ปิดรับผลงานแล้ว</p>')}</div>`;
+  if(!open) return;
+  let img = null, thumb = null;
+  const ready = () => { $('#dGo').disabled = !(img && [...box.querySelectorAll('.ck')].every(c=>c.checked)); };
+  box.querySelectorAll('.ck').forEach(c => c.onchange = ready);
+  $('#dFile').onchange = async e => { const f = e.target.files[0]; if(!f) return; $('#dErr').textContent = '';
+    if(f.size > 25*1024*1024) return $('#dErr').textContent = 'ไฟล์ใหญ่เกิน 25 MB';
+    try{ img = await shrinkImage(f, 1440, 0.85); thumb = await shrinkImage(f, 360, 0.7); const pv=$('#dPrev'); pv.src = img; pv.classList.remove('hidden'); }
+    catch(err){ img = null; $('#dErr').textContent = err.message; } ready(); };
+  $('#dGo').onclick = async () => { $('#dGo').disabled = true; $('#dGo').textContent = 'กำลังอัปโหลด…';
+    try{ await API.submitDesign(ME.id, img, thumb, $('#dCap').value.trim()); myProg().designDone = true; saveProg(); toast('อัปโหลดชิ้นงานแล้ว 🎉'); confetti(30); designStep(b, pt); updateHud(); }
+    catch(e){ $('#dErr').textContent = 'อัปโหลดไม่สำเร็จ: '+e.message; $('#dGo').disabled = false; $('#dGo').textContent = '📤 อัปโหลดชิ้นงาน'; } };
 }
 
 /* =====================================================================
@@ -1767,11 +1864,13 @@ function startHost(){
   $('#phaseBtns').innerHTML = PHASES.map(p=>`<button data-k="${p.k}">${p.t}</button>`).join('');
   document.querySelectorAll('#phaseBtns button').forEach(b => b.onclick = async () => {
     try{ await API.hostSetPhase(HOST.pin, b.dataset.k); await hostRefresh(); if(b.dataset.k==='results') showPodium(); }catch(e){ toast(e.message); } });
-  $('#hTools').innerHTML = `<button class="btn sec sm" id="hQ2">📋 สรุปคะแนน Quiz 2</button>` + (LIVE?'':`<button class="btn sec sm" id="hBots">🤖 เพิ่มนักศึกษาจำลอง 30 คน</button>`) + `<button class="btn sec sm" id="hPod">🏆 แสดงโพเดียม</button><button class="btn gold sm" id="hJoin">👑 เข้าเกมในฐานะอาจารย์</button><button class="btn sec sm" id="hReset" style="margin-left:auto">↺ ล้างข้อมูลเกม</button>`;
+  $('#hTools').innerHTML = `<button class="btn sec sm" id="hQ2">📋 สรุปคะแนน Quiz 2</button>` + (LIVE?'':`<button class="btn sec sm" id="hBots">🤖 เพิ่มนักศึกษาจำลอง 30 คน</button>`) + `<button class="btn sec sm" id="hPod">🏆 แสดงโพเดียม</button><button class="btn sec sm" id="hGal">🖼️ แกลเลอรีผลงาน</button><button class="btn sec sm" id="hPodT">🤝 โพเดียมทีม</button><button class="btn gold sm" id="hJoin">👑 เข้าเกมในฐานะอาจารย์</button><button class="btn sec sm" id="hReset" style="margin-left:auto">↺ ล้างข้อมูลเกม</button>`;
   $('#hQ2').onclick = hostQuiz2;
   $('#hSec').innerHTML = ['ทั้งหมด'].concat(Array.from({length:CONFIG.GROUPS},(_,i)=>'Section '+(i+1))).map((t,i)=>`<button data-s="${i}">${t}</button>`).join('');
   document.querySelectorAll('#hSec button').forEach(b => b.onclick = () => { HOST.sec = Number(b.dataset.s); hostRender(); });
   $('#hPod').onclick = showPodium;
+  $('#hGal').onclick = hostGallery;
+  $('#hPodT').onclick = showTeamPodium;
   $('#hJoin').onclick = () => { const old = store.get('asg_teacher', null);
     ME = old || {id:'teacher', name:'อาจารย์', group: HOST.sec||1, av: Object.assign({}, TEACHER_AV)};
     ME.av.role = 'teacher'; store.set('asg_teacher', ME); store.set('asg_me', ME); openAvatar(); };
@@ -1788,7 +1887,38 @@ async function hostRefresh(){
   document.querySelectorAll('#phaseBtns button').forEach(x => x.classList.toggle('on', x.dataset.k===b.phase));
   const others = {}; (b.pos||[]).forEach(o => others[o.id]=o); HOST.pos = others;
   hostRender(); hostChat();
+  try{ HOST.teams = await API.teams(); }catch(e){ HOST.teams = []; } hostTeams();
 }
+function hostTeams(){
+  const ts = (HOST.teams||[]).filter(t => !HOST.sec || String(t.sec)===String(HOST.sec));
+  $('#hTeamsBox').classList.toggle('hidden', !ts.length);
+  $('#hTeams').innerHTML = `<table class="mini">${ts.map((t,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${esc(t.team)} <small class="muted">S${t.sec}</small></td><td>ส่ง ${t.sub}/${t.joined}${t.roster?` <small class="muted">(${t.roster})</small>`:''}</td><td>${t.design?'🎨':''}</td><td style="text-align:right"><b>${t.score}</b></td></tr>`).join('')}</table>`;
+}
+async function hostGallery(){
+  openModal(`<button class="closex" onclick="closeModal()">✕</button><h2>🖼️ แกลเลอรีผลงาน · ${HOST.sec?'Section '+HOST.sec:'ทุก Section'}</h2><div id="galBody" class="muted" style="margin-top:10px">กำลังโหลด…</div>`);
+  let list=[]; try{ list = await API.hostDesigns(HOST.pin); }catch(e){ $('#galBody').textContent = 'โหลดไม่สำเร็จ: '+e.message; return; }
+  list = list.filter(d => !HOST.sec || String(d.sec)===String(HOST.sec));
+  const title = d => d.team ? 'ทีม '+d.team : (d.full||d.by);
+  $('#galBody').classList.remove('muted');
+  $('#galBody').innerHTML = list.length ? `<p class="muted" style="margin:0 0 8px">${list.length} ชิ้น · คลิกเพื่อเปิดเต็มจอ</p><div class="gal">${list.map((d,i)=>`<button data-i="${i}"><img src="${d.thumb}" alt=""><b>${esc(title(d))}</b><small>S${d.sec} · ${d.team?'ส่งโดย '+esc(d.by)+' · ':''}${esc(d.t||'')}</small></button>`).join('')}</div>` : 'ยังไม่มีผลงาน';
+  $('#galBody').querySelectorAll('button[data-i]').forEach(btn => btn.onclick = () => {
+    const v = document.createElement('div'); v.className = 'bigview';
+    v.innerHTML = `<img alt=""><h2></h2><div class="cap"></div><div class="actions"><button class="btn sec" data-a="-1">◀</button><button class="btn" data-a="x">ปิด</button><button class="btn sec" data-a="1">▶</button></div>`;
+    document.body.appendChild(v); let idx = Number(btn.dataset.i);
+    const show1 = async () => { const d = list[idx]; v.querySelector('img').src = d.thumb; v.querySelector('h2').textContent = title(d); v.querySelector('.cap').textContent = d.caption||'';
+      try{ const full = await API.hostDesign(HOST.pin, d.owner); if(full && list[idx]===d) v.querySelector('img').src = full; }catch(e){} };
+    v.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { if(b.dataset.a==='x') return v.remove(); idx = (idx + Number(b.dataset.a) + list.length) % list.length; show1(); });
+    show1(); });
+}
+function showTeamPodium(){
+  const t = (HOST.teams||[]).filter(x => !HOST.sec || String(x.sec)===String(HOST.sec));
+  if(!t.length) return toast('ยังไม่มีข้อมูลทีมใน Section นี้');
+  const d=document.createElement('div'); d.className='podium';
+  const pod=(x,i,h)=> x?`<div class="pod" style="height:${h}px;background:${['#F2C230','#C9CDD2','#D08A4E'][i]}33;border:2px solid ${['#C9A646','#8C8C8C','#A8642E'][i]}"><div class="pl">${['🥇','🥈','🥉'][i]}</div><div class="gn" style="font-size:22px;line-height:1.3">ทีม ${esc(x.team)}</div><div>${x.score} คะแนน</div><div style="font-family:var(--sans);font-size:13px;margin-top:6px">ส่งแผน ${x.sub}/${x.joined} คน${x.design?' · 🎨':''}</div></div>`:'';
+  d.innerHTML = `<h1 style="font-size:40px">🤝 ทีมแคมเปญยอดเยี่ยม${HOST.sec?' · Section '+HOST.sec:''}</h1><div class="pods">${pod(t[1],1,230)}${pod(t[0],0,300)}${pod(t[2],2,190)}</div><button class="btn" id="podX">ปิด</button>`;
+  document.body.appendChild(d); d.querySelector('#podX').onclick=()=>d.remove(); confetti(80);
+}
+
 async function hostChat(){
   let r; try{ r = await API.hostChatLog(HOST.pin); }catch(e){ return; } HOST.chatOn = r.on; HOST.chat = r.msgs||[]; hostChatRender();
 }
@@ -1801,7 +1931,7 @@ function hostChatRender(){
   if(atEnd) L.scrollTop = L.scrollHeight;
 }
 function hostRender(){
-  const b = HOST.board; if(!b) return; const sec = HOST.sec; if(HOST.chat) hostChatRender();
+  const b = HOST.board; if(!b) return; const sec = HOST.sec; if(HOST.chat) hostChatRender(); if(HOST.teams) hostTeams();
   document.querySelectorAll('#hSec button').forEach(x => x.classList.toggle('on', Number(x.dataset.s)===sec));
   const inSec = x => !sec || String(x.group)===String(sec);
   const players = (b.players||[]).filter(p => p.id!=='teacher').filter(inSec), roster = (b.roster||[]).filter(r => !sec || String(r.sec)===String(sec));
@@ -1838,7 +1968,7 @@ function hostMapLoop(){
 async function hostQuiz2(){
   let rows=[]; try{ rows = await API.hostQuiz2(HOST.pin); }catch(e){ return toast(e.message); }
   if(HOST.sec) rows = rows.filter(r => String(r.group)===String(HOST.sec));
-  const csv = ['รหัสนักศึกษา,ชื่อ-สกุล,Section,ตอบถูก(10),ระดับรูบริก,ความตรงต่อเวลา,คะแนน Quiz2 (เต็ม 5)'].concat(rows.map(r=>[r.id,'"'+String(r.name).replace(/"/g,'""')+'"',r.group,r.correct,r.level,r.onTime,r.quiz2].join(','))).join('\n');
+  const csv = ['รหัสนักศึกษา,ชื่อ-สกุล,Section,ตอบถูก(10),ระดับรูบริก,ความตรงต่อเวลา,คะแนน Quiz2 (เต็ม 5),ทีม'].concat(rows.map(r=>[r.id,'"'+String(r.name).replace(/"/g,'""')+'"',r.group,r.correct,r.level,r.onTime,r.quiz2,'"'+String(r.team||'').replace(/"/g,'""')+'"'].join(','))).join('\n');
   openModal(`<button class="closex" onclick="closeModal()">✕</button><h2>สรุปคะแนน Quiz 2 · ${HOST.sec?'Section '+HOST.sec:'ทุก Section'} (${rows.length} คน)</h2>
     <p class="muted">คิดตามรูบริก OBE3: ความถูกต้อง 90% (ถูก 9–10 ข้อ = ระดับ 5, 7–8 = 4, 5–6 = 3, 3–4 = 2, 1–2 = 1) + ความตรงต่อเวลา 10% (ทำครบ 3 ด่านในคาบ)${LIVE?'':''}</p>
     <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:14px"><table class="mini"><tr><td><b>รหัส</b></td><td><b>ชื่อ-สกุล</b></td><td><b>Sec</b></td><td><b>ถูก</b></td><td><b>Quiz2</b></td></tr>
