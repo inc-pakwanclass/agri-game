@@ -115,7 +115,7 @@ declare s text; c text; v_sec int; v_chat boolean;
 begin
   select grp into v_sec from gs_players where slot = p_slot;
   select chat into v_chat from gs_state where id = 1;
-  insert into gs_pos (slot, x, y, d, t) values (p_slot, greatest(0,least(2000,p_x)), greatest(0,least(1250,p_y)), case when p_d < 0 then -1 else 1 end, now())
+  insert into gs_pos (slot, x, y, d, t) values (p_slot, greatest(0,least(3000,p_x)), greatest(0,least(2000,p_y)), case when p_d < 0 then -1 else 1 end, now())
   on conflict (slot) do update set x = excluded.x, y = excluded.y, d = excluded.d, t = now();
   select string_agg(slot || ',' || x || ',' || y || ',' || d, ';') into s
     from gs_pos where slot <> p_slot and t > now() - interval '45 seconds';

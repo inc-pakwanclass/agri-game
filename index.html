@@ -279,7 +279,7 @@ canvas{image-rendering:pixelated}
     <div class="card join-card">
       <div class="logo-big">🌾</div>
       <h1>Agri Story Studio</h1>
-      <p class="muted" style="margin:0 0 20px">หมู่เกาะเกมประจำสัปดาห์ · การสื่อสารนวัตกรรมเพื่อการเกษตร (10801373)</p>
+      <p class="muted" style="margin:0 0 20px">หมู่เกาะเกมการเรียนรู้ · การสื่อสารนวัตกรรมเพื่อการเกษตร (10801373)</p>
       <form id="joinForm">
         <div class="field"><label>รหัสนักศึกษา</label><input id="jId" inputmode="numeric" autocomplete="off" placeholder="เช่น 6718102xxx"></div>
         <div class="field"><label>ชื่อเล่น (แสดงบนตัวละคร)</label><input id="jName" maxlength="20" autocomplete="off" placeholder="เช่น มิ้นท์"></div>
@@ -799,22 +799,27 @@ function openAvatar(){
 /* =====================================================================
    WORLD
    ===================================================================== */
-const WORLD = {w:2000, h:1250};
+const WORLD = {w:3000, h:2000};
 const BUILDINGS = [
-  {key:'s1',  name:'บ้านนักเล่าเรื่อง', sub:'ด่าน 1 · Storytelling', icon:'📖', x:220,  y:170, w:300, h:190, roof:'#3F4FA0', wall:'#F1E3C6'},
-  {key:'s2',  name:'ตลาดคอนเทนต์',    sub:'ด่าน 2 · Matrix & Format', icon:'🧺', x:850,  y:120, w:300, h:190, roof:'#A8442E', wall:'#F6EED6'},
-  {key:'s3',  name:'สตูดิโอ C.R.A.P.', sub:'ด่าน 3 · Design', icon:'🎨', x:1480, y:170, w:300, h:190, roof:'#3F4FA0', wall:'#EEF0E6'},
-  {key:'s4',  name:'เอเจนซีเกษตร',     sub:'ภารกิจโบนัส · แคมเปญจำลอง', icon:'🌾', x:300,  y:820, w:320, h:200, roof:'#4E7A2E', wall:'#F1EAD2'},
-  {key:'vote',name:'หอเกียรติยศ',      sub:'ดูอันดับคะแนน', icon:'🏆', x:1400, y:820, w:320, h:200, roof:'#6A3F8C', wall:'#F3ECF1'},
+  {key:'s1',  name:'บ้านนักเล่าเรื่อง', sub:'ด่าน 1 · Storytelling', icon:'📖', x:450,  y:985,  w:300, h:190, roof:'#3F4FA0', wall:'#F1E3C6', style:'cottage'},
+  {key:'s2',  name:'ตลาดคอนเทนต์',    sub:'ด่าน 2 · Matrix & Format', icon:'🧺', x:2130, y:1320, w:240, h:190, roof:'#C8402E', wall:'#F6EED6', style:'market'},
+  {key:'s3',  name:'สตูดิโอ C.R.A.P.', sub:'ด่าน 3 · Design', icon:'🎨', x:650,  y:240,  w:300, h:200, roof:'#B83A2E', wall:'#EEF0E6', style:'barn'},
+  {key:'s4',  name:'เอเจนซีเกษตร',     sub:'ภารกิจโบนัส · แคมเปญจำลอง', icon:'🌾', x:980,  y:1420, w:240, h:200, roof:'#4E7A2E', wall:'#F1EAD2', style:'mill'},
+  {key:'vote',name:'หอเกียรติยศ',      sub:'ดูอันดับคะแนน', icon:'🏆', x:2190, y:330,  w:220, h:200, roof:'#6A3F8C', wall:'#F3ECF1', style:'tower'},
 ];
 BUILDINGS.forEach(b => { b.door = {x:b.x+b.w/2, y:b.y+b.h+18}; });
-const SPAWN = {x:1000, y:640};
+const SPAWN = {x:1500, y:1000};
 let W = null; // world runtime
 
 /* ---------- crisp pixel-art world (per-pixel at 1/3 res, scaled ×3 nearest) ---------- */
 const PX = 3;
 const LW = Math.ceil(WORLD.w/PX), LH = Math.ceil(WORLD.h/PX);
-const COAST = [[150,90],[600,50],[1000,70],[1400,50],[1850,100],[1945,360],[1890,620],[1955,900],[1840,1120],[1300,1150],[1080,1135],[920,1135],[620,1165],[170,1130],[70,870],[115,600],[55,330]];
+const COAST = [[225,150],[900,85],[1500,115],[2100,85],[2775,165],[2915,580],[2840,990],[2930,1440],[2760,1790],[1950,1840],[1620,1815],[1380,1815],[930,1860],[255,1805],[105,1390],[175,960],[85,530]];
+// terrain features (world units; peak = height in low-res pixels)
+const HILLS  = [[2300,450,460,60],[600,1100,350,30],[1250,620,230,12],[1780,1560,200,12],[380,560,210,15]];
+const LAKE   = {x:2250, y:1435, rx:390, ry:310, islet:190};
+const RIVERS = [[[2000,830],[2060,960],[2040,1080],[2120,1190]], [[2250,1720],[2235,1830],[2265,1960]]];
+const FIELDS = [[1050,250,260,150,'wheat'],[260,700,220,150,'cabbage'],[600,1470,240,160,'tomato'],[1320,1470,230,150,'pumpkin'],[1000,790,240,150,'cabbage']];
 const hex = h => [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];
 const COL = {
   deep:'#1A6F94', deep2:'#17638A', mid:'#2192AE', mid2:'#28A0BA', shal:'#3DB8C6', shal2:'#66D0D2', foam:'#E6F8F2',
@@ -872,20 +877,24 @@ const CHICK_ART = ["....rr...","...OWWO..","...WWEWy.","OO.WWWW..","OWWWWWWO.","
 const GULL_ART = [["WW.......WW",".WW.....WW.","..WWWgWWW..","....gyg...."],["...........","..WWWgWWW..",".WW.gyg.WW.","WW.......WW"]];
 const FLOWER_ART = [".p.","pyp",".p."];
 
-let WALKMASK = null, STATIC_CACHE = null;
-/* ---------- isometric projection: world (x,y) on the ground → screen ---------- */
+let WALKMASK = null, STATIC_CACHE = null, HMAP = null, WTYPE = null;
+/* ---------- isometric projection: world (x,y) on the ground → screen; ground height lifts things up ---------- */
 const ISO_OX = LH*PX;                                   // screen x of world x=0,y=0
 const ISO = {w:(LW+LH)*PX, h:Math.ceil((LW+LH)/2)*PX};  // size of the projected world
-const toScr = (x,y,z=0) => ({x: x - y + ISO_OX, y: (x+y)/2 - z});
-const toWorld = (X,Y) => ({x: (X-ISO_OX)/2 + Y, y: Y - (X-ISO_OX)/2});
+function gz(x,y){ if(!HMAP) return 0; const X=Math.floor(x/PX), Y=Math.floor(y/PX); if(X<0||Y<0||X>=LW||Y>=LH) return 0; return HMAP[Y*LW+X]*PX; }
+const toScr = (x,y,z=0) => ({x: x - y + ISO_OX, y: (x+y)/2 - z - gz(x,y)});
+const toWorld0 = (X,Y) => ({x: (X-ISO_OX)/2 + Y, y: Y - (X-ISO_OX)/2});
+function toWorld(X,Y){ let w=toWorld0(X,Y); for(let i=0;i<5;i++) w=toWorld0(X, Y+gz(w.x,w.y)); return w; }
 const ISO_OBJ = {trees:[], bld:{}};
+const ROCK_ART = ["..OOOO..",".OSSSsO.","OSSSsssO","OSsssssO",".OOOOOO."];
 function buildStatic(){
   if(STATIC_CACHE) return STATIC_CACHE;
   /* ---- pass 1: top-down ground map (low-res world grid) ---- */
-  const img = new ImageData(LW, LH), D = img.data; WALKMASK = new Uint8Array(LW*LH);
-  const put = (x,y,rgb,walk) => { x|=0; y|=0; if(x<0||y<0||x>=LW||y>=LH) return; const i=(y*LW+x)*4; D[i]=rgb[0]; D[i+1]=rgb[1]; D[i+2]=rgb[2]; D[i+3]=255; if(walk!==undefined) WALKMASK[y*LW+x]=walk; };
+  const N=LW*LH, CI=new Uint8ClampedArray(N*3);
+  WALKMASK=new Uint8Array(N); HMAP=new Int16Array(N); WTYPE=new Uint8Array(N);    // walk: 0 no · 1 land · 2 wade | wtype: 0 land · 1 sea · 2 lake/river
+  const put = (x,y,rgb,walk) => { x|=0; y|=0; if(x<0||y<0||x>=LW||y>=LH) return; const k=y*LW+x; CI[k*3]=rgb[0]; CI[k*3+1]=rgb[1]; CI[k*3+2]=rgb[2]; if(walk!==undefined) WALKMASK[k]=walk; };
   const poly = COAST.map(([x,y]) => [x/PX, y/PX]); const n=poly.length;
-  const SD = new Float32Array(LW*LH);
+  const SD = new Float32Array(N);
   for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){
     let inside=false, md=1e9;
     for(let i=0,j=n-1;i<n;j=i++){ const [xi,yi]=poly[i],[xj,yj]=poly[j];
@@ -895,26 +904,52 @@ function buildStatic(){
   }
   const sd = (x,y) => (x<0||y<0||x>=LW||y>=LH) ? -99 : SD[(y|0)*LW+(x|0)];
   const SAND=11, GRASS=15;
-  for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){
-    const d = SD[y*LW+x], r=h2(x,y);
+  // inland water: lake with an islet + streams. WD > 0 inside water
+  const segD=(px,py,pts)=>{ let m=1e9; for(let i=0;i<pts.length-1;i++){ const [ax,ay]=pts[i],[bx,by]=pts[i+1]; const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy))); m=Math.min(m, Math.hypot(ax+t*dx-px, ay+t*dy-py)); } return m; };
+  const RIV = RIVERS.map(r=>r.map(([x,y])=>[x/PX,y/PX]));
+  const LK = {x:LAKE.x/PX, y:LAKE.y/PX, rx:LAKE.rx/PX, ry:LAKE.ry/PX, is:LAKE.islet/PX};
+  const WD = new Float32Array(N), HR = new Float32Array(N);
+  for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){ const k=y*LW+x;
+    const q=Math.sqrt(((x-LK.x)/LK.rx)**2+((y-LK.y)/LK.ry)**2)+(vnoise(x,y,7)-0.5)*0.16;
+    const di=Math.hypot(x-LK.x,y-LK.y)+(vnoise(x+50,y,6)-0.5)*6;
+    let w=Math.min((1-q)*Math.min(LK.rx,LK.ry), di-LK.is);
+    RIV.forEach(r=>{ w=Math.max(w, 10+(vnoise(x,y,5)-0.5)*3-segD(x,y,r)); });
+    WD[k]=w;
+    let h=0; HILLS.forEach(([hx,hy,r,pk])=>{ const d=Math.hypot(x-hx/PX,y-hy/PX)/(r/PX)+(vnoise(x+hx,y,14)-0.5)*0.22; if(d<1){ const t=1-d; h=Math.max(h, pk*t*t*(3-2*t)); } });
+    HR[k]=h;
+  }
+  // flat pads under buildings, fields and the plaza
+  const pads = BUILDINGS.map(b=>({x0:b.x/PX-8, x1:(b.x+b.w)/PX+8, y0:(b.y+40)/PX-8, y1:(b.y+b.h)/PX+20}));
+  pads.forEach(p=>{ p.h=HR[Math.floor((p.y0+p.y1)/2)*LW+Math.floor((p.x0+p.x1)/2)]; });
+  FIELDS.forEach(([wx,wy,ww,wh])=>pads.push({x0:wx/PX-6,x1:(wx+ww)/PX+6,y0:wy/PX-6,y1:(wy+wh)/PX+6,h:0}));
+  for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){ const k=y*LW+x;
+    pads.forEach(p=>{ const dx=Math.max(p.x0-x,0,x-p.x1), dy=Math.max(p.y0-y,0,y-p.y1), d=Math.hypot(dx,dy); if(d<26){ const t=d/26, s=t*t*(3-2*t); HR[k]=p.h*(1-s)+HR[k]*s; } });
+    HR[k] *= Math.max(0,Math.min(1,(SD[k]-GRASS)/25)) * Math.max(0,Math.min(1,(-WD[k]-4)/14));
+    HMAP[k] = HR[k]<1.5 ? 0 : Math.round(HR[k]/3)*3;
+  }
+  for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){ const k=y*LW+x;
+    const d = SD[k], r=h2(x,y), H=HMAP[k];
     if(d<0){ const e=-d; let c;
       if(e<2.2) c = (h2(x>>1,y)>0.25)?'foam':'shal2'; else if(e<8) c='shal'; else if(e<11) c=((x+y)%2===0)?'shal':'mid';
       else if(e<22) c='mid'; else if(e<25) c=((x+y)%2===0)?'mid':'deep'; else c='deep';
-      if(c==='deep' && r<0.03) c='deep2'; put(x,y,RGB[c],0); continue; }
-    if(d<GRASS){ put(x,y,RGB[r<0.06?'sand2':r>0.97?'sand3':'sand'],1); continue; }
+      if(c==='deep' && r<0.03) c='deep2'; WTYPE[k]=1; put(x,y,RGB[c],0); continue; }
+    if(WD[k]>0){ const e=WD[k]; const c = e<1.6 ? ((h2(x>>1,y)>0.3)?'foam':'shal2') : e<6 ? 'shal' : e<9 ? (((x+y)%2===0)?'shal':'mid2') : 'mid2';
+      WTYPE[k]=2; HMAP[k]=0; put(x,y,RGB[c],2); continue; }
+    if(d<GRASS || WD[k]>-4){ put(x,y,RGB[r<0.06?'sand2':r>0.97?'sand3':'sand'],1); continue; }
     if(d<GRASS+1.2){ put(x,y,RGB.grassE,1); continue; }
     const nz = vnoise(x,y,22);
+    if(H>=39 || (H>=30 && vnoise(x,y,6)>0.45)){ put(x,y, RGB[r<0.12?'stone2':r>0.9?'stone3':'stone'],1); continue; }
     put(x,y,RGB[nz>0.62 ? (((x+y)%2===0 && nz<0.66)?'grass':'grass3') : nz<0.3 ? (((x+y)%2===0 && nz>0.26)?'grass':'grass2') : 'grass'],1);
   }
-  // dirt paths
-  const P = new Uint8Array(LW*LH), sx0=SPAWN.x/PX, sy0=SPAWN.y/PX;
-  BUILDINGS.forEach(b => { const ex=b.door.x/PX, ey=b.door.y/PX, cx=(sx0+ex)/2, cy=(sy0+ey)/2+13;
-    for(let t=0;t<=1;t+=0.004){ const px=(1-t)*(1-t)*sx0+2*(1-t)*t*cx+t*t*ex, py=(1-t)*(1-t)*sy0+2*(1-t)*t*cy+t*t*ey;
-      for(let dy=-9;dy<=9;dy++) for(let dx=-9;dx<=9;dx++){ const r2=dx*dx+dy*dy; if(r2>81) continue; const X=(px+dx)|0, Y=(py+dy)|0; if(X<0||Y<0||X>=LW||Y>=LH) continue; const k=Y*LW+X; P[k]=Math.max(P[k], r2<=49?2:1); } } });
-  for(let y=0;y<LH;y++) for(let x=0;x<LW;x++){ const k=y*LW+x; if(!P[k] || SD[k]<GRASS) continue; const r=h2(x+7,y+3);
+  // dirt paths from the plaza to every door (no bridges: the market islet is reached by wading)
+  const P = new Uint8Array(N), sx0=SPAWN.x/PX, sy0=SPAWN.y/PX;
+  BUILDINGS.forEach(b => { const ex=b.door.x/PX, ey=b.door.y/PX, cx=(sx0+ex)/2+(b.key==='vote'?-30:0), cy=(sy0+ey)/2+13;
+    for(let t=0;t<=1;t+=0.002){ const px=(1-t)*(1-t)*sx0+2*(1-t)*t*cx+t*t*ex, py=(1-t)*(1-t)*sy0+2*(1-t)*t*cy+t*t*ey;
+      for(let dy=-8;dy<=8;dy++) for(let dx=-8;dx<=8;dx++){ const r2=dx*dx+dy*dy; if(r2>64) continue; const X=(px+dx)|0, Y=(py+dy)|0; if(X<0||Y<0||X>=LW||Y>=LH) continue; const k=Y*LW+X; P[k]=Math.max(P[k], r2<=36?2:1); } } });
+  for(let k=0;k<N;k++){ if(!P[k] || SD[k]<GRASS || WTYPE[k]) continue; const x=k%LW, y=(k/LW)|0, r=h2(x+7,y+3);
     put(x,y,RGB[P[k]===1?'dirt2':(r<0.07?'dirt2':r>0.95?'dirt3':'dirt')],1); }
-  // cobblestone plaza (world-aligned bricks → become iso tiles)
-  const ecx=SPAWN.x/PX, ecy=SPAWN.y/PX, erx=232/PX, ery=150/PX;
+  // cobblestone plaza (big enough for a whole section to gather)
+  const ecx=SPAWN.x/PX, ecy=SPAWN.y/PX, erx=300/PX, ery=200/PX;
   for(let y=Math.floor(ecy-ery-2);y<=ecy+ery+2;y++) for(let x=Math.floor(ecx-erx-2);x<=ecx+erx+2;x++){
     const q=((x-ecx)/erx)**2+((y-ecy)/ery)**2; if(q>1.0) continue;
     if(q>0.9){ put(x,y,RGB.stone2,1); continue; }
@@ -923,8 +958,7 @@ function buildStatic(){
     put(x,y, mortar?RGB.stone2: (sh<0.2?RGB.stone3: sh>0.85?hex('#C4B48E'):RGB.stone), 1);
   }
   for(let y=-10;y<=10;y++) for(let x=-15;x<=15;x++){ const q=(x/15)**2+(y/10)**2; if(q>1) continue; put(ecx+x,ecy+y, q>0.8?RGB.stone2: q>0.55?RGB.grassD:RGB.grass3, 0); }
-  // fields: tilled soil (rows run along world x → diagonal furrows in iso); fence lines block walking
-  const FIELDS = [[610,450,240,150,'cabbage'],[1160,450,240,150,'wheat'],[740,880,200,170,'tomato'],[1040,880,200,170,'pumpkin']];
+  // fields: tilled soil; fence lines block walking
   FIELDS.forEach(([wx,wy,ww,wh]) => { const x0=Math.round(wx/PX), y0=Math.round(wy/PX), w=Math.round(ww/PX), h=Math.round(wh/PX);
     for(let y=y0;y<y0+h;y++) for(let x=x0;x<x0+w;x++){ const edge = x===x0||y===y0||x===x0+w-1||y===y0+h-1;
       put(x,y, edge?RGB.till2: ((y-y0)%6===5?RGB.till2: (y-y0)%6===0?RGB.till3: (h2(x,y)<0.05?RGB.till3:RGB.till)), 1); }
@@ -932,71 +966,95 @@ function buildStatic(){
     for(let x=x0-3;x<=x0+w+2;x++){ [y0-3,y0+h+2].forEach(y=>{ for(let k=-1;k<=1;k++) if(y+k>=0&&y+k<LH&&x>=0&&x<LW) WALKMASK[(y+k)*LW+x]=0; }); }
     for(let y=y0-3;y<=y0+h+2;y++){ [x0-3,x0+w+2].forEach(x=>{ for(let k=-1;k<=1;k++) if(y>=0&&y<LH&&x+k>=0&&x+k<LW) WALKMASK[y*LW+x+k]=0; }); }
   });
-  // pond
-  const pcx=1720/PX, pcy=600/PX, prx=95/PX, pry=55/PX;
-  for(let y=Math.floor(pcy-pry-3);y<=pcy+pry+3;y++) for(let x=Math.floor(pcx-prx-3);x<=pcx+prx+3;x++){
-    const q=((x-pcx)/(prx+3))**2+((y-pcy)/(pry+3))**2; if(q>1) continue; const q2=((x-pcx)/prx)**2+((y-pcy)/pry)**2;
-    if(q2>1) put(x,y,RGB.stone2,0); else put(x,y, (q2<0.3&&((x*3+y)%11===0))?RGB.pond2: (q2>0.7?hex('#2A8FB0'):RGB.pond), 0); }
-  // dock (planks across the dock → iso boards)
-  const dx0=Math.round(958/PX), dy0=Math.round(1100/PX), dw=Math.round(84/PX);
-  for(let y=dy0;y<LH;y++) for(let x=dx0;x<dx0+dw;x++){ const edge=x===dx0||x===dx0+dw-1; put(x,y, edge?RGB.plank2: ((y-dy0)%4===3?RGB.plank2: RGB.plank), edge?0:1); }
-  // building footprints & tree trunks block walking
-  const TREES=[[200,1040],[160,700],[130,420],[560,120],[1250,110],[1800,160],[1830,400],[1860,820],[1700,1060],[1450,1090],[600,1080],[380,600],[700,360],[1560,700],[260,500],[1780,980],[520,700],[1500,520],[90,250],[1930,600],[700,180],[1380,300],[160,900],[1640,880],[1300,1010]];
-  ISO_OBJ.trees = [];
-  TREES.forEach(([wx,wy],i) => { const x=Math.round(wx/PX), y=Math.round(wy/PX); if(sd(x,y)<SAND) return;
-    ISO_OBJ.trees.push({x:wx, y:wy, pal:TREE_PALS[[0,1,0,2,1,3,0,1][i%8]]});
-    for(let yy=-4;yy<=1;yy++) for(let xx=-4;xx<=1;xx++){ const X=x+xx, Y=y+yy; if(X>=0&&Y>=0&&X<LW&&Y<LH) WALKMASK[Y*LW+X]=0; } });
+  // dock on the south beach
+  const dx0=Math.round(1420/PX), dy0=Math.round(1770/PX), dw=Math.round(84/PX);
+  for(let y=dy0;y<LH;y++) for(let x=dx0;x<dx0+dw;x++){ const edge=x===dx0||x===dx0+dw-1; WTYPE[y*LW+x]=0; HMAP[y*LW+x]=0; put(x,y, edge?RGB.plank2: ((y-dy0)%4===3?RGB.plank2: RGB.plank), edge?0:1); }
 
-  /* ---- pass 2: project ground into isometric screen space ---- */
-  const IW=LW+LH, IH=Math.ceil(IW/2), iso=new ImageData(IW, IH), I=iso.data, deepC=RGB.deep;
-  const wAt = (u,v) => { const x=Math.floor(v + (u-LH)/2), y=Math.floor(v - (u-LH)/2); return (x<0||y<0||x>=LW||y>=LH) ? -1 : y*LW+x; };
+  /* ---- pass 2: draw the ground into isometric screen space, back to front, with height ---- */
+  const IW=LW+LH, IH=Math.ceil(IW/2), iso=new ImageData(IW, IH), I=iso.data, OWN=new Int32Array(IW*IH).fill(-1);
   const ip = (u,v,c) => { u|=0; v|=0; if(u<0||v<0||u>=IW||v>=IH) return; const i=(v*IW+u)*4; I[i]=c[0]; I[i+1]=c[1]; I[i+2]=c[2]; I[i+3]=255; };
+  const ipo = (u,v,c,k) => { if(u<0||v<0||u>=IW||v>=IH) return; const j=v*IW+u, i=j*4; I[i]=c[0]; I[i+1]=c[1]; I[i+2]=c[2]; I[i+3]=255; OWN[j]=k; };
   const idark = (u,v,k) => { u|=0; v|=0; if(u<0||v<0||u>=IW||v>=IH) return; const i=(v*IW+u)*4; I[i]*=k; I[i+1]*=k; I[i+2]*=k; };
-  const isLand = (u,v) => { const k=wAt(u,v); return k>=0 && SD[k]>=0; };
-  for(let v=0;v<IH;v++) for(let u=0;u<IW;u++){ const k=wAt(u,v);
-    if(k<0){ const r=h2(u,v); ip(u,v, r<0.03?RGB.deep2:deepC); continue; }
-    ip(u,v,[D[k*4],D[k*4+1],D[k*4+2]]); }
-  // sea glints in screen space (horizontal wave dashes, like the reference)
-  for(let i=0;i<2200;i++){ const u=(h2(i,31)*IW)|0, v=(h2(i,32)*IH)|0; const k=wAt(u,v); if(k>=0 && SD[k]>-6) continue; const c = k>=0&&SD[k]>-14 ? RGB.foam : RGB.shal;
+  for(let v=0;v<IH;v++) for(let u=0;u<IW;u++) ip(u,v, h2(u,v)<0.03?RGB.deep2:RGB.deep);
+  const lipG=hex('#6E7A2C'), lipS=hex('#8E8270');
+  for(let s=0;s<=LW+LH-2;s++){ const xa=Math.max(0,s-LH+1), xb=Math.min(LW-1,s), v=(s+1)>>1;
+    for(let x=xa;x<=xb;x++){ const y=s-x, k=y*LW+x, H=HMAP[k], u=x-y+LH; const c=[CI[k*3],CI[k*3+1],CI[k*3+2]];
+      if(H>0){ const hf=(y+1<LH?HMAP[k+LW]:0), hr=(x+1<LW?HMAP[k+1]:0), front=hf<H, rocky=c[1]<210&&c[0]>190;
+        for(let j=1;j<=H;j++){ const vv=v-H+j, layer=((vv+(x>>2))%4===0);
+          let cc = front ? (layer?RGB.cliff2:RGB.cliff) : (layer?RGB.cliffT:RGB.cliff2);
+          if(rocky) cc = front ? (layer?RGB.stone2:hex('#BDAE8C')) : (layer?hex('#7E7260'):RGB.stone2);
+          if(j===1) cc = rocky?lipS:lipG; ipo(u,vv,cc,k); }
+        const edge = hf<H || hr<H; ipo(u, v-H, edge ? c.map(q=>q*0.84) : c, k);
+      } else ipo(u, v, c, k);
+    } }
+  // cells hidden behind a much higher slope cannot be walked on (nobody gets lost behind the mountain)
+  const HID = new Uint8Array(N);
+  for(let k=0;k<N;k++){ const x=k%LW, y=(k/LW)|0, u=x-y+LH, v=((x+y+1)>>1)-HMAP[k]; if(v<0) continue; const o=OWN[v*IW+u];
+    if(o>=0 && o!==k && HMAP[o]-HMAP[k]>=6){ HID[k]=1; WALKMASK[k]=0; } }
+  const S = (x,y) => { const X=Math.floor(x/PX), Y=Math.floor(y/PX), H=(X>=0&&Y>=0&&X<LW&&Y<LH)?HMAP[Y*LW+X]:0; return {u: Math.round(x/PX - y/PX + LH), v: Math.round((x/PX + y/PX)/2) - H}; };
+  // sea glints (horizontal wave dashes)
+  for(let i=0;i<5200;i++){ const u=(h2(i,31)*IW)|0, v=(h2(i,32)*IH)|0, o=OWN[v*IW+u]; if(o>=0 && (WTYPE[o]!==1 || SD[o]>-6)) continue; const c = o>=0&&SD[o]>-14 ? RGB.foam : RGB.shal;
     for(let j=0;j<3+(i%4);j++) ip(u+j,v,c); }
+  // lake sparkles + lily pads
+  for(let i=0;i<900;i++){ const x=(h2(i,41)*LW)|0, y=(h2(i,42)*LH)|0, k=y*LW+x; if(WTYPE[k]!==2 || WD[k]<5) continue; const u=x-y+LH, v=(x+y+1)>>1;
+    if(i%5===0){ for(let yy=-1;yy<=1;yy++) for(let xx=-3;xx<=3;xx++) if(xx*xx/9+yy*yy<=1) ip(u+xx,v+yy, hex(yy<0?'#A8C05A':'#7E9A34')); if(i%10===0) ip(u+1,v-1,hex('#F8C8D8')); }
+    else for(let j=0;j<3;j++) ip(u+j,v,RGB.shal2); }
   // beach lip where land meets water toward the viewer (gives depth)
-  for(let u=0;u<IW;u++) for(let v=1;v<IH-3;v++){ if(isLand(u,v) && !isLand(u,v+1)){ const k=wAt(u,v); if(SD[k]>GRASS) continue; ip(u,v+1,RGB.sand2); ip(u,v+2,hex('#C9A974')); } }
-  // grass edge lip on the sand side
-  const S = (x,y) => ({u: Math.round(x/PX - y/PX + LH), v: Math.round((x/PX + y/PX)/2)});
+  for(let y=0;y<LH-1;y++) for(let x=0;x<LW-1;x++){ const k=y*LW+x; if(WTYPE[k] || HMAP[k] || !WTYPE[k+LW+1]) continue; const u=x-y+LH, v=(x+y+1)>>1; ip(u,v+1,RGB.sand2); ip(u,v+2,hex('#C9A974')); }
   const stampI = (art, pal, u0, v0) => art.forEach((row,yy)=>{ for(let xx=0;xx<row.length;xx++){ const ch=row[xx]; if(ch==='.'||!pal[ch]) continue; ip(u0+xx, v0+yy, hex(pal[ch])); } });
   // ground decoration: tufts, fallen leaves, flowers
   const LEAF=['#E0782A','#F6A845','#C9502E','#E8B232'].map(hex);
-  for(let i=0;i<9000;i++){ const u=(h2(i,1)*IW)|0, v=(h2(i,2)*IH)|0; const k=wAt(u,v); if(k<0 || SD[k]<GRASS+2 || P[k] || !WALKMASK[k]) continue;
-    const c=[D[k*4],D[k*4+1],D[k*4+2]]; if(c[1]<150) continue;   // grass only
+  for(let i=0;i<24000;i++){ const x=(h2(i,1)*LW)|0, y=(h2(i,2)*LH)|0, k=y*LW+x; if(WTYPE[k] || SD[k]<GRASS+2 || P[k] || WALKMASK[k]!==1 || HID[k]) continue;
+    if(CI[k*3+1]<150 || HMAP[k]>=30) continue;   // grass only
+    const u=x-y+LH, v=((x+y+1)>>1)-HMAP[k];
     if(i%3===0){ ip(u,v,RGB.grassD); ip(u-1,v-1,RGB.grassD); ip(u+1,v-1,RGB.grassD); ip(u,v-1,RGB.grass3); }
     else if(i%3===1){ const L=LEAF[i%4]; ip(u,v,L); ip(u+1,v,L); if(i%5===0) ip(u+1,v-1,hex('#A84A1A')); }
     else if(i%7===2) stampI(FLOWER_ART, {p:['#F8F2E2','#F2C230','#E8722B','#C46FB8'][i%4], y:'#F6D66A'}, u-1, v-2); }
+  // boulders on the mountain
+  for(let i=0;i<4000;i++){ const x=(h2(i,51)*LW)|0, y=(h2(i,52)*LH)|0, k=y*LW+x; if(HMAP[k]<27 || HID[k] || P[k] || WTYPE[k] || h2(i,53)>0.06) continue; const p=S(x*PX,y*PX);
+    stampI(ROCK_ART, {O:'#5E554A', S:'#E2DACA', s:'#A89C88'}, p.u-4, p.v-4); }
   // fields: crops + picket fences in iso
-  const post = (u,v,back) => { for(let k=0;k<7;k++){ ip(u,v-k,RGB.outline); ip(u+1,v-k,k===6?hex('#E0B27A'):RGB.plank3); ip(u+2,v-k,RGB.plank2); } ip(u+1,v-7,RGB.outline); };
+  const post = (u,v) => { for(let k=0;k<7;k++){ ip(u,v-k,RGB.outline); ip(u+1,v-k,k===6?hex('#E0B27A'):RGB.plank3); ip(u+2,v-k,RGB.plank2); } ip(u+1,v-7,RGB.outline); };
   const rail = (a,b) => { const n=Math.max(Math.abs(b.u-a.u),Math.abs(b.v-a.v)); for(let i=0;i<=n;i++){ const u=Math.round(a.u+(b.u-a.u)*i/n), v=Math.round(a.v+(b.v-a.v)*i/n); ip(u+1,v-2,RGB.plank); ip(u+1,v-5,RGB.plank); ip(u+1,v-1,RGB.plank2); ip(u+1,v-4,RGB.plank2); } };
   function fenceLine(x0,y0,x1,y1){ const L=Math.hypot(x1-x0,y1-y0), N=Math.max(1,Math.round(L/21)); let prev=null;
     for(let i=0;i<=N;i++){ const p=S(x0+(x1-x0)*i/N, y0+(y1-y0)*i/N); if(prev) rail(prev,p); post(p.u,p.v); prev=p; } }
   FIELDS.forEach(([wx,wy,ww,wh,crop]) => {
     const fx0=wx-9, fy0=wy-9, fx1=wx+ww+6, fy1=wy+wh+6;
-    fenceLine(fx0,fy0,fx1,fy0); fenceLine(fx0,fy0,fx0,fy1);           // back fences first
+    fenceLine(fx0,fy0,fx1,fy0); fenceLine(fx0,fy0,fx0,fy1);
     const st = crop==='wheat'?13:20;
     for(let y=wy+8;y<wy+wh-6;y+=st) for(let x=wx+8+((((y-wy)/st)|0)%2?st/2:0);x<wx+ww-8;x+=st){ const p=S(x,y); stampI(CROP_ART[crop], CROP_PAL, p.u-2, p.v-4); }
-    fenceLine(fx0,fy1,fx1,fy1); fenceLine(fx1,fy0,fx1,fy1);           // front fences after crops
+    fenceLine(fx0,fy1,fx1,fy1); fenceLine(fx1,fy0,fx1,fy1);
   });
-  // plaza bushes, pond lilies, dock posts
+  // plaza bushes, dock posts
   [[-40,-10,1],[30,-25,0],[10,25,3]].forEach(([ox,oy,pi])=>{ const p=S(SPAWN.x+ox,SPAWN.y+oy); stampI(BUSH_ART, TREE_PALS[pi], p.u-4, p.v-5); });
-  for(let k=0;k<4;k++){ const p=S(1720-40+k*25, 600-12+(k%2)*22); for(let y=-1;y<=1;y++) for(let x=-3;x<=3;x++) if(x*x/9+y*y<=1) ip(p.u+x,p.v+y, hex(y<0?'#A8C05A':'#7E9A34')); }
-  [[958,1150],[1042,1150],[958,1220],[1042,1220]].forEach(([x,y])=>{ const p=S(x,y); for(let k=0;k<5;k++){ ip(p.u,p.v+k,RGB.plank2); ip(p.u+1,p.v+k,RGB.outline); } });
+  [[1420,1830],[1504,1830],[1420,1900],[1504,1900]].forEach(([x,y])=>{ const p=S(x,y); for(let k=0;k<5;k++){ ip(p.u,p.v+k,RGB.plank2); ip(p.u+1,p.v+k,RGB.outline); } });
+  // trees: scattered groves (never on paths, water, fields, doorsteps or the plaza)
+  ISO_OBJ.trees = [];
+  const nearBld = (x,y) => BUILDINGS.some(b => x>b.x-90 && x<b.x+b.w+90 && y>b.y-40 && y<b.y+b.h+170);
+  const inField = (x,y) => FIELDS.some(([fx,fy,fw,fh]) => x>fx-40 && x<fx+fw+40 && y>fy-40 && y<fy+fh+40);
+  for(let gy=0; gy<WORLD.h; gy+=88) for(let gx=0; gx<WORLD.w; gx+=88){
+    const x=gx+h2(gx,gy)*70, y=gy+h2(gy,gx+3)*70, X=Math.floor(x/PX), Y=Math.floor(y/PX); if(X<4||Y<4||X>=LW-4||Y>=LH-4) continue;
+    const k=Y*LW+X, dens=vnoise(X,Y,55);
+    if(!(dens>0.52 || h2(gx+1,gy+7)<0.07)) continue;
+    if(WALKMASK[k]!==1 || HID[k] || SD[k]<GRASS+6 || WD[k]>-12 || HMAP[k]>=39) continue;
+    let pathNear=false; for(let dy=-9;dy<=9&&!pathNear;dy+=3) for(let dx=-9;dx<=9;dx+=3){ const kk=(Y+dy)*LW+X+dx; if(P[kk]){ pathNear=true; break; } }
+    if(pathNear || nearBld(x,y) || inField(x,y) || Math.hypot((x-SPAWN.x)/1.4,y-SPAWN.y)<300) continue;
+    ISO_OBJ.trees.push({x, y, pal:TREE_PALS[[0,1,0,2,1,3,0,1][(gx/88+gy/88)%8|0]]});
+    for(let yy=-4;yy<=1;yy++) for(let xx=-4;xx<=1;xx++){ const XX=X+xx, YY=Y+yy; if(XX>=0&&YY>=0&&XX<LW&&YY<LH) WALKMASK[YY*LW+XX]=0; }
+  }
   // soft shadows under buildings & trees
   BUILDINGS.forEach(b => { for(let y=b.y+40;y<b.y+b.h+16;y+=PX) for(let x=b.x;x<b.x+b.w+16;x+=PX){ const p=S(x,y); idark(p.u,p.v,0.8); idark(p.u+1,p.v,0.8); } });
   ISO_OBJ.trees.forEach(t => { const p=S(t.x,t.y); for(let y=-4;y<=4;y++) for(let x=-13;x<=13;x++) if(x*x/169+y*y/16<=1) idark(p.u+x+2,p.v+y,0.75); });
-  // compose & upscale
+  // compose (kept at low-res; drawn ×3 with nearest-neighbour)
   const lo=document.createElement('canvas'); lo.width=IW; lo.height=IH; lo.getContext('2d').putImageData(iso,0,0);
-  const big=document.createElement('canvas'); big.width=IW*PX; big.height=IH*PX; const bg=big.getContext('2d'); bg.imageSmoothingEnabled=false; bg.drawImage(lo,0,0,IW*PX,IH*PX);
-  // objects
-  BUILDINGS.forEach(b => ISO_OBJ.bld[b.key] = isoHouse(b));
+  BUILDINGS.forEach(b => ISO_OBJ.bld[b.key] = isoBuild(b));
   ISO_OBJ.treeSpr = TREE_PALS.map((pal,i) => spriteFrom(bigTreeArt(i), pal, true));
-  STATIC_CACHE = big; return big;
+  STATIC_CACHE = lo; return lo;
+}
+/* draw the visible part of the ground (camera space already translated) */
+function drawGround(ctx, lo, cx, cy, vw, vh){
+  const sx=Math.max(0,Math.floor(cx/PX)), sy=Math.max(0,Math.floor(cy/PX)), sw=Math.min(lo.width-sx, Math.ceil(vw/PX)+2), sh=Math.min(lo.height-sy, Math.ceil(vh/PX)+2);
+  if(sw>0&&sh>0) ctx.drawImage(lo, sx, sy, sw, sh, sx*PX, sy*PX, sw*PX, sh*PX);
 }
 /* round, lumpy canopy (28×34) built from overlapping blobs, lit from the top-left */
 function bigTreeArt(seed){
@@ -1005,11 +1063,9 @@ function bigTreeArt(seed){
   const inC=(x,y)=>blobs.some(([cx,cy,r])=>(x-cx)**2+((y-cy)*1.1)**2 <= (r+(h2(x+seed*31,y)<0.25?-0.7:0))**2);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(inC(x,y)){ const lx=(x-9)/14, ly=(y-5)/16, l=lx*lx+ly*ly, n=h2(x*3+seed,y*5);
     g[y][x] = l<0.25 ? (n<0.35?'H':'L') : l>0.9 ? (n<0.6?'D':'L') : (n<0.12?'H':n>0.82?'D':'L'); }
-  // leaf clusters: small highlight crescents
   for(let k=0;k<9;k++){ const cx=4+((h2(k,seed+5)*20)|0), cy=3+((h2(k,seed+9)*18)|0); if(g[cy][cx]==='.'||g[cy+1]&&g[cy+1][cx]==='.') continue; g[cy][cx]='H'; if(g[cy][cx+1]!=='.') g[cy][cx+1]='H'; if(g[cy+1][cx]!=='.') g[cy+1][cx]='D'; }
   for(let y=25;y<H-1;y++) for(let x=12;x<16;x++) if(g[y][x]==='.'||y>26) g[y][x] = x<14?'T':'t';
   g[H-1][11]='t'; g[H-1][16]='t'; g[H-2][11]='T'; g[H-2][16]='t';
-  // outline
   const out=g.map(r=>r.slice());
   for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(g[y][x]==='.' && [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>g[y+dy]&&g[y+dy][x+dx]&&g[y+dy][x+dx]!=='.')) out[y][x]='O';
   return out.map(r=>r.join(''));
@@ -1018,73 +1074,210 @@ function spriteFrom(art, pal, outline){
   const w=art[0].length, h=art.length, c=document.createElement('canvas'); c.width=w*PX; c.height=h*PX; const g=c.getContext('2d');
   art.forEach((r,y)=>{ for(let x=0;x<w;x++){ const ch=r[x]; if(ch==='.'||!pal[ch]) continue; g.fillStyle=pal[ch]; g.fillRect(x*PX,y*PX,PX,PX); } }); return c;
 }
-/* ---- isometric thatched cottage, rasterised per pixel with a depth buffer ---- */
-function isoHouse(b){
-  const fx0=b.x/PX, fx1=(b.x+b.w)/PX, fy0=(b.y+40)/PX, fy1=(b.y+b.h)/PX, W=fx1-fx0, Dd=fy1-fy0, ym=(fy0+fy1)/2;
-  const ZW=26, ZR=Math.round(Dd*0.62), ov=4, ovx=4, slope=ZR/(Dd/2+ov);
-  const umin=Math.floor(fx0-ovx-(fy1+ov))-4, umax=Math.ceil(fx1+ovx-(fy0-ov))+4, vmin=Math.floor((fx0+fy0)/2-ZW-ZR-14), vmax=Math.ceil((fx1+fy1+ov)/2)+4;
+/* ---- isometric buildings: each style is rasterised per pixel with a depth buffer ---- */
+function isoBuild(b){
+  const fx0=b.x/PX, fx1=(b.x+b.w)/PX, fy0=(b.y+40)/PX, fy1=(b.y+b.h)/PX, W=fx1-fx0, Dd=fy1-fy0, ym=(fy0+fy1)/2, xm=(fx0+fx1)/2;
+  const ZMAX = {cottage:Math.round(Dd*0.62)+44, barn:Math.round(Dd*0.62)+44, market:52, mill:100, tower:100}[b.style] || 90, M=12;
+  const umin=Math.floor(fx0-fy1)-M, umax=Math.ceil(fx1-fy0)+M, vmin=Math.floor((fx0+fy0)/2-ZMAX-M), vmax=Math.ceil((fx1+fy1)/2)+M;
   const w=umax-umin, h=vmax-vmin, buf=new Uint8ClampedArray(w*h*4), zb=new Float32Array(w*h).fill(-1e9);
-  const acc=hex(b.roof), accL=hex(shade(b.roof,0.25)), accD=hex(shade(b.roof,-0.3));
-  const TH={b:hex('#E2B65A'), l:hex('#F4D58A'), d:hex('#B9893A'), dd:hex('#8E6326'), r:hex('#A8782E')};
-  const PL={b:hex('#F4E8CF'), d:hex('#E2D2B0'), l:hex('#FBF4E4')}, TIM=hex('#7E4E26'), TIMD=hex('#5E3818'), GLASS=hex('#9ED8E2'), GLASSL=hex('#E6F8F8'), STONE=hex('#C9BFA8'), STONED=hex('#9C9080');
-  const LEAF=['#E0782A','#F6A845','#C9502E','#E8B232'].map(hex);
-  const plot=(x,y,z,c,k)=>{ const u=Math.round(x-y-umin), v=Math.round((x+y)/2-z-vmin); if(u<0||v<0||u>=w||v>=h) return; const d=x+y+z, i=v*w+u; if(d<zb[i]) return; zb[i]=d;
+  const plot=(x,y,z,c,k=1)=>{ const u=Math.round(x-y-umin), v=Math.round((x+y)/2-z-vmin); if(u<0||v<0||u>=w||v>=h) return; const d=x+y+z, i=v*w+u; if(d<zb[i]) return; zb[i]=d;
     buf[i*4]=c[0]*k; buf[i*4+1]=c[1]*k; buf[i*4+2]=c[2]*k; buf[i*4+3]=255; };
-  // wall texture: s = position along the wall, z = height, L = wall length, windows = list of centres
-  const wallC=(s,z,L,wins,door)=>{
-    if(z<3) return ((Math.floor(s/4)+(z<1.5?0:1))%2===0 && (s%4)<0.6) ? STONED : (h2(s|0,z|0)<0.3?STONED:STONE);
-    if(s<1.5||s>L-1.5) return TIM; if(z>ZW-2.5) return z>ZW-1 ? TIMD : TIM;
-    if(door && Math.abs(s-L/2)<7.5 && z<20){ if(Math.abs(s-L/2)>6.5||z>19) return TIMD; if(Math.abs(s-L/2-4)<0.8 && Math.abs(z-10)<0.8) return hex('#F2C230'); return ((s-L/2+8)%4<0.7)?TIM:hex('#A06A36'); }
-    for(const c of wins){ const dx=s-c;
-      if(Math.abs(dx)<6.5 && z>9 && z<21){ if(Math.abs(dx)>5.5||z<10||z>20) return TIM; if(Math.abs(dx)<0.6||Math.abs(z-15)<0.6) return TIM; return (dx<-2&&z>16)?GLASSL:GLASS; }
-      if(Math.abs(dx)>=6.5 && Math.abs(dx)<10 && z>9 && z<21) return Math.abs(dx)<7.5?accL:acc;           // shutters
-      if(Math.abs(dx)<7.5 && z>7 && z<=9) return (Math.round(s)%2)?LEAF[Math.round(s)%4]:hex('#8A5A30');     // flower box
-    }
-    if(Math.abs(s-L/2)<0.9 && !door) return TIM;
-    const r=h2(Math.round(s*2),Math.round(z*2)); return r<0.06?PL.d: r>0.96?PL.l: PL.b; };
-  const st=0.5;
-  // back roof slope (mostly hidden)
-  for(let x=fx0-ovx;x<=fx1+ovx;x+=st) for(let y=fy0-ov;y<=ym;y+=st){ const z=ZW+ZR-(ym-y)*slope; plot(x,y,z,TH.d,0.8); }
-  // walls
-  for(let x=fx0;x<=fx1;x+=st) for(let z=0;z<=ZW;z+=st) plot(x,fy1,z, wallC(x-fx0,z,W,[W*0.2,W*0.8],true), 1.0);
-  for(let y=fy0;y<=fy1;y+=st) for(let z=0;z<=ZW;z+=st) plot(fx1,y,z, wallC(y-fy0,z,Dd,[Dd/2],false), 0.8);
-  // gable end (plaster + timber cross)
-  for(let y=fy0;y<=fy1;y+=st){ const top=ZW+ZR*(1-Math.abs(y-ym)/(Dd/2)); for(let z=ZW;z<=top;z+=st){ const s=y-fy0; let c = (Math.abs(s-Dd/2)<0.9 || Math.abs(z-(ZW+ZR*0.45))<0.8) ? TIM : PL.b;
-      if(Math.abs(s-Dd/2)<4 && Math.abs(z-(ZW+ZR*0.45)-5)<3) c = (Math.abs(s-Dd/2)<0.6||Math.abs(z-(ZW+ZR*0.45)-5)<0.5)?TIM:GLASS; plot(fx1,y,z,c,0.8); } }
-  // front roof slope: layered thatch
-  for(let x=fx0-ovx;x<=fx1+ovx;x+=st) for(let y=ym;y<=fy1+ov;y+=st){ const z=ZW+ZR-(y-ym)*slope, t=(y-ym)/(fy1+ov-ym);
-    const band=Math.floor(t*6+h2(Math.round(x),5)*0.35), inb=(t*6)%1, strand=h2(Math.round(x*2), band);
-    let c = inb>0.86?TH.d : inb<0.12?TH.l : strand<0.2?TH.d : strand>0.85?TH.l : TH.b;
-    if(t<0.09) c = h2(Math.round(x),3)<0.3?TH.dd:TH.r;              // ridge cap
-    if(t>0.94) c = TH.dd;                                             // eave fringe
-    if(x<fx0-ovx+1.2 || x>fx1+ovx-1.2) c = TH.d;
-    plot(x,y,z,c,1.0); }
-  // roof end thickness at +x
-  for(let y=fy0-ov;y<=fy1+ov;y+=st){ const top=ZW+ZR-Math.abs(y-ym)*slope; for(let z=top-2;z<=top;z+=st) plot(fx1+ovx,y,z,TH.dd,0.85); }
-  // leaves on the roof
-  for(let k=0;k<9;k++){ const x=fx0+h2(k,b.x)*W, y=ym+2+h2(k,b.y)*(Dd/2-2); plot(x,y,ZW+ZR-(y-ym)*slope+0.3,LEAF[k%4],1); plot(x+0.8,y,ZW+ZR-(y-ym)*slope+0.3,LEAF[(k+1)%4],1); }
-  // stone chimney
-  const cx0=fx0+W*0.72, cy0=ym-5, ch=ZW+ZR+9;
-  for(let x=cx0;x<=cx0+6;x+=st) for(let z=ZW+ZR-6;z<=ch;z+=st) plot(x,cy0+6,z, ((Math.round(z)%3===0)||((Math.round(x)+(Math.round(z)%6<3?0:2))%4===0))?STONED:STONE, 1);
-  for(let y=cy0;y<=cy0+6;y+=st) for(let z=ZW+ZR-6;z<=ch;z+=st) plot(cx0+6,y,z, (Math.round(z)%3===0)?STONED:STONE, 0.8);
-  for(let x=cx0;x<=cx0+6;x+=st) for(let y=cy0;y<=cy0+6;y+=st) plot(x,y,ch, hex('#5A5650'), 1);
-  // outline around the silhouette
+  const G = {b, fx0, fx1, fy0, fy1, W, Dd, ym, xm, plot};
+  const signZ = (BSTYLE[b.style] || BSTYLE.cottage)(G);
   const out=new Uint8ClampedArray(buf); const O=hex('#4A2A12');
   for(let v=0;v<h;v++) for(let u=0;u<w;u++){ const i=v*w+u; if(buf[i*4+3]) continue;
     if((u>0&&buf[(i-1)*4+3])||(u<w-1&&buf[(i+1)*4+3])||(v>0&&buf[(i-w)*4+3])||(v<h-1&&buf[(i+w)*4+3])){ out[i*4]=O[0]; out[i*4+1]=O[1]; out[i*4+2]=O[2]; out[i*4+3]=255; } }
-  // depth-edge lines (roof eave over wall, wall corner) for crisp definition
   for(let v=1;v<h;v++) for(let u=0;u<w;u++){ const i=v*w+u, j=i-w; if(!buf[i*4+3]||!buf[j*4+3]) continue; if(zb[j]-zb[i] > 6){ out[i*4]=O[0]; out[i*4+1]=O[1]; out[i*4+2]=O[2]; } }
   const lo=document.createElement('canvas'); lo.width=w; lo.height=h; lo.getContext('2d').putImageData(new ImageData(out,w,h),0,0);
   const c=document.createElement('canvas'); c.width=w*PX; c.height=h*PX; const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(lo,0,0,w*PX,h*PX);
-  // screen position of the sprite's top-left, and where the sign sits
-  const sx=(umin+LH)*PX, sy=vmin*PX;
-  const sign = toScr(b.x+b.w/2, b.y+40+(b.h-40)*0.72, (ZW+ZR*0.55)*PX);
+  const Hb = gz(b.x+b.w/2, b.y+40+(b.h-40)/2);
+  const sx=(umin+LH)*PX, sy=vmin*PX-Hb;
+  const sign = toScr(b.x+b.w/2, b.y+40+(b.h-40)*0.72, signZ*PX);
   return {img:c, x:sx, y:sy, w:c.width, h:c.height, sign, fp:{x0:b.x, y0:b.y+40, x1:b.x+b.w, y1:b.y+b.h}, alpha:out, aw:w};
 }
-function walkable(x,y){ if(!WALKMASK) return true; const X=Math.floor(x/PX), Y=Math.floor(y/PX); if(X<0||Y<0||X>=LW||Y>=LH) return false; return WALKMASK[Y*LW+X]===1; }
+const BLEAF=['#E0782A','#F6A845','#C9502E','#E8B232'].map(hex);
+function bBox(G,x0,x1,y0,y1,z0,z1,front,side,top){ const P=G.plot, st=0.5;
+  if(top) for(let x=x0;x<=x1;x+=st) for(let y=y0;y<=y1;y+=st) P(x,y,z1,top(x-x0,y-y0),1);
+  if(front) for(let x=x0;x<=x1;x+=st) for(let z=z0;z<=z1;z+=st) P(x,y1,z,front(x-x0,z-z0),1);
+  if(side) for(let y=y0;y<=y1;y+=st) for(let z=z0;z<=z1;z+=st) P(x1,y,z,side(y-y0,z-z0),0.8); }
+function bPyramid(G,x0,x1,y0,y1,zb,rise,mMin,col){ const cx=(x0+x1)/2, cy=(y0+y1)/2, hx=(x1-x0)/2, hy=(y1-y0)/2;
+  for(let x=x0;x<=x1;x+=0.5) for(let y=y0;y<=y1;y+=0.5){ const dx=(x-cx)/hx, dy=(y-cy)/hy, m=Math.max(Math.abs(dx),Math.abs(dy)); if(m<mMin) continue;
+    const f = Math.abs(dy)>=Math.abs(dx) ? (dy>0?1:0.62) : (dx>0?0.8:0.62); G.plot(x,y,zb+rise*(1-m), col(m, zb+rise*(1-m), Math.abs(Math.abs(dx)-Math.abs(dy))), f); } }
+function bCyl(G,cx,cy,z0,z1,rF,col){ for(let z=z0;z<=z1;z+=0.5){ const r=rF(z); if(r<=0) continue; const n=Math.max(16,Math.ceil(r*14));
+  for(let i=0;i<n;i++){ const a=i/n*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a); G.plot(cx+r*ca, cy+r*sa, z, col(a,z,r), 0.62+0.38*Math.max(0,0.75*sa+0.45*ca)); } } }
+const BSTYLE = {
+  /* 📖 thatched storyteller cottage */
+  cottage(G){
+    const {b,fx0,fx1,fy0,fy1,W,Dd,ym,plot}=G;
+    const ZW=26, ZR=Math.round(Dd*0.62), ov=4, ovx=4, slope=ZR/(Dd/2+ov);
+    const acc=hex(b.roof), accL=hex(shade(b.roof,0.25));
+    const TH={b:hex('#E2B65A'), l:hex('#F4D58A'), d:hex('#B9893A'), dd:hex('#8E6326'), r:hex('#A8782E')};
+    const PL={b:hex('#F4E8CF'), d:hex('#E2D2B0'), l:hex('#FBF4E4')}, TIM=hex('#7E4E26'), TIMD=hex('#5E3818'), GLASS=hex('#9ED8E2'), GLASSL=hex('#E6F8F8'), STONE=hex('#C9BFA8'), STONED=hex('#9C9080');
+    const wallC=(s,z,L,wins,door)=>{
+      if(z<3) return ((Math.floor(s/4)+(z<1.5?0:1))%2===0 && (s%4)<0.6) ? STONED : (h2(s|0,z|0)<0.3?STONED:STONE);
+      if(s<1.5||s>L-1.5) return TIM; if(z>ZW-2.5) return z>ZW-1 ? TIMD : TIM;
+      if(door && Math.abs(s-L/2)<7.5 && z<20){ if(Math.abs(s-L/2)>6.5||z>19) return TIMD; if(Math.abs(s-L/2-4)<0.8 && Math.abs(z-10)<0.8) return hex('#F2C230'); return ((s-L/2+8)%4<0.7)?TIM:hex('#A06A36'); }
+      for(const c of wins){ const dx=s-c;
+        if(Math.abs(dx)<6.5 && z>9 && z<21){ if(Math.abs(dx)>5.5||z<10||z>20) return TIM; if(Math.abs(dx)<0.6||Math.abs(z-15)<0.6) return TIM; return (dx<-2&&z>16)?GLASSL:GLASS; }
+        if(Math.abs(dx)>=6.5 && Math.abs(dx)<10 && z>9 && z<21) return Math.abs(dx)<7.5?accL:acc;
+        if(Math.abs(dx)<7.5 && z>7 && z<=9) return (Math.round(s)%2)?BLEAF[Math.round(s)%4]:hex('#8A5A30');
+      }
+      if(Math.abs(s-L/2)<0.9 && !door) return TIM;
+      const r=h2(Math.round(s*2),Math.round(z*2)); return r<0.06?PL.d: r>0.96?PL.l: PL.b; };
+    const st=0.5;
+    for(let x=fx0-ovx;x<=fx1+ovx;x+=st) for(let y=fy0-ov;y<=ym;y+=st){ const z=ZW+ZR-(ym-y)*slope; plot(x,y,z,TH.d,0.8); }
+    for(let x=fx0;x<=fx1;x+=st) for(let z=0;z<=ZW;z+=st) plot(x,fy1,z, wallC(x-fx0,z,W,[W*0.2,W*0.8],true), 1.0);
+    for(let y=fy0;y<=fy1;y+=st) for(let z=0;z<=ZW;z+=st) plot(fx1,y,z, wallC(y-fy0,z,Dd,[Dd/2],false), 0.8);
+    for(let y=fy0;y<=fy1;y+=st){ const top=ZW+ZR*(1-Math.abs(y-ym)/(Dd/2)); for(let z=ZW;z<=top;z+=st){ const s=y-fy0; let c = (Math.abs(s-Dd/2)<0.9 || Math.abs(z-(ZW+ZR*0.45))<0.8) ? TIM : PL.b;
+        if(Math.abs(s-Dd/2)<4 && Math.abs(z-(ZW+ZR*0.45)-5)<3) c = (Math.abs(s-Dd/2)<0.6||Math.abs(z-(ZW+ZR*0.45)-5)<0.5)?TIM:GLASS; plot(fx1,y,z,c,0.8); } }
+    for(let x=fx0-ovx;x<=fx1+ovx;x+=st) for(let y=ym;y<=fy1+ov;y+=st){ const z=ZW+ZR-(y-ym)*slope, t=(y-ym)/(fy1+ov-ym);
+      const band=Math.floor(t*6+h2(Math.round(x),5)*0.35), inb=(t*6)%1, strand=h2(Math.round(x*2), band);
+      let c = inb>0.86?TH.d : inb<0.12?TH.l : strand<0.2?TH.d : strand>0.85?TH.l : TH.b;
+      if(t<0.09) c = h2(Math.round(x),3)<0.3?TH.dd:TH.r; if(t>0.94) c = TH.dd; if(x<fx0-ovx+1.2 || x>fx1+ovx-1.2) c = TH.d;
+      plot(x,y,z,c,1.0); }
+    for(let y=fy0-ov;y<=fy1+ov;y+=st){ const top=ZW+ZR-Math.abs(y-ym)*slope; for(let z=top-2;z<=top;z+=st) plot(fx1+ovx,y,z,TH.dd,0.85); }
+    for(let k=0;k<9;k++){ const x=fx0+h2(k,b.x)*W, y=ym+2+h2(k,b.y)*(Dd/2-2); plot(x,y,ZW+ZR-(y-ym)*slope+0.3,BLEAF[k%4],1); plot(x+0.8,y,ZW+ZR-(y-ym)*slope+0.3,BLEAF[(k+1)%4],1); }
+    const cx0=fx0+W*0.72, cy0=ym-5, ch=ZW+ZR+9;
+    for(let x=cx0;x<=cx0+6;x+=st) for(let z=ZW+ZR-6;z<=ch;z+=st) plot(x,cy0+6,z, ((Math.round(z)%3===0)||((Math.round(x)+(Math.round(z)%6<3?0:2))%4===0))?STONED:STONE, 1);
+    for(let y=cy0;y<=cy0+6;y+=st) for(let z=ZW+ZR-6;z<=ch;z+=st) plot(cx0+6,y,z, (Math.round(z)%3===0)?STONED:STONE, 0.8);
+    for(let x=cx0;x<=cx0+6;x+=st) for(let y=cy0;y<=cy0+6;y+=st) plot(x,y,ch, hex('#5A5650'), 1);
+    // book-shaped hanging sign by the door
+    for(let x=fx0+W/2+10;x<=fx0+W/2+16;x+=st) for(let z=14;z<=20;z+=st) plot(x,fy1+1.5,z, (Math.abs(x-(fx0+W/2+13))<0.4)?TIMD:(z>19.3||z<14.7?hex('#3F4FA0'):hex('#F8F2E2')),1);
+    return ZW+ZR*0.55;
+  },
+  /* 🧺 open-air market pavilion with a striped canopy, produce counter and bunting */
+  market(G){
+    const {b,fx0,fx1,fy0,fy1,W,Dd,ym,xm,plot}=G, st=0.5;
+    const PLK=hex('#C99158'), PLK2=hex('#8A5A30'), PLK3=hex('#E0B27A'), RED=hex(b.roof), CREAM=hex('#F8EFD8'), DARK=hex('#5E3818');
+    const PROD=['#D8402E','#E07A22','#8FB85A','#F6D66A','#B04A8C','#7E9A34','#6FB4D8'].map(hex);
+    const FZ=3, ZW=22, RZ=12, ovF=6, ovB=3;
+    bBox(G,fx0,fx1,fy0,fy1,0,FZ, ()=>PLK2, ()=>PLK2, (s,t)=>((Math.round(s*2)%7)<1?PLK2:(h2(Math.round(s),Math.round(t))<0.1?PLK3:PLK)));
+    // back wall with shelves of jars, left wall
+    for(let x=fx0;x<=fx1;x+=st) for(let z=FZ;z<=ZW;z+=st){ const r=(z-FZ)%7; let c = r<1 ? PLK2 : r<4 && h2(Math.round(x),Math.round(z/7))<0.75 ? PROD[(Math.round(x/2)+Math.round(z))%7] : ((Math.round(x)%5)<1?PLK2:PLK3); plot(x,fy0+1,z,c,0.9); }
+    for(let y=fy0;y<=fy1-8;y+=st) for(let z=FZ;z<=ZW;z+=st){ const r=(z-FZ)%7; plot(fx0+1,y,z, r<1?PLK2:((Math.round(y)%5)<1?PLK2:PLK3), 0.72); }
+    // posts
+    [[fx0,fy1-2],[fx1-2,fy1-2],[xm-1,fy1-2],[fx1-2,fy0]].forEach(([px,py])=>bBox(G,px,px+2,py,py+2,FZ,ZW+1,()=>DARK,()=>DARK,null));
+    // counter heaped with produce crates
+    bBox(G,fx0+5,fx1-5,fy1-10,fy1-4,FZ,FZ+8,(s,z)=>(Math.round(s)%9<1||z<1||z>7.4)?PLK2:PLK,(s,z)=>PLK2,
+      (s,t)=>{ const cr=Math.floor(s/9); if(s%9<0.8) return PLK2; const p=PROD[cr%7]; return h2(Math.round(s*2),Math.round(t*2))<0.25?p.map(q=>q*0.75):p; });
+    // canopy: gable along x with red/cream stripes, scalloped valance in front
+    const top=ZW+RZ, yF=fy1+ovF, yB=fy0-ovB;
+    const stripe = x => Math.floor((x-fx0+40)/5)%2 ? RED : CREAM;
+    for(let x=fx0-3;x<=fx1+3;x+=st) for(let y=yB;y<=ym;y+=st) plot(x,y,top-(ym-y)*RZ/(ym-yB),stripe(x),0.7);
+    for(let x=fx0-3;x<=fx1+3;x+=st) for(let y=ym;y<=yF;y+=st){ const t=(y-ym)/(yF-ym); plot(x,y,top-t*RZ, t<0.05?DARK:stripe(x), 1); }
+    for(let x=fx0-3;x<=fx1+3;x+=st){ const dep=1+3.2*Math.abs(Math.sin((x-fx0+40)/5*Math.PI)); for(let z=ZW-dep;z<=ZW;z+=st) plot(x,yF,z,stripe(x),0.95); }
+    for(let y=yB;y<=yF;y+=st){ const t=y<ym?(ym-y)/(ym-yB):(y-ym)/(yF-ym), zt=top-t*RZ; for(let z=ZW;z<=zt;z+=st) plot(fx1+3,y,z, (Math.floor(z)%4<2)?RED:CREAM, 0.8); }
+    // bunting between the front posts
+    for(let x=fx0;x<=fx1;x+=st){ const sag=2*Math.sin((x-fx0)/W*Math.PI), z=ZW-3-sag; plot(x,fy1-1,z,DARK,1);
+      const f=(x-fx0)%5; if(f<3) for(let zz=z-0.5; zz>z-(3-f); zz-=st) plot(x,fy1-0.8,zz, PROD[Math.floor((x-fx0)/5)%7],1); }
+    // baskets on the floor
+    [[fx0+8,fy1-2],[fx1-10,fy1-1]].forEach(([bx,by],i)=>bCyl(G,bx,by,FZ,FZ+4,()=>2.6,(a,z)=>z>FZ+3.3?PROD[i+2]:((Math.round(a*6)+Math.round(z))%2?PLK2:PLK3)));
+    return ZW+8;
+  },
+  /* 🎨 red gambrel barn turned design studio: paint splashes, big X doors, cupola */
+  barn(G){
+    const {b,fx0,fx1,fy0,fy1,W,Dd,ym,xm,plot}=G, st=0.5;
+    const RED=hex('#B83A2E'), REDD=hex('#8E2A22'), REDL=hex('#CF5A44'), WH=hex('#F4EEE0'), RF=hex('#4F5563'), RFD=hex('#3A3F4B'), RFL=hex('#6A7180'), GL=hex('#9ED8E2'), STONE=hex('#C9BFA8');
+    const ZW=24, R=Math.round(Dd*0.62), ov=3, half=Dd/2+ov;
+    const zr = t => t<0.5 ? ZW+R-t*0.7*R : ZW+0.65*R-(t-0.5)*1.3*R;     // gambrel profile, t = 0 ridge … 1 eave
+    const SPL=[[W*0.32,6,'#3F7FD0'],[W*0.66,19,'#F2C230'],[W*0.12,20,'#E46AA0'],[W*0.86,7,'#4E9A3E']];
+    const wall=(s,z,L,front)=>{
+      if(z<2) return STONE; if(s<1.4||s>L-1.4||z>ZW-1.4) return WH;
+      if(front){ const d=s-L/2;
+        if(Math.abs(d)<9 && z<19){ if(Math.abs(d)>8||z>18) return WH; const a=(d+9)/18*19; if(Math.abs(a-z)<0.9||Math.abs((19-a)-z)<0.9) return WH; return (Math.round(s)%3<1)?REDD:RED; }
+        for(const [cx,cz,col] of SPL){ const r=Math.hypot(s-cx,(z-cz)*1.2)+ (h2(Math.round(s*2),Math.round(z*2))-0.5)*1.2; if(r<2.3) return hex(col); }
+      }
+      for(const c of (front?[L*0.18,L*0.82]:[L/2])){ if(Math.abs(s-c)<3.5 && z>9 && z<17){ if(Math.abs(s-c)>2.8||z<9.7||z>16.3||Math.abs(s-c)<0.4||Math.abs(z-13)<0.4) return WH; return GL; } }
+      return (Math.round(s)%3<1)?REDD:(h2(Math.round(s),Math.round(z))<0.08?REDL:RED); };
+    for(let x=fx0;x<=fx1;x+=st) for(let z=0;z<=ZW;z+=st) plot(x,fy1,z,wall(x-fx0,z,W,true),1);
+    for(let y=fy0;y<=fy1;y+=st) for(let z=0;z<=ZW;z+=st) plot(fx1,y,z,wall(y-fy0,z,Dd,false),0.8);
+    // gable end (gambrel outline) with a hayloft door
+    for(let y=fy0;y<=fy1;y+=st){ const t=Math.abs(y-ym)/(Dd/2), zt=zr(t*(Dd/2)/half); for(let z=ZW;z<=zt;z+=st){ let c = (zt-z<1.2)?WH:((Math.round(y)%3<1)?REDD:RED);
+      if(Math.abs(y-ym)<4.5 && z>ZW+3 && z<ZW+13){ c = (Math.abs(y-ym)>3.8||z<ZW+3.7||z>ZW+12.3)?WH:(Math.abs(y-ym)<0.4?WH:REDD); } plot(fx1,y,z,c,0.8); } }
+    // roof: slate shingles
+    for(let x=fx0-ov;x<=fx1+ov;x+=st) for(let y=fy0-ov;y<=fy1+ov;y+=st){ const t=Math.abs(y-ym)/half, z=zr(t), row=Math.floor(t*14);
+      let c = ((x+(row%2)*1.5)%3<0.5)?RFD:(h2(Math.round(x),row)<0.15?RFL:RF); if(t<0.04) c=RFD; if(t>0.95) c=WH;
+      plot(x,y,z,c, y<ym?0.7:(t<0.5?1:0.9)); }
+    for(let y=fy0-ov;y<=fy1+ov;y+=st){ const zt=zr(Math.abs(y-ym)/half); for(let z=zt-1.5;z<=zt;z+=st) plot(fx1+ov,y,z,WH,0.85); }
+    // cupola + weathervane
+    const cz=ZW+R; bBox(G,xm-3,xm+3,ym-3,ym+3,cz-2,cz+6,(s,z)=>(Math.round(z)%2?WH:RF),(s,z)=>(Math.round(z)%2?WH:RF),null);
+    bPyramid(G,xm-4.5,xm+4.5,ym-4.5,ym+4.5,cz+6,4,0,()=>RFD);
+    for(let z=cz+10;z<=cz+16;z+=st) plot(xm,ym,z,hex('#3A2A1A'),1);
+    for(let x=xm-2;x<=xm+2.5;x+=st) plot(x,ym,cz+15,hex('#3A2A1A'),1); plot(xm+2.5,ym,cz+15.5,hex('#E8B232'),1);
+    // paint pots by the door
+    [[xm-14,'#3F7FD0'],[xm+13,'#E46AA0'],[xm+16,'#F2C230']].forEach(([px,col])=>bCyl(G,px,fy1+2.5,0,4,()=>1.8,(a,z)=>z>3.4?hex(col):hex('#9C9080')));
+    return ZW+R*0.55;
+  },
+  /* 🌾 windmill agency: white tower, green cap, lattice sails, a little granary */
+  mill(G){
+    const {b,fx0,fx1,fy0,fy1,W,Dd,ym,xm,plot}=G, st=0.5;
+    const PLA=hex(b.wall||'#F1EAD2'), PLAD=hex('#D8CCB0'), STONE=hex('#C9BFA8'), STONED=hex('#9C9080'), TIM=hex('#7E4E26'), TIMD=hex('#5E3818'), CAP=hex(b.roof), CAPD=hex(shade(b.roof,-0.3)), SAIL=hex('#F8F2E2'), GL=hex('#9ED8E2');
+    const cx=xm, cy=ym+2, R0=15, R1=11, HT=56;
+    // granary annex on the right
+    const ax0=cx+R0-3, ax1=fx1-1, ay0=fy0+6, ay1=fy1-5, AZ=15;
+    bBox(G,ax0,ax1,ay0,ay1,0,AZ,(s,z)=>z<2?STONE:(Math.round(s)%3<1?TIM:hex('#B07A45')),(s,z)=>z<2?STONE:(Math.abs(s-(ay1-ay0)/2)<3&&z>5&&z<11?GL:(Math.round(s)%3<1?TIM:hex('#B07A45'))),null);
+    const aym=(ay0+ay1)/2, ar=8;
+    for(let x=ax0-1;x<=ax1+1.5;x+=st) for(let y=ay0-1.5;y<=ay1+1.5;y+=st){ const t=Math.abs(y-aym)/((ay1-ay0)/2+1.5); plot(x,y,AZ+ar*(1-t), (Math.round(t*8)%2?CAP:CAPD), y<aym?0.7:1); }
+    for(let y=ay0;y<=ay1;y+=st){ const t=Math.abs(y-aym)/((ay1-ay0)/2); for(let z=AZ;z<=AZ+ar*(1-t);z+=st) plot(ax1,y,z,hex('#B07A45'),0.8); }
+    // sacks of grain
+    [[cx-R0-4,fy1-3],[cx-R0-1,fy1-1],[ax0+6,ay1+3]].forEach(([sx,sy])=>bCyl(G,sx,sy,0,4,z=>2.2-Math.abs(z-2)*0.3,(a,z)=>z>3.5?hex('#C9A974'):hex('#E8D6A8')));
+    // tower
+    bCyl(G,cx,cy,0,HT,z=>R0-(R0-R1)*z/HT,(a,z)=>{
+      const front=Math.abs(a-Math.PI/2);
+      if(z<5) return (Math.round(a*12)+(z<2.5?0:1))%2?STONE:STONED;
+      if(front<0.32 && z<18){ if(front>0.26||z>17) return TIMD; return (Math.round(a*40)%3)?TIM:TIMD; }
+      if(front<0.2 && z>32 && z<41){ return (front>0.15||z<33||z>40)?TIM:GL; }
+      if(Math.abs(a)<0.18 && z>20 && z<27) return (Math.abs(a)>0.13||z<21||z>26)?TIM:GL;
+      if(Math.abs(z-29)<0.6) return TIM;
+      return h2(Math.round(a*30),Math.round(z))<0.06?PLAD:PLA; });
+    // gallery ring and cap
+    bCyl(G,cx,cy,HT-1,HT,()=>R1+2.5,()=>TIM);
+    bCyl(G,cx,cy,HT,HT+15,z=>(R1+2)*(1-(z-HT)/15),(a,z)=>(Math.floor(z)%3===0)?CAPD:CAP);
+    for(let z=HT+15;z<=HT+19;z+=st) plot(cx,cy,z,TIMD,1); plot(cx,cy,HT+19.5,hex('#E8B232'),1);
+    // sails (X), lattice on one side, in front of the cap
+    const hz=HT+3, sy=cy+R1+4;
+    [Math.PI/4,3*Math.PI/4,5*Math.PI/4,7*Math.PI/4].forEach(th=>{ const c=Math.cos(th), s=Math.sin(th);
+      for(let L=2;L<=34;L+=0.35) for(let t=-0.8;t<=4.2;t+=0.35){ const X=cx+L*c-t*s, Z=hz+L*s+t*c;
+        let col; if(t<0.8) col=TIMD; else if(t>3.6||L>33.4) col=TIM; else if((L%3.2)<0.5||Math.abs(t-2.2)<0.3) col=hex('#B07A45'); else col=SAIL;
+        plot(X,sy,Z,col,1); } });
+    for(let a=0;a<Math.PI*2;a+=0.2) for(let r=0;r<2.6;r+=0.4) plot(cx+r*Math.cos(a),sy+0.5,hz+r*Math.sin(a),r>1.8?TIMD:hex('#E8B232'),1);
+    return 24;
+  },
+  /* 🏆 hall of fame on the summit: stone terrace, colonnade, two-tier roof, golden trophy */
+  tower(G){
+    const {b,fx0,fx1,fy0,fy1,W,Dd,ym,xm,plot}=G, st=0.5;
+    const ST=hex('#D6C8A6'), ST2=hex('#B09C78'), ST3=hex('#E8DDC2'), WL=hex(b.wall||'#F3ECF1'), COL=hex('#EADFC4'), GO=hex('#E8B232'), GOL=hex('#F8D96A'), GOD=hex('#B4841C'), RF=hex(b.roof), RFD=hex(shade(b.roof,-0.35)), RFL=hex(shade(b.roof,0.2)), DOOR=hex('#3A2440');
+    // terrace with steps in front
+    bBox(G,fx0,fx1,fy0,fy1,0,5,(s,z)=>{ if(Math.abs(s-W/2)<9) return (Math.round(z*2)%2)?ST3:ST2; return (Math.round(s/4)+Math.round(z))%2?ST:ST2; },(s,z)=>ST2,(s,t)=>((Math.round(s)%6<1)||(Math.round(t)%6<1))?ST2:(h2(Math.round(s),Math.round(t))<0.1?ST3:ST));
+    // hall
+    const ix=8, hx0=fx0+ix, hx1=fx1-ix, hy0=fy0+ix, hy1=fy1-ix, HW=hx1-hx0, HD=hy1-hy0;
+    const face=(s,z,L,door)=>{ if(z>23.5) return z>24.5?GOD:GO;
+      const bay=8, p=((s%bay)+bay)%bay; if(p<2.2) return z>21.5?GO:(p<0.6?hex('#CFC0A0'):COL);
+      if(door && Math.abs(s-L/2)<4.5 && z<17){ if(Math.abs(s-L/2)>3.8||z>16.3) return GO; return DOOR; }
+      const c=Math.floor(s/bay)*bay+bay/2+1.1; if(Math.abs(s-c)<2 && z>8 && z<17){ if(Math.hypot(s-c,(z-15)*1)>2.2 && z>15) return WL; return Math.abs(s-c)>1.5||z<8.6?GOD:RFL; }
+      return WL; };
+    bBox(G,hx0,hx1,hy0,hy1,5,30,(s,z)=>face(s,z,HW,true),(s,z)=>face(s,z,HD,false),null);
+    // roof tier 1, drum, roof tier 2
+    const tile=(m,z,ridge)=> ridge<0.04||m>0.93 ? GO : (Math.floor(z*1.2)%2?RF:RFD);
+    bPyramid(G,hx0-6,hx1+6,hy0-6,hy1+6,30,16,0.42,tile);
+    const dx0=xm-HW*0.28, dx1=xm+HW*0.28, dy0=ym-HD*0.28, dy1=ym+HD*0.28;
+    bBox(G,dx0,dx1,dy0,dy1,36,44,(s,z)=>(Math.round(s)%4<1?GO:(z>7?GOD:WL)),(s,z)=>(Math.round(s)%4<1?GO:(z>7?GOD:WL)),null);
+    bPyramid(G,dx0-4,dx1+4,dy0-4,dy1+4,44,15,0,tile);
+    // golden trophy finial
+    bCyl(G,xm,ym,59,63,z=>z<60?2.4:0.9,(a)=>GO);
+    bCyl(G,xm,ym,63,71,z=>1.2+(z-63)*0.45,(a,z)=>z>70.4?GOD:(a>2.2&&a<3.6?GOL:GO));
+    for(let z=65;z<=69;z+=st){ plot(xm-4.6,ym,z,GOD,1); plot(xm+4.6,ym,z,GO,1); }
+    // purple banners on the hall front
+    [hx0+2.5,hx1-2.5].forEach(bx=>{ for(let x=bx-1.5;x<=bx+1.5;x+=st) for(let z=9;z<=21;z+=st){ const tip = z<11 && Math.abs(x-bx)>(z-9)*0.8; if(tip) continue; plot(x,hy1+1,z, Math.abs(z-18)<1.2?GO:RF,1); } });
+    return 34;
+  },
+};
+function walkable(x,y){ if(!WALKMASK) return true; const X=Math.floor(x/PX), Y=Math.floor(y/PX); if(X<0||Y<0||X>=LW||Y>=LH) return false; return WALKMASK[Y*LW+X]>=1; }
+function wading(x,y){ if(!WALKMASK) return false; const X=Math.floor(x/PX), Y=Math.floor(y/PX); if(X<0||Y<0||X>=LW||Y>=LH) return false; return WALKMASK[Y*LW+X]===2; }
+function landOK(x,y){ if(!WALKMASK) return true; const X=Math.floor(x/PX), Y=Math.floor(y/PX); if(X<0||Y<0||X>=LW||Y>=LH) return false; return WALKMASK[Y*LW+X]===1; }
 function inBuilding(x,y){ return BUILDINGS.some(b => x>b.x-12 && x<b.x+b.w+12 && y>b.y+30 && y<b.y+b.h+8); }
-function isFree(x,y){ buildStatic(); return walkable(x,y) && walkable(x-10,y) && walkable(x+10,y) && !inBuilding(x,y) && x>20 && y>20; }
-function landSpot(){ for(let i=0;i<300;i++){ const x=rnd(150,WORLD.w-150), y=rnd(150,WORLD.h-100); if(isFree(x,y)) return {x:Math.round(x),y:Math.round(y)}; } return {x:SPAWN.x,y:SPAWN.y}; }
+function isFree(x,y){ buildStatic(); return landOK(x,y) && landOK(x-10,y) && landOK(x+10,y) && !inBuilding(x,y) && x>20 && y>20; }
+function landSpot(){ for(let i=0;i<400;i++){ const x=SPAWN.x+rnd(-700,700), y=SPAWN.y+rnd(-450,450); if(isFree(x,y)) return {x:Math.round(x),y:Math.round(y)}; } return {x:SPAWN.x,y:SPAWN.y+80}; }
 function buildingAtScreen(X,Y){ for(const b of BUILDINGS){ const o=ISO_OBJ.bld[b.key]; if(!o) continue; const u=Math.floor((X-o.x)/PX), v=Math.floor((Y-o.y)/PX);
     if(u>=0&&v>=0&&u<o.aw&&v<o.h/PX && o.alpha[(v*o.aw+u)*4+3]) return b; } return null; }
 
@@ -1093,9 +1286,9 @@ const AMB = {chickens:null, gulls:null, cache:{}};
 function ambSprite(art, pal, key){ return AMB.cache[key] || (AMB.cache[key] = spriteFrom(art, pal)); }
 function ambInit(){
   if(AMB.chickens) return; buildStatic();
-  const spots=[[700,640],[880,640],[1150,640],[1420,640],[700,1080],[1100,1080],[560,720],[1300,760]];
+  const spots=[[1250,1180],[1750,1180],[1300,820],[900,1350],[1250,1400],[750,560],[1150,520],[1650,1300],[500,900],[1900,1000]];
   AMB.chickens = spots.map(([x,y],i)=>{ const p = isFree(x,y)?{x,y}:landSpot(); return {x:p.x,y:p.y,tx:p.x,ty:p.y,wait:Math.random()*3,dir:1,brown:i%3===2}; });
-  AMB.gulls = Array.from({length:5},(_,i)=>({x:Math.random()*ISO.w, y:[60,140,1420,1500,980][i], v:(i%2?-1:1)*(40+Math.random()*25), ph:Math.random()*6}));
+  AMB.gulls = Array.from({length:5},(_,i)=>({x:Math.random()*ISO.w, y:[80,220,2250,2380,1500][i], v:(i%2?-1:1)*(40+Math.random()*25), ph:Math.random()*6}));
 }
 function ambStep(dt){
   AMB.chickens.forEach(c => { if(c.wait>0){ c.wait-=dt; return; }
@@ -1119,7 +1312,11 @@ function drawScene(ctx, t, people, opts={}){
   const items=[];
   ISO_OBJ.trees.forEach(tr => items.push({k:tr.x+tr.y, x:tr.x, y:tr.y, draw(){ const p=toScr(tr.x,tr.y); ctx.drawImage(ISO_OBJ.treeSpr[TREE_PALS.indexOf(tr.pal)], Math.round(p.x-14*PX), Math.round(p.y-33*PX)); }}));
   (AMB.chickens||[]).forEach(c => items.push({k:c.x+c.y, x:c.x, y:c.y, draw(){ drawChicken(ctx,c,t); }}));
-  people.forEach(o => items.push({k:o.x+o.y, x:o.x, y:o.y, draw(){ const p=toScr(o.x,o.y); drawAvatar(ctx,p.x,p.y,o.av,t,o.moving,o.dir,opts.scale||1.15); }}));
+  people.forEach(o => items.push({k:o.x+o.y, x:o.x, y:o.y, draw(){ const p=toScr(o.x,o.y);
+    if(wading(o.x,o.y)){ ctx.save(); ctx.beginPath(); ctx.rect(p.x-90,p.y-300,180,298); ctx.clip(); drawAvatar(ctx,p.x,p.y+18,o.av,t,o.moving,o.dir,opts.scale||1.15); ctx.restore();
+      const r=o.moving?Math.sin(t*10)*2:Math.sin(t*3)*1.5; ctx.fillStyle='rgba(235,250,246,.85)';
+      for(let a=0;a<12;a++){ const an=a/12*Math.PI*2; ctx.fillRect(Math.round((p.x+Math.cos(an)*(20+r))/PX)*PX, Math.round((p.y-2+Math.sin(an)*(7+r/2))/PX)*PX, PX*2, PX); } }
+    else drawAvatar(ctx,p.x,p.y,o.av,t,o.moving,o.dir,opts.scale||1.15); }}));
   // an item is "behind" a house if it is above/left of its front faces and overlaps it on screen
   const behind=[], front=[];
   items.forEach(it => { const p=toScr(it.x,it.y);
@@ -1329,26 +1526,16 @@ function drawBubble(ctx, x, y, text, a){
 }
 
 /* =====================================================================
-   ARCHIPELAGO · เกาะละ 1 สัปดาห์ (ข้ามสัปดาห์สอบ) · game:null = ปิดเกาะไว้ก่อน
-   เพิ่มเกมของสัปดาห์ใหม่ → ใส่ game:'ชื่อเกม' ให้เกาะนั้น
+   ARCHIPELAGO · 5 เกาะ (ไม่ผูกกับสัปดาห์) · ไม่มี game = ปิดเกาะไว้ก่อน
+   เพิ่มเกมใหม่ → ใส่ game:'ชื่อเกม' ให้เกาะนั้น
    ===================================================================== */
 const ISLANDS = [
-  {wk:1,  ch:'บทที่ 1', topic:'บทนำสู่การสื่อสารนวัตกรรม'},
-  {wk:2,  ch:'บทที่ 1', topic:'บทนำ (ต่อ)'},
-  {wk:3,  ch:'บทที่ 2', topic:'ถ่ายทอดองค์ความรู้'},
-  {wk:4,  ch:'บทที่ 2', topic:'Storytelling'},
-  {wk:5,  ch:'บทที่ 3', topic:'สื่อสร้างสรรค์ดิจิทัล', game:'Agri Story Studio'},
-  {wk:6,  ch:'บทที่ 3', topic:'แบรนด์ (1) · จริยธรรมสื่อ'},
-  {wk:7,  ch:'บทที่ 4', topic:'แบรนด์เกษตรและชุมชน (2)'},
-  {wk:8,  ch:'บทที่ 4', topic:'แบรนด์ (2) ต่อ'},
-  {wk:10, ch:'บทที่ 5', topic:'วางแผนโครงงานสื่อสาร'},
-  {wk:11, ch:'บทที่ 5', topic:'ปฏิบัติการสื่อสาร (1)'},
-  {wk:12, ch:'บทที่ 6', topic:'ปฏิบัติการสื่อสาร (2)'},
-  {wk:13, ch:'บทที่ 6', topic:'ปฏิบัติการสื่อสาร (2) ต่อ'},
-  {wk:14, ch:'บทที่ 7', topic:'Pitching ผลงาน'},
-  {wk:15, ch:'บทที่ 7', topic:'ประเมินผลการสื่อสาร'},
-  {wk:16, ch:'บทที่ 8', topic:'แนวโน้มในอนาคต'},
-];
+  {wk:1, ch:'เกาะที่ 1', topic:'เล่าเรื่อง · คอนเทนต์ · ออกแบบ', game:'Agri Story Studio'},
+  {wk:2, ch:'เกาะที่ 2', topic:'แบรนด์เกษตรและชุมชน'},
+  {wk:3, ch:'เกาะที่ 3', topic:'วางแผนโครงงานสื่อสาร'},
+  {wk:4, ch:'เกาะที่ 4', topic:'Pitching ผลงาน'},
+  {wk:5, ch:'เกาะที่ 5', topic:'ประเมินผลการสื่อสาร'},
+]
 function shadeHex(hex, f, grey){ let [r,g,b] = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));
   if(grey){ const l = r*.3+g*.59+b*.11; r = l + (r-l)*0.18; g = l + (g-l)*0.18; b = l + (b-l)*0.22 + 8; }
   return '#'+[r,g,b].map(v => Math.max(0,Math.min(255,Math.round(v*f))).toString(16).padStart(2,'0')).join(''); }
@@ -1389,14 +1576,14 @@ function openArch(){
     cv.addEventListener('pointerdown', e => { const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
       const hit = ARCH.layout.find(L => Math.hypot((x-L.x)/1.7, y-L.y) < 62); if(!hit) return;
       const I = hit.I;
-      if(I.game){ try{ MUSIC.sfx('door'); }catch(_){} ARCH.alive = false; store.set('asg_isl', I.wk); enterWorld(); }
-      else { try{ MUSIC.sfx('no'); }catch(_){} toast(`🔒 เกาะสัปดาห์ที่ ${I.wk} ยังไม่เปิด · จะเปิดเมื่อมีเกมของสัปดาห์นั้น`, 3200); } });
+      if(I.game){ try{ MUSIC.sfx('door'); }catch(_){} ARCH.alive = false; store.set('asg_isl2', I.wk); enterWorld(); }
+      else { try{ MUSIC.sfx('no'); }catch(_){} toast(`🔒 ${I.ch} ยังไม่เปิด · เร็ว ๆ นี้!`, 3200); } });
     cv.addEventListener('pointermove', e => { const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
       const hit = ARCH.layout.findIndex(L => Math.hypot((x-L.x)/1.7, y-L.y) < 62); ARCH.hover = hit; cv.style.cursor = hit>=0 && ARCH.layout[hit].I.game ? 'pointer' : hit>=0 ? 'not-allowed' : 'default'; });
     window.addEventListener('resize', () => ARCH && (ARCH.sized = 0));
   }
   ARCH.alive = true; ARCH.sized = 0;
-  const lastWk = store.get('asg_isl', (ISLANDS.find(I=>I.game)||{}).wk);
+  const lastWk = store.get('asg_isl2', (ISLANDS.find(I=>I.game)||{}).wk);
   function layout(){
     const vw = $('#arch').clientWidth, vh = $('#arch').clientHeight, dpr = Math.min(2, window.devicePixelRatio||1);
     const cols = Math.max(3, Math.min(5, Math.floor(vw/250))), rows = Math.ceil(ISLANDS.length/cols);
@@ -1437,7 +1624,7 @@ function openArch(){
         ctx.strokeStyle = '#B9BEC4'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly-6, 8, Math.PI, 0); ctx.stroke();
         ctx.fillStyle = '#3B220F'; ctx.fillRect(lx-13, ly-7, 26, 21); ctx.fillStyle = '#E8B93A'; ctx.fillRect(lx-10, ly-4, 20, 15);
         ctx.fillStyle = '#F7D45A'; ctx.fillRect(lx-10, ly-4, 20, 4); ctx.fillStyle = '#3B220F'; ctx.fillRect(lx-2, ly+2, 4, 6); }
-      plank(P2.x, P2.y + h/2 - 6, `สัปดาห์ ${I.wk} · ${I.ch}`, I.game ? `⭐ ${I.game}` : 'ยังไม่เปิด', !!I.game);
+      plank(P2.x, P2.y + h/2 - 6, I.ch, I.game ? `⭐ ${I.game}` : 'ยังไม่เปิด', !!I.game);
       if(I.game){ ctx.fillStyle = '#F7D45A'; ctx.font = '600 13px Mitr, sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = '#FFF8E4'; ctx.fillText(I.topic, P2.x, P2.y + h/2 + 52); ctx.textAlign = 'left'; }
       if(I.wk === lastWk && I.game){ drawAvatar(ctx, P2.x + 30, P2.y + 8 + bob, ME.av, t, false, -1, 0.9); }
@@ -1475,7 +1662,7 @@ function enterWorld(){
     if(sx||sy){ me.target=null; const l=Math.hypot(sx,sy); sx/=l; sy/=l; dx = sy + sx/2; dy = sy - sx/2; }     // screen direction → world (iso)
     else if(me.target){ const tx=me.target.x-me.x, ty=me.target.y-me.y, d=Math.hypot(tx,ty); if(d<6) me.target=null; else { const ux=tx/d, uy=ty/d, scrL=Math.hypot(ux-uy,(ux+uy)/2); dx=ux/scrL; dy=uy/scrL; } }
     me.moving = !!(dx||dy);
-    if(me.moving){ const sp=250*dt; const nx=me.x+dx*sp, ny=me.y+dy*sp;
+    if(me.moving){ const sp=250*dt*(wading(me.x,me.y)?0.5:1); const nx=me.x+dx*sp, ny=me.y+dy*sp;
       if(!blocked(nx,me.y)) me.x=nx; else if(me.target) me.target=null;
       if(!blocked(me.x,ny)) me.y=ny; else if(me.target) me.target=null;
       if(Math.abs(dx-dy)>0.1) me.dir = (dx-dy)<0?-1:1; }
@@ -1493,7 +1680,7 @@ function enterWorld(){
     cam.x = Math.max(0, Math.min(ISO.w-vw, mp.x-vw/2)); cam.y = Math.max(0, Math.min(ISO.h-vh, mp.y-60-vh/2));
     if(vw>ISO.w) cam.x=(ISO.w-vw)/2; if(vh>ISO.h) cam.y=(ISO.h-vh)/2;
     ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#1A6F94'; ctx.fillRect(0,0,vw,vh);
-    cam.x=Math.round(cam.x); cam.y=Math.round(cam.y); ctx.imageSmoothingEnabled=false; ctx.translate(-cam.x,-cam.y); ctx.drawImage(staticLayer,0,0);
+    cam.x=Math.round(cam.x); cam.y=Math.round(cam.y); ctx.imageSmoothingEnabled=false; ctx.translate(-cam.x,-cam.y); drawGround(ctx, staticLayer, cam.x, cam.y, vw, vh);
     if(me.target){ const tp=toScr(me.target.x,me.target.y); ctx.strokeStyle='rgba(60,30,10,.45)'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(tp.x,tp.y,14+Math.sin(t*6)*2,7+Math.sin(t*6),0,0,7); ctx.stroke(); }
     const list = Object.values(others).map(o=>Object.assign({me:false},o)).concat([{x:me.x,y:me.y,av:ME.av,dir:me.dir,moving:me.moving,name:ME.name,group:ME.group,me:true}]);
     drawScene(ctx, t, list);
@@ -1952,7 +2139,7 @@ function hostMapLoop(){
     if($('#host').classList.contains('hidden')) return;
     const w=$('#hMapWrap').clientWidth, h=Math.round(w*ISO.h/ISO.w); cv.style.height=h+'px'; const dpr=Math.min(2,window.devicePixelRatio||1);
     if(cv.width!==Math.round(w*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
-    const s=cv.width/ISO.w; ctx.setTransform(s,0,0,s,0,0); ctx.imageSmoothingEnabled=false; ctx.drawImage(st,0,0);
+    const s=cv.width/ISO.w; ctx.setTransform(s,0,0,s,0,0); ctx.imageSmoothingEnabled=false; ctx.drawImage(st,0,0,ISO.w,ISO.h);
     const t=now/1000; ambInit(); ambStep(1/60);
     const ppl = Object.values(HOST.pos||{}).map(o => { const L = live[o.id] = live[o.id] || {x:o.x,y:o.y,dir:1};
       const dx=o.x-L.x, dy=o.y-L.y, d=Math.hypot(dx,dy); L.m = d>3; if(L.m){ const sp=Math.min(d,Math.max(1.5,d/80)); L.x+=dx/d*sp; L.y+=dy/d*sp; if(Math.abs(dx-dy)>1) L.dir=(dx-dy)<0?-1:1; }
