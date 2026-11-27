@@ -170,6 +170,11 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0}
 .phases{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
 .phases button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:9px 16px;font-weight:600}
 .phases button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.gatebtn{border:2px solid var(--bad);background:#FBE9E3;color:var(--bad);border-radius:999px;padding:9px 16px;font-weight:700}
+.gatebtn.open{border-color:var(--good);background:#E6F0DB;color:var(--good)}
+.gatebtn:disabled{opacity:.6;cursor:default}
+.lockbox{background:#FBE9E3;border:1.5px solid #E3B7A8;color:#7A3420;border-radius:16px;padding:12px 14px;margin:0 0 16px;font-size:15px;line-height:1.5}
+#lockScreen{position:fixed;inset:0;z-index:9000;background:rgba(243,240,227,.97);display:flex;align-items:center;justify-content:center;padding:24px}
 .host-map{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:24px;overflow:hidden;min-height:420px}
 .host-map canvas{width:100%;height:100%;display:block}
 .statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
@@ -280,6 +285,7 @@ canvas{image-rendering:pixelated}
       <div class="logo-big">🌾</div>
       <h1>Agri Story Studio</h1>
       <p class="muted" style="margin:0 0 20px">หมู่เกาะเกมการเรียนรู้ · การสื่อสารนวัตกรรมเพื่อการเกษตร (10801373)</p>
+      <div class="lockbox hidden" id="jLock">🔒 <b>อาจารย์ยังไม่เปิดเกม</b><br>รออาจารย์เปิดในคาบเรียนนะ หน้านี้จะเปิดให้เล่นเองเมื่อพร้อม</div>
       <form id="joinForm">
         <div class="field"><label>รหัสนักศึกษา</label><input id="jId" inputmode="numeric" autocomplete="off" placeholder="เช่น 6718102xxx"></div>
         <div class="field"><label>ชื่อเล่น (แสดงบนตัวละคร)</label><input id="jName" maxlength="20" autocomplete="off" placeholder="เช่น มิ้นท์"></div>
@@ -351,6 +357,7 @@ canvas{image-rendering:pixelated}
     <div class="host-head">
       <div><h1>🌾 Agri Story Studio</h1><div class="muted" id="hUrl"></div></div>
       <div class="phases" id="phaseBtns"></div>
+      <button class="gatebtn" id="hOpen" type="button">…</button>
     </div>
     <div style="display:flex;flex-direction:column;gap:14px">
       <div class="statrow" id="hStats"></div>
@@ -558,6 +565,7 @@ const Demo = (() => {
       db.chat.push({i:++db.chatN, id, name:p.name, group:p.group, full:p.full||'', m:cleanChat(m), t:Date.now()}); save(db); return db.chatN; },
     async hostChatLog(pin){ const db=load(); return {on:db.chatOn, msgs:db.chat.map(c => ({i:c.i, sec:c.group, m:c.m, t:new Date(c.t).toTimeString().slice(0,5), n:c.name, full:(db.players[c.id]||{}).full||'', pid:c.id}))}; },
     async hostChatSet(pin, on){ const db=load(); db.chatOn=on; save(db); return on; },
+    async hostOpenSet(pin, on){ return true; },
     async hostChatDel(pin, i){ const db=load(); db.chat=db.chat.filter(c=>c.i!==i); save(db); return true; },
     async submitStage(id, stage, items, points){ const db=load(); const p=db.players[id]; if(!p) throw new Error('ไม่พบผู้เล่น');
       if(p.stages[stage]) return {ok:true, dup:true, player:playerPublic(p)};
@@ -622,6 +630,7 @@ const API = LIVE ? {
     ME.slot = r.player.slot; store.set('asg_me', ME); return r; },
   hostChatLog: pin => rpc('gs_host_chatlog', {p_pin:pin}, false),
   hostChatSet: (pin, on) => rpc('gs_host_chat', {p_pin:pin, p_on:on}),
+  hostOpenSet: (pin, on) => rpc('gs_host_open', {p_pin:pin, p_on:on}),
   hostChatDel: (pin, i) => rpc('gs_host_chatdel', {p_pin:pin, p_id:i}),
 } : Demo;
 
@@ -758,6 +767,28 @@ function myPoints(){ const p=myProg(); return ['s1','s2','s3'].reduce((a,s)=> a 
   };
 })();
 
+/* ---------- เปิด/ปิดเกม (อาจารย์ควบคุมจากหน้า Host) ---------- */
+let GAME_OPEN = true;
+function applyJoinLock(){
+  const closed = GAME_OPEN === false;
+  $('#jLock').classList.toggle('hidden', !closed);
+  $('#joinForm').querySelectorAll('input,select,button').forEach(el => el.disabled = closed);
+}
+async function checkGate(){
+  if(!LIVE) return;
+  try{ const st = await API.getState(); GAME_OPEN = st.open !== false; }catch(e){}
+  applyJoinLock();
+}
+checkGate(); setInterval(() => { if(!$('#join').classList.contains('hidden')) checkGate(); }, 10000);
+function lockScreen(on){
+  let d = $('#lockScreen');
+  if(!on){ if(d) d.remove(); return; }
+  if(d) return;
+  d = document.createElement('div'); d.id = 'lockScreen';
+  d.innerHTML = '<div class="card join-card" style="text-align:center"><div class="logo-big">🔒</div><h1 style="font-size:26px">อาจารย์ปิดเกมอยู่</h1><p class="muted">รออาจารย์เปิดเกมอีกครั้ง หน้านี้จะกลับมาเล่นต่อได้เอง</p></div>';
+  document.body.appendChild(d);
+}
+
 /* ---------- Avatar creator ---------- */
 function openAvatar(){
   if(ME && isTeacher(ME.av)) setTimeout(() => store.set('asg_teacher', ME), 0);
@@ -791,7 +822,8 @@ function openAvatar(){
       if(r.player && !isTeacher(ME.av)){ ME.team = r.player.team || null; store.set('asg_me', ME); }
       if(isTeacher(ME.av)) store.set('asg_teacher', ME);
       alive=false; if(W) enterWorld(); else openArch();
-    }catch(e){ toast('เข้าเกมไม่สำเร็จ: '+e.message, 5000); if(/รายชื่อ/.test(e.message)){ show('join'); $('#jErr').textContent=e.message; } }
+    }catch(e){ toast('เข้าเกมไม่สำเร็จ: '+e.message, 5000); if(/รายชื่อ/.test(e.message)){ show('join'); $('#jErr').textContent=e.message; }
+      if(/ยังไม่เปิดเกม/.test(e.message)){ GAME_OPEN=false; show('join'); applyJoinLock(); } }
     $('#avGo').disabled = false;
   };
 }
@@ -1694,6 +1726,7 @@ function enterWorld(){
   async function beat(){
     if(W.running && !document.hidden){
       try{ const r = await API.heartbeat({id:ME.id,name:ME.name,group:ME.group,av:ME.av,x:Math.round(me.x),y:Math.round(me.y),d:me.dir,since:Chat.since});
+        if(r.phase==='closed'){ lockScreen(true); throw new Error('closed'); } lockScreen(false);
         Chat.receive(r);
         store.set('asg_pos_'+ME.id, {x:Math.round(me.x), y:Math.round(me.y)});
         if(r.phase && r.phase!==PHASE){ const old=PHASE; PHASE=r.phase; onPhaseChange(old); }
@@ -2064,6 +2097,8 @@ function startHost(){
   if(!LIVE) $('#hBots').onclick = async () => { Demo.addBots(30); await hostRefresh(); };
   $('#hReset').onclick = () => { openModal(`<h2>ล้างข้อมูลเกมทั้งหมด?</h2><p>ผู้เล่น คะแนน และแคมเปญของ<b>ทุก Section</b>จะหายทั้งหมด${LIVE?' (ข้อมูลใน Supabase จะถูกล้างด้วย แต่รายชื่อนักศึกษายังอยู่)':''} ย้อนกลับไม่ได้ · ควรคัดลอก CSV คะแนน Quiz 2 เก็บไว้ก่อน</p><div class="actions"><button class="btn sec" onclick="closeModal()">ยกเลิก</button><button class="btn" style="background:var(--bad)" id="rsYes">ล้างข้อมูล</button></div>`);
     $('#rsYes').onclick = async () => { await API.hostReset(HOST.pin); closeModal(); hostRefresh(); }; };
+  $('#hOpen').onclick = async () => { if(HOST.open===undefined) return;
+    try{ HOST.open = await API.hostOpenSet(HOST.pin, !HOST.open); hostGate(); toast(HOST.open ? 'เปิดเกมให้นักศึกษาแล้ว' : 'ปิดเกมแล้ว นักศึกษาเข้าไม่ได้'); }catch(e){ toast(e.message); } };
   $('#hChatTog').onclick = async () => { try{ HOST.chatOn = await API.hostChatSet(HOST.pin, !HOST.chatOn); hostChat(); }catch(e){ toast(e.message); } };
   $('#hChat').onclick = async e => { const b = e.target.closest('button[data-del]'); if(!b) return;
     try{ await API.hostChatDel(HOST.pin, Number(b.dataset.del)); hostChat(); }catch(err){ toast(err.message); } };
@@ -2072,9 +2107,18 @@ function startHost(){
 async function hostRefresh(){
   let b; try{ b = await API.getBoard(HOST.pin); }catch(e){ return; } HOST.board = b;
   document.querySelectorAll('#phaseBtns button').forEach(x => x.classList.toggle('on', x.dataset.k===b.phase));
+  HOST.open = LIVE ? b.open : true; hostGate();
   const others = {}; (b.pos||[]).forEach(o => others[o.id]=o); HOST.pos = others;
   hostRender(); hostChat();
   try{ HOST.teams = await API.teams(); }catch(e){ HOST.teams = []; } hostTeams();
+}
+function hostGate(){
+  const b = $('#hOpen'); if(!b) return;
+  if(!LIVE){ b.classList.add('hidden'); return; }
+  b.disabled = HOST.open === undefined;
+  b.classList.toggle('open', HOST.open === true);
+  b.textContent = HOST.open === undefined ? '⚠️ ต้องรัน SQL ใหม่ก่อน จึงจะเปิด/ปิดเกมได้'
+    : HOST.open ? '🔓 นักศึกษาเข้าได้ · กดเพื่อปิด' : '🔒 ปิดอยู่ (อาจารย์คนเดียว) · กดเพื่อเปิด';
 }
 function hostTeams(){
   const ts = (HOST.teams||[]).filter(t => !HOST.sec || String(t.sec)===String(HOST.sec));

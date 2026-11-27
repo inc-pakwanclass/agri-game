@@ -12,6 +12,7 @@ create table if not exists gs_state (
 );
 insert into gs_state (id) values (1) on conflict do nothing;
 alter table gs_state add column if not exists chat boolean not null default true;   -- เปิด/ปิดแชทจากหน้า Host
+alter table gs_state add column if not exists open boolean not null default false;  -- เปิด/ปิดเกมให้นักศึกษา (ค่าเริ่มต้น: ปิด · อาจารย์ยังเข้าได้ด้วย PIN)
 
 -- รายชื่อนักศึกษา (นำเข้าด้วยไฟล์ roster.sql) · ถ้าตารางนี้ว่าง ระบบจะรับรหัส 10 หลักใดก็ได้
 create table if not exists gs_class (
@@ -84,12 +85,17 @@ $$ select exists(select 1 from gs_state where id = 1 and pin = coalesce(p_pin,''
 
 -- ---------- player API ----------
 create or replace function gs_get_state() returns jsonb language sql stable security definer set search_path = public as
-$$ select jsonb_build_object('phase', gs_phase()) $$;
+$$ select jsonb_build_object('phase', gs_phase(), 'open', (select open from gs_state where id = 1)) $$;
+
+-- ใครเล่นได้บ้าง: ถ้าเกมปิดอยู่ เล่นได้เฉพาะอาจารย์ (id 'teacher' ที่เข้าด้วย PIN) · รหัสทดสอบ 9999 ก็เข้าไม่ได้
+create or replace function gs_can_play(p_id text) returns boolean language sql stable security definer set search_path = public as
+$$ select p_id = 'teacher' or coalesce((select open from gs_state where id = 1), false) $$;
 
 create or replace function gs_register(p_id text, p_name text, p_grp int, p_av jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare r gs_players; c gs_class; has_roster boolean; v_sec int; v_full text := ''; v_team text;
 begin
+  if not gs_can_play(p_id) then raise exception 'อาจารย์ยังไม่เปิดเกม'; end if;
   if p_id !~ '^\d{10}$' then raise exception 'รหัสนักศึกษาต้องเป็นตัวเลข 10 หลัก'; end if;
   select exists(select 1 from gs_class) into has_roster;
   select * into c from gs_class where id = p_id;
@@ -111,9 +117,10 @@ drop function if exists gs_beat(int,int,int,int);
 -- ส่งตำแหน่งตัวเอง → ได้สถานะเกม + ตำแหน่งเพื่อน + ข้อความแชทใหม่ใน Section เดียวกัน (ทุก ~2 วินาที)
 create or replace function gs_beat(p_slot int, p_x int, p_y int, p_d int, p_since bigint default 0)
 returns text language plpgsql security definer set search_path = public as $$
-declare s text; c text; v_sec int; v_chat boolean;
+declare s text; c text; v_sec int; v_chat boolean; v_id text;
 begin
-  select grp into v_sec from gs_players where slot = p_slot;
+  select grp, id into v_sec, v_id from gs_players where slot = p_slot;
+  if not gs_can_play(coalesce(v_id,'')) then return 'closed#0##[]'; end if;   -- เกมปิด: ไม่ส่งข้อมูลเพื่อนหรือแชท
   select chat into v_chat from gs_state where id = 1;
   insert into gs_pos (slot, x, y, d, t) values (p_slot, greatest(0,least(3000,p_x)), greatest(0,least(2000,p_y)), case when p_d < 0 then -1 else 1 end, now())
   on conflict (slot) do update set x = excluded.x, y = excluded.y, d = excluded.d, t = now();
@@ -154,6 +161,7 @@ end $$;
 create or replace function gs_submit_design(p_id text, p_img text, p_thumb text, p_caption text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare r gs_players; v_owner text;
 begin
+  if not gs_can_play(p_id) then raise exception 'อาจารย์ยังไม่เปิดเกม'; end if;
   if gs_phase() <> 'solo' then raise exception 'ปิดรับผลงานแล้ว'; end if;
   select * into r from gs_players where id = p_id;
   if not found then raise exception 'ไม่พบผู้เล่น'; end if;
@@ -206,6 +214,7 @@ drop function if exists gs_say(text,text);
 create or replace function gs_say(p_id text, p_msg text, p_pin text default '') returns bigint language plpgsql security definer set search_path = public as $$
 declare r gs_players; m text; nid bigint;
 begin
+  if not gs_can_play(p_id) then raise exception 'อาจารย์ยังไม่เปิดเกม'; end if;
   if not (select chat from gs_state where id = 1) then raise exception 'อาจารย์ปิดแชทอยู่'; end if;
   select * into r from gs_players where id = p_id;
   if not found then raise exception 'ไม่พบผู้เล่น'; end if;
@@ -231,6 +240,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare r gs_players; qs int[]; q int; pts int := 0; v int; newitems jsonb;
 begin
   qs := case p_stage when 's1' then array[1,2,3] when 's2' then array[4,5,6] when 's3' then array[7,8,9,10] else null end;
+  if not gs_can_play(p_id) then raise exception 'อาจารย์ยังไม่เปิดเกม'; end if;
   if qs is null then raise exception 'ด่านไม่ถูกต้อง'; end if;
   select * into r from gs_players where id = p_id for update;
   if not found then raise exception 'ไม่พบผู้เล่น'; end if;
@@ -255,6 +265,7 @@ $$;
 create or replace function gs_submit_pitch(p_id text, p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare r gs_players; ex gs_pitches; sc int := greatest(0, least(100, coalesce((p->>'score')::int,0)));
 begin
+  if not gs_can_play(p_id) then raise exception 'อาจารย์ยังไม่เปิดเกม'; end if;
   if gs_phase() <> 'solo' then raise exception 'ภารกิจปิดรับแล้ว'; end if;
   select * into r from gs_players where id = p_id for update;
   if not found then raise exception 'ไม่พบผู้เล่น'; end if;
@@ -277,7 +288,7 @@ $$ select gs_pitch_json(p) from gs_pitches p where p.pid = p_id $$;
 create or replace function gs_board(p_pin text) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare host boolean := gs_is_host(p_pin); res jsonb;
 begin
-  res := jsonb_build_object('phase', gs_phase());
+  res := jsonb_build_object('phase', gs_phase(), 'open', (select open from gs_state where id = 1));
   if host then
     res := res || jsonb_build_object(
       'players', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'slot', slot, 'name', name, 'full', full_name, 'group', grp, 'team', team, 'av', av, 'items', items, 'stages', stages, 'bonus', bonus, 'points', points)), '[]'::jsonb) from gs_players),
@@ -300,6 +311,13 @@ begin
   if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
   if p_phase not in ('lobby','solo','results') then raise exception 'phase ไม่ถูกต้อง'; end if;
   update gs_state set phase = p_phase where id = 1; return true;
+end $$;
+
+-- เปิด/ปิดเกมให้นักศึกษา (อาจารย์เท่านั้น)
+create or replace function gs_host_open(p_pin text, p_on boolean) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
+  update gs_state set open = p_on where id = 1; return p_on;
 end $$;
 
 create or replace function gs_host_chat(p_pin text, p_on boolean) returns boolean language plpgsql security definer set search_path = public as $$
@@ -337,5 +355,5 @@ grant execute on function gs_get_state(), gs_register(text,text,int,jsonb), gs_b
   gs_teams(), gs_my_team(text), gs_submit_design(text,text,text,text), gs_my_design(text), gs_host_designs(text), gs_host_design(text,text),
   gs_submit_stage(text,text,jsonb), gs_submit_pitch(text,jsonb), gs_my_pitch(text), gs_board(text),
   gs_host_check(text), gs_host_phase(text,text), gs_host_reset(text),
-  gs_host_chat(text,boolean), gs_host_chatlog(text), gs_host_chatdel(text,bigint) to anon, authenticated;
-grant execute on function gs_phase(), gs_is_host(text), gs_pitch_json(gs_pitches) to anon, authenticated;
+  gs_host_chat(text,boolean), gs_host_chatlog(text), gs_host_chatdel(text,bigint), gs_host_open(text,boolean) to anon, authenticated;
+grant execute on function gs_phase(), gs_is_host(text), gs_can_play(text), gs_pitch_json(gs_pitches) to anon, authenticated;
