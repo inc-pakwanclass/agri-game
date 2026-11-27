@@ -88,7 +88,7 @@ begin
   else v_sec := greatest(1, least(2, coalesce(p_grp,1)));
   end if;
   insert into gs_players (id, name, full_name, grp, av)
-  values (p_id, left(coalesce(nullif(trim(p_name),''),'นักเล่าเรื่อง'), 20), v_full, v_sec, coalesce(p_av, '{}'::jsonb))
+  values (p_id, left(coalesce(nullif(trim(p_name),''),'นักเล่าเรื่อง'), 20), v_full, v_sec, coalesce(p_av, '{}'::jsonb) - 'role')
   on conflict (id) do update set name = excluded.name, full_name = excluded.full_name, grp = excluded.grp, av = excluded.av, updated_at = now()
   returning * into r;
   return jsonb_build_object('ok', true, 'phase', gs_phase(),
@@ -116,13 +116,30 @@ begin
   return gs_phase() || '#' || case when v_chat then '1' else '0' end || '#' || coalesce(s, '') || '#' || coalesce(c, '[]');
 end $$;
 
+-- อาจารย์เข้าเกมเป็นตัวละคร (ต้องใช้ PIN) · ไม่ถูกนับในอันดับและ Quiz 2
+create or replace function gs_host_join(p_pin text, p_name text, p_grp int, p_av jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare r gs_players;
+begin
+  if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
+  insert into gs_players (id, name, full_name, grp, av)
+  values ('teacher', left(coalesce(nullif(trim(p_name),''),'อาจารย์'), 20), 'อาจารย์', greatest(1, least(2, coalesce(p_grp,1))),
+          coalesce(p_av, '{}'::jsonb) || '{"role":"teacher"}'::jsonb)
+  on conflict (id) do update set name = excluded.name, grp = excluded.grp, av = excluded.av, updated_at = now()
+  returning * into r;
+  return jsonb_build_object('ok', true, 'phase', gs_phase(),
+    'player', jsonb_build_object('id', r.id, 'slot', r.slot, 'name', r.name, 'full', r.full_name, 'group', r.grp, 'av', r.av, 'items', r.items, 'stages', r.stages, 'bonus', r.bonus, 'points', r.points));
+end $$;
+
 -- พิมพ์แชท: จำกัด 120 ตัวอักษร · กันสแปม (ห่างกันอย่างน้อย 1.5 วินาที และไม่เกิน 6 ข้อความ/20 วินาที) · กรองคำหยาบ
-create or replace function gs_say(p_id text, p_msg text) returns bigint language plpgsql security definer set search_path = public as $$
+drop function if exists gs_say(text,text);
+create or replace function gs_say(p_id text, p_msg text, p_pin text default '') returns bigint language plpgsql security definer set search_path = public as $$
 declare r gs_players; m text; nid bigint;
 begin
   if not (select chat from gs_state where id = 1) then raise exception 'อาจารย์ปิดแชทอยู่'; end if;
   select * into r from gs_players where id = p_id;
   if not found then raise exception 'ไม่พบผู้เล่น'; end if;
+  if r.id = 'teacher' and not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
   m := left(btrim(regexp_replace(coalesce(p_msg,''), '[[:cntrl:]]', ' ', 'g')), 120);
   if m = '' then raise exception 'ข้อความว่าง'; end if;
   m := regexp_replace(m, '(เหี้ย|สัส|ควย|เย็ด|สัตว์นรก|ชิบหาย|ไอ้สัตว์|อีสัตว์|fuck|shit|bitch)', '***', 'gi');
@@ -199,7 +216,7 @@ begin
                     from gs_pos q join gs_players p on p.slot = q.slot where q.t > now() - interval '45 seconds'));
   else
     res := res || jsonb_build_object(
-      'players', (select coalesce(jsonb_agg(jsonb_build_object('id', 'p'||slot, 'name', name, 'group', grp, 'points', points)), '[]'::jsonb) from gs_players));
+      'players', (select coalesce(jsonb_agg(jsonb_build_object('id', 'p'||slot, 'name', name, 'group', grp, 'points', points)), '[]'::jsonb) from gs_players where id <> 'teacher'));
   end if;
   return res;
 end $$;
@@ -246,7 +263,7 @@ end $$;
 
 -- ---------- permissions: the web page (anon key) may only call these functions ----------
 revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function gs_get_state(), gs_register(text,text,int,jsonb), gs_beat(int,int,int,int,bigint), gs_roster(), gs_say(text,text),
+grant execute on function gs_get_state(), gs_register(text,text,int,jsonb), gs_beat(int,int,int,int,bigint), gs_roster(), gs_say(text,text,text), gs_host_join(text,text,int,jsonb),
   gs_submit_stage(text,text,jsonb), gs_submit_pitch(text,jsonb), gs_my_pitch(text), gs_board(text),
   gs_host_check(text), gs_host_phase(text,text), gs_host_reset(text),
   gs_host_chat(text,boolean), gs_host_chatlog(text), gs_host_chatdel(text,bigint) to anon, authenticated;
