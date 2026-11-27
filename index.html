@@ -243,9 +243,9 @@ canvas{image-rendering:pixelated}
       <h1>Agri Story Studio</h1>
       <p class="muted" style="margin:0 0 20px">เกมบทที่ 3 · การสร้างสื่อสร้างสรรค์ผ่านสื่อดิจิทัลในภาคการเกษตร</p>
       <form id="joinForm">
-        <div class="field"><label>รหัสนักศึกษา</label><input id="jId" inputmode="numeric" autocomplete="off" placeholder="เช่น 6704101xxx"></div>
-        <div class="field"><label>ชื่อ-นามสกุล</label><input id="jName" autocomplete="off" placeholder="ชื่อจริง นามสกุล"></div>
-        <div class="field"><label>กลุ่ม</label><select id="jGroup"></select></div>
+        <div class="field"><label>รหัสนักศึกษา</label><input id="jId" inputmode="numeric" autocomplete="off" placeholder="เช่น 6718102xxx"></div>
+        <div class="field"><label>ชื่อเล่น (แสดงบนตัวละคร)</label><input id="jName" maxlength="20" autocomplete="off" placeholder="เช่น มิ้นท์"></div>
+        <div class="field" id="jGroupWrap"><label>Section</label><select id="jGroup"></select></div>
         <div class="err" id="jErr"></div>
         <button class="btn" style="width:100%" type="submit">ถัดไป: สร้างตัวละคร →</button>
         <button class="btn gold quick" type="button" id="quickTest">🎮 ทดลองเล่นด้วยรหัสสมมติ</button>
@@ -306,8 +306,9 @@ canvas{image-rendering:pixelated}
       <div style="display:flex;gap:8px;flex-wrap:wrap" id="hTools"></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:14px">
-      <div class="lb"><h3>อันดับทีม</h3><div id="hTeams"></div><div class="muted" style="font-size:12px;margin-top:8px">คะแนนทีม = ค่าเฉลี่ยคะแนนเดี่ยวของสมาชิก + คะแนนแคมเปญจำลอง (สูงสุด 300) + โหวต × 15</div></div>
-      <div class="lb"><h3>Top 5 รายบุคคล</h3><div id="hTop"></div></div>
+      <div class="phases" id="hSec"></div>
+      <div class="lb"><h3>อันดับรายบุคคล (Top 10)</h3><div id="hTop"></div><div class="muted" style="font-size:12px;margin-top:8px">คะแนนรวม = ด่าน 1–3 (ข้อละ 100) + ภารกิจโบนัส (สูงสุด 300)</div></div>
+      <div class="lb"><h3>ยังไม่เข้าเกม <span class="muted" id="hAbsN"></span></h3><div id="hAbs" style="max-height:220px;overflow:auto;font-size:13px"></div></div>
     </div>
   </div>
 </section>
@@ -318,20 +319,18 @@ canvas{image-rendering:pixelated}
    CONFIG
    ===================================================================== */
 const CONFIG = {
-  GROUPS: 12,
+  GROUPS: 2,                     // จำนวน Section
   ID_REGEX: /^\d{10}$/,          // รหัสนักศึกษา 10 หลัก (แก้ได้)
   DEMO_PIN: '2468',              // PIN ในโหมดทดลอง (โหมดจริงใช้ค่าใน Code.gs)
   POLL_MS: 8000,                 // ส่งตำแหน่ง/เช็กสถานะทุก ~8–10 วินาที (เหมาะกับ ~100 คน)
-  VOTE_POINTS: 15,
+  BONUS_MULT: 3,                 // คะแนนภารกิจโบนัส = คะแนนแคมเปญ × 3 (สูงสุด 300)
 };
 const PHASES = [
   {k:'lobby',  t:'1 · รอเริ่ม'},
-  {k:'solo',   t:'2 · ด่านเดี่ยว'},
-  {k:'team',   t:'3 · ภารกิจทีม'},
-  {k:'vote',   t:'4 · โหวต'},
-  {k:'results',t:'5 · ประกาศผล'},
+  {k:'solo',   t:'2 · เริ่มเล่น'},
+  {k:'results',t:'3 · ประกาศผล'},
 ];
-const GROUP_COLORS = ['#5E7F2E','#B5543C','#3F6E8C','#C9A646','#7A4E8C','#2F8F7A','#C46F2B','#8C3F5E','#4E5E8C','#6E8C3F','#8C6E3F','#3F8C8C'];
+const GROUP_COLORS = ['#3F6E8C','#B5543C','#3F6E8C','#C9A646','#7A4E8C','#2F8F7A','#C46F2B','#8C3F5E','#4E5E8C','#6E8C3F','#8C6E3F','#3F8C8C'];
 
 /* =====================================================================
    BRANDS (อิงข้อมูลที่เผยแพร่จริง · ตัวเลขยอด engagement ในเกมเป็นตัวเลขจำลอง)
@@ -366,7 +365,7 @@ const BRANDS = [
    goal:'โน้มน้าวคนรุ่นใหม่ที่อยากมีธุรกิจของตัวเองให้สนใจเปิดแฟรนไชส์',
    q:['convince'], plat:['Facebook','TikTok'], fmt:['VDO']},
 ];
-const brandOf = g => BRANDS[(Number(g)-1) % BRANDS.length];
+const brandFor = id => { const s=String(id||''); let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))>>>0; return BRANDS[h % BRANDS.length]; };
 const QUAD = {entertain:'Entertain (ให้ความบันเทิง)', inspire:'Inspire (สร้างแรงบันดาลใจ)', educate:'Educate (ให้ความรู้)', convince:'Convince (โน้มน้าวให้ซื้อ)'};
 
 /* =====================================================================
@@ -460,9 +459,9 @@ async function rpc(fn, body, retry=true){
 const ROSTER = {}; let rosterAt = 0;
 const Demo = (() => {
   const K = 'asg_demo_db_v1';
-  const load = () => store.get(K, null) || {phase:'lobby', players:{}, pos:{}, pitches:{}, votes:{}};
+  const load = () => store.get(K, null) || {phase:'lobby', players:{}, pos:{}, pitches:{}};
   const save = db => store.set(K, db);
-  function playerPublic(p){ return {id:p.id, name:p.name, group:p.group, av:p.av, items:p.items||{}, stages:p.stages||{}, points:p.points||0}; }
+  function playerPublic(p){ return {id:p.id, name:p.name, full:p.full||'', group:p.group, av:p.av, items:p.items||{}, stages:p.stages||{}, bonus:p.bonus||0, points:p.points||0}; }
   return {
     async getState(){ return {phase: load().phase}; },
     async register(p){ const db=load(); const ex=db.players[p.id];
@@ -477,14 +476,12 @@ const Demo = (() => {
       return {phase: db.phase, others}; },
     async submitStage(id, stage, items, points){ const db=load(); const p=db.players[id]; if(!p) throw new Error('ไม่พบผู้เล่น');
       if(p.stages[stage]) return {ok:true, dup:true, player:playerPublic(p)};
-      Object.assign(p.items, items); p.stages[stage] = points; p.points = Object.values(p.stages).reduce((a,b)=>a+b,0); save(db); return {ok:true, player:playerPublic(p)}; },
-    async submitPitch(pt){ const db=load(); if(db.pitches[pt.group]) return {ok:false, existing: db.pitches[pt.group]};
-      db.pitches[pt.group] = Object.assign({t:Date.now()}, pt); save(db); return {ok:true, pitch: db.pitches[pt.group]}; },
-    async getPitches(){ return Object.values(load().pitches); },
-    async vote(voterId, group){ const db=load(); const me=db.players[voterId]; if(!me) throw new Error('ไม่พบผู้เล่น');
-      if(String(me.group)===String(group)) throw new Error('โหวตทีมตัวเองไม่ได้'); if(db.votes[voterId]) return {ok:false, already:db.votes[voterId]};
-      db.votes[voterId]=group; save(db); return {ok:true}; },
-    async getBoard(){ const db=load(); return {phase:db.phase, players:Object.values(db.players).map(playerPublic), pitches:Object.values(db.pitches), votes:db.votes, pos:Object.values(db.pos).filter(o=>Date.now()-o.t<90000)}; },
+      Object.assign(p.items, items); p.stages[stage] = points; p.points = Object.values(p.stages).reduce((a,b)=>a+b,0) + (p.bonus||0); save(db); return {ok:true, player:playerPublic(p)}; },
+    async submitPitch(id, pt){ const db=load(); const p=db.players[id]; if(!p) throw new Error('ไม่พบผู้เล่น');
+      if(db.pitches[id]) return {ok:false, existing: db.pitches[id]};
+      db.pitches[id] = Object.assign({t:Date.now()}, pt); p.bonus = Math.round(pt.score*CONFIG.BONUS_MULT); p.points = Object.values(p.stages).reduce((a,b)=>a+b,0) + p.bonus; save(db); return {ok:true}; },
+    async getMyPitch(id){ return load().pitches[id] || null; },
+    async getBoard(){ const db=load(); return {phase:db.phase, players:Object.values(db.players).map(playerPublic), roster:[], pos:Object.values(db.pos).filter(o=>Date.now()-o.t<90000)}; },
     async hostCheck(pin){ return pin===CONFIG.DEMO_PIN; },
     async hostSetPhase(pin, ph){ const db=load(); db.phase=ph; save(db); return true; },
     async hostReset(pin){ store.del(K); return true; },
@@ -494,21 +491,17 @@ const Demo = (() => {
         const items={}; for(let q=0;q<ITEM_COUNT;q++) items['q'+(q+1)] = Math.random()<0.72?1:0;
         const st={s1:0,s2:0,s3:0}; [0,1,2].forEach(q=>st.s1+=items['q'+(q+1)]*100); [3,4,5].forEach(q=>st.s2+=items['q'+(q+1)]*100); [6,7,8,9].forEach(q=>st.s3+=items['q'+(q+1)]*100);
         const av = randomAvatar();
-        db.players[id] = {id, name:pick(names)+' (บอท)', group:g, av, items, stages:st, points:st.s1+st.s2+st.s3, bot:true};
+        const bonus = Math.random()<0.6 ? Math.round((40+Math.random()*60))*CONFIG.BONUS_MULT : 0;
+        db.players[id] = {id, name:pick(names)+' (บอท)', full:'นักศึกษาจำลอง '+id.slice(-4), group:g, av, items, stages:st, bonus, points:st.s1+st.s2+st.s3+bonus, bot:true};
         db.pos[id] = {id, name:db.players[id].name, group:g, av, ...landSpot(), t:Date.now(), bot:true};
       }
-      for(let g=1; g<=CONFIG.GROUPS; g++){ if(!db.pitches[g] && Math.random()<0.8){ const b=brandOf(g);
-        const pt={group:g, brand:b.name, quad:pick(Object.keys(QUAD)), fmt:pick(['Image','VDO','Infographic']), plat:pick(['TikTok','Facebook','Instagram','LINE OA','YouTube']), hook:'ทีม '+g+' เล่าเรื่อง '+b.name, story:['ตัวละคร','ปัญหา','จุดพีค','ทางออก','ข้อคิด'], by:'บอท'};
-        pt.score = simScore(b, pt); db.pitches[g]=Object.assign({t:Date.now()}, pt);} }
-      const ids=Object.keys(db.players).filter(id=>db.players[id].bot);
-      ids.forEach(id=>{ if(!db.votes[id] && Math.random()<0.7){ let g; do{ g=1+Math.floor(Math.random()*CONFIG.GROUPS);}while(g==db.players[id].group); db.votes[id]=g; } });
       save(db); }
   };
 })();
 const API = LIVE ? {
   getState: () => rpc('gs_get_state'),
-  register: async p => { const r = await rpc('gs_register', {p_id:p.id, p_name:p.name, p_grp:Number(p.group), p_av:p.av});
-    ME.slot = r.player.slot; store.set('asg_me', ME); return r; },
+  register: async p => { const r = await rpc('gs_register', {p_id:p.id, p_name:p.name, p_grp:Number(p.group)||1, p_av:p.av});
+    ME.slot = r.player.slot; ME.group = r.player.group; ME.full = r.player.full||''; store.set('asg_me', ME); return r; },
   heartbeat: async p => {
     const txt = String(await rpc('gs_beat', {p_slot:ME.slot, p_x:p.x, p_y:p.y, p_d:p.d||1}, false));
     const k = txt.indexOf('#'), phase = txt.slice(0,k), rest = txt.slice(k+1);
@@ -519,9 +512,8 @@ const API = LIVE ? {
     return {phase, others: list.filter(o => ROSTER[o.slot]).map(o => ({id:'s'+o.slot, x:o.x, y:o.y, dir:o.d, name:ROSTER[o.slot].name, group:ROSTER[o.slot].group, av:ROSTER[o.slot].av}))};
   },
   submitStage: (id, st, items) => rpc('gs_submit_stage', {p_id:id, p_stage:st, p_items:items}),
-  submitPitch: p => rpc('gs_submit_pitch', {p}),
-  getPitches: () => rpc('gs_get_pitches'),
-  vote: (id, g) => rpc('gs_vote', {p_voter:id, p_grp:Number(g)}),
+  submitPitch: (id, p) => rpc('gs_submit_pitch', {p_id:id, p}),
+  getMyPitch: id => rpc('gs_my_pitch', {p_id:id}),
   getBoard: pin => rpc('gs_board', {p_pin:pin||''}),
   hostCheck: pin => rpc('gs_host_check', {p_pin:pin}),
   hostSetPhase: (pin, ph) => rpc('gs_host_phase', {p_pin:pin, p_phase:ph}),
@@ -532,12 +524,12 @@ const API = LIVE ? {
 /* ---------- scoring shared ---------- */
 function rubricLevel(n){ return n>=9?5: n>=7?4: n>=5?3: n>=3?2: n>=1?1:0; }
 function quiz2Rows(players){
-  return players.filter(p=>!p.bot).map(p => {
+  return players.filter(p=>!p.bot && !/^9999/.test(String(p.id))).map(p => {
     const items = p.items||{}; let n=0; for(let q=1;q<=ITEM_COUNT;q++) n += Number(items['q'+q]||0);
     const done = ['s1','s2','s3'].every(s => p.stages && p.stages[s]!=null);
     const lvl = rubricLevel(n); const score = Math.round((lvl*0.9 + (done?5*0.1:0))*100)/100;
-    return {id:p.id, name:p.name, group:p.group, correct:n, level:lvl, onTime:done?'ครบ':'ไม่ครบ', quiz2:score};
-  }).sort((a,b)=> String(a.id).localeCompare(String(b.id)));
+    return {id:p.id, name:p.full||p.name, nick:p.name, group:p.group, correct:n, level:lvl, onTime:done?'ครบ':'ไม่ครบ', quiz2:score, bonus:p.bonus||0};
+  }).sort((a,b)=> (a.group-b.group) || String(a.id).localeCompare(String(b.id)));
 }
 function simScore(brand, pt){
   let s=0; const parts=[];
@@ -548,15 +540,8 @@ function simScore(brand, pt){
   s += full?10:0; parts.push(['เรื่องเล่าครบ 5 องก์ + hook', full?10:0, 10]);
   pt._parts = parts; return s;
 }
-function computeBoard(b){
-  const teams = {}; for(let g=1; g<=CONFIG.GROUPS; g++) teams[g] = {g, members:0, sum:0, pitch:0, votes:0};
-  (b.players||[]).forEach(p => { const t=teams[p.group]; if(!t) return; t.members++; t.sum += Number(p.points||0); });
-  (b.pitches||[]).forEach(p => { const t=teams[p.group]; if(t) t.pitch = Math.round(Number(p.score||0)*3); });
-  Object.values(b.votes||{}).forEach(g => { const t=teams[g]; if(t) t.votes++; });
-  const arr = Object.values(teams).map(t => Object.assign(t, {avg: t.members? Math.round(t.sum/t.members):0})).map(t => Object.assign(t, {total: t.avg + t.pitch + t.votes*CONFIG.VOTE_POINTS}));
-  arr.sort((a,b)=> b.total-a.total);
-  const top = (b.players||[]).slice().sort((a,b)=> (b.points||0)-(a.points||0)).slice(0,5);
-  return {teams: arr, top};
+function rankPlayers(players, sec){
+  return (players||[]).filter(p => !sec || String(p.group)===String(sec)).slice().sort((a,b)=> (b.points||0)-(a.points||0));
 }
 
 /* =====================================================================
@@ -611,9 +596,9 @@ function drawAvatarVec(ctx, x, y, av, t, moving, dir, scale=1){
 }
 function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 function drawTag(ctx, x, y, name, group, me){
-  ctx.font='500 13px Mitr, "Noto Sans Thai", sans-serif'; const label = (me?'⭐ ':'')+name+' · ก.'+group; const w = Math.round(ctx.measureText(label).width+16);
+  ctx.font='500 13px Mitr, "Noto Sans Thai", sans-serif'; const label = (me?'⭐ ':'')+name+' · S'+group; const w = Math.round(ctx.measureText(label).width+16);
   x=Math.round(x); y=Math.round(y);
-  ctx.fillStyle = GROUP_COLORS[(group-1)%12]; ctx.fillRect(x-w/2-3, y-3, w+6, 28);
+  ctx.fillStyle = GROUP_COLORS[((group||1)-1)%12]; ctx.fillRect(x-w/2-3, y-3, w+6, 28);
   ctx.fillStyle = me ? '#4A2C14' : '#F7E9C4'; ctx.fillRect(x-w/2, y, w, 22);
   ctx.fillStyle = me ? '#fff' : '#4A2C14'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(label, x, y+11.5);
 }
@@ -626,30 +611,30 @@ let PROG = store.get('asg_prog', {});        // {id: {s1:{done,items,points}, ..
 let PHASE = 'lobby';
 function myProg(){ if(!ME) return {}; PROG[ME.id] = PROG[ME.id] || {}; return PROG[ME.id]; }
 function saveProg(){ store.set('asg_prog', PROG); }
-function myPoints(){ const p=myProg(); return ['s1','s2','s3'].reduce((a,s)=> a + (p[s]?p[s].points:0), 0); }
+function myPoints(){ const p=myProg(); return ['s1','s2','s3'].reduce((a,s)=> a + (p[s]?p[s].points:0), 0) + (p.bonus||0); }
 
 /* ---------- Join ---------- */
 (function initJoin(){
-  const sel = $('#jGroup'); sel.innerHTML = '<option value="">— เลือกกลุ่ม —</option>' + Array.from({length:CONFIG.GROUPS},(_,i)=>`<option value="${i+1}">กลุ่ม ${i+1}</option>`).join('');
-  if(ME){ $('#jId').value=ME.id; $('#jName').value=ME.name; sel.value=ME.group; }
+  const sel = $('#jGroup'); sel.innerHTML = Array.from({length:CONFIG.GROUPS},(_,i)=>`<option value="${i+1}">Section ${i+1}</option>`).join('');
+  if(LIVE) $('#jGroupWrap').classList.add('hidden');   // โหมดจริง: ระบบดึง Section จากรายชื่อเอง
+  if(ME){ $('#jId').value=ME.id; $('#jName').value=ME.name; sel.value=ME.group||1; }
   $('#joinForm').addEventListener('submit', e => {
     e.preventDefault();
     const id=$('#jId').value.trim(), name=$('#jName').value.trim().replace(/\s+/g,' '), g=$('#jGroup').value;
     if(!CONFIG.ID_REGEX.test(id)) return $('#jErr').textContent='กรุณากรอกรหัสนักศึกษาเป็นตัวเลข 10 หลัก';
-    if(name.length<3) return $('#jErr').textContent='กรุณากรอกชื่อ-นามสกุล';
-    if(!g) return $('#jErr').textContent='กรุณาเลือกกลุ่ม';
+    if(name.length<1 || name.length>20) return $('#jErr').textContent='กรุณากรอกชื่อเล่น (ไม่เกิน 20 ตัวอักษร)';
     $('#jErr').textContent='';
-    ME = Object.assign({av: (ME && ME.id===id && ME.av) || randomAvatar()}, {id, name, group:Number(g)});
+    ME = Object.assign({av: (ME && ME.id===id && ME.av) || randomAvatar()}, {id, name, group:Number(g)||1});
     store.set('asg_me', ME); openAvatar();
   });
   $('#toHost').onclick = () => { show('host'); $('#hPin').focus(); };
   $('#quickTest').onclick = async () => {
-    const id = '6799' + String(Math.floor(Math.random()*1e6)).padStart(6,'0');
-    ME = {id, name:'ผู้ทดสอบ ' + id.slice(-3), group: 1+Math.floor(Math.random()*CONFIG.GROUPS), av: randomAvatar()};
+    const id = '9999' + String(Math.floor(Math.random()*1e6)).padStart(6,'0');   // รหัสทดสอบ 9999xxxxxx (ไม่นับใน Quiz 2)
+    ME = {id, name:'ทดสอบ' + id.slice(-3), group: 1+Math.floor(Math.random()*CONFIG.GROUPS), av: randomAvatar()};
     store.set('asg_me', ME); $('#jId').value=ME.id; $('#jName').value=ME.name; $('#jGroup').value=ME.group;
     if(!LIVE){ const st = await API.getState(); if(st.phase==='lobby'){ await API.hostSetPhase(CONFIG.DEMO_PIN,'solo'); }
       const b = await API.getBoard(); if((b.players||[]).filter(p=>p.id.startsWith('99')).length < 10) Demo.addBots(28); }
-    toast('ได้รหัสสมมติ '+ME.id+' · กลุ่ม '+ME.group);
+    toast('ได้รหัสสมมติ '+ME.id+' · Section '+ME.group);
     openAvatar();
   };
 })();
@@ -675,9 +660,10 @@ function openAvatar(){
   $('#avGo').onclick = async () => {
     $('#avGo').disabled = true;
     try{ const r = await API.register({id:ME.id, name:ME.name, group:ME.group, av:ME.av}); PHASE = r.phase || PHASE;
-      if(r.player && r.player.stages){ const p=myProg(); Object.keys(r.player.stages).forEach(s => { if(!p[s]) p[s]={done:true, points:r.player.stages[s], items:{}}; }); saveProg(); }
+      if(r.player && r.player.stages){ const p=myProg(); Object.keys(r.player.stages).forEach(s => { if(!p[s]) p[s]={done:true, points:r.player.stages[s], items:{}}; }); if(r.player.bonus){ p.bonus=r.player.bonus; p.pitchDone=true; } saveProg(); }
+      if(r.player && r.player.full && LIVE) toast('สวัสดี '+r.player.full+' (Section '+r.player.group+')', 3500);
       alive=false; enterWorld();
-    }catch(e){ toast('เข้าเกมไม่สำเร็จ: '+e.message); }
+    }catch(e){ toast('เข้าเกมไม่สำเร็จ: '+e.message, 5000); if(/รายชื่อ/.test(e.message)){ show('join'); $('#jErr').textContent=e.message; } }
     $('#avGo').disabled = false;
   };
 }
@@ -690,8 +676,8 @@ const BUILDINGS = [
   {key:'s1',  name:'บ้านนักเล่าเรื่อง', sub:'ด่าน 1 · Storytelling', icon:'📖', x:220,  y:170, w:300, h:190, roof:'#3F4FA0', wall:'#F1E3C6'},
   {key:'s2',  name:'ตลาดคอนเทนต์',    sub:'ด่าน 2 · Matrix & Format', icon:'🧺', x:850,  y:120, w:300, h:190, roof:'#A8442E', wall:'#F6EED6'},
   {key:'s3',  name:'สตูดิโอ C.R.A.P.', sub:'ด่าน 3 · Design', icon:'🎨', x:1480, y:170, w:300, h:190, roof:'#3F4FA0', wall:'#EEF0E6'},
-  {key:'s4',  name:'เอเจนซีเกษตร',     sub:'ด่าน 4 · ภารกิจทีม', icon:'🌾', x:300,  y:820, w:320, h:200, roof:'#4E7A2E', wall:'#F1EAD2'},
-  {key:'vote',name:'ลานโหวต',         sub:'โหวตแคมเปญเพื่อน', icon:'🗳️', x:1400, y:820, w:320, h:200, roof:'#6A3F8C', wall:'#F3ECF1'},
+  {key:'s4',  name:'เอเจนซีเกษตร',     sub:'ภารกิจโบนัส · แคมเปญจำลอง', icon:'🌾', x:300,  y:820, w:320, h:200, roof:'#4E7A2E', wall:'#F1EAD2'},
+  {key:'vote',name:'หอเกียรติยศ',      sub:'ดูอันดับคะแนน', icon:'🏆', x:1400, y:820, w:320, h:200, roof:'#6A3F8C', wall:'#F3ECF1'},
 ];
 BUILDINGS.forEach(b => { b.door = {x:b.x+b.w/2, y:b.y+b.h+18}; });
 const SPAWN = {x:1000, y:640};
@@ -965,9 +951,9 @@ function drawAvatar(ctx, x, y, av, t, moving, dir, scale=1){
 }
 function bState(b){
   const p = myProg();
-  if(['s1','s2','s3'].includes(b.key)) return {done: !!(p[b.key]&&p[b.key].done), locked: !['solo','team','vote','results'].includes(PHASE)};
-  if(b.key==='s4') return {done: !!p.pitchDone, locked: PHASE!=='team' && !p.pitchDone};
-  if(b.key==='vote') return {done: !!p.voted, locked: PHASE!=='vote'};
+  if(['s1','s2','s3'].includes(b.key)) return {done: !!(p[b.key]&&p[b.key].done), locked: !['solo','results'].includes(PHASE)};
+  if(b.key==='s4') return {done: !!p.pitchDone, locked: PHASE!=='solo' && !p.pitchDone};
+  if(b.key==='vote') return {done:false, locked:false};
   return {};
 }
 function nextQuest(){
@@ -975,14 +961,13 @@ function nextQuest(){
   if(PHASE==='lobby') return '⏳ <b>รออาจารย์เริ่มเกม</b><br>ระหว่างนี้ลองเดินสำรวจฟาร์ม ทักทายเพื่อน ๆ ได้เลย';
   if(PHASE==='results') return '🏆 <b>ประกาศผลแล้ว!</b> ดูอันดับที่จอใหญ่ หรือกดปุ่ม “อันดับ”';
   const left = ['s1','s2','s3'].filter(s => !(p[s]&&p[s].done));
-  if(PHASE==='vote') return p.voted ? '✅ <b>โหวตแล้ว</b> รอประกาศผล' : '🗳️ <b>เดินไป “ลานโหวต”</b> เลือกแคมเปญที่ชอบที่สุด (ห้ามโหวตทีมตัวเอง)';
-  if(PHASE==='team') return p.pitchDone ? '✅ <b>ทีมส่งแคมเปญแล้ว</b>' + (left.length?'<br>ยังเก็บด่านเดี่ยวที่เหลือได้':'') : '🌾 <b>รวมทีมที่ “เอเจนซีเกษตร”</b> ส่งแคมเปญ 1 ชิ้นต่อทีม';
-  if(left.length){ const b=BUILDINGS.find(x=>x.key===left[0]); return `🎯 <b>ไปที่ “${b.name}”</b><br>ด่านเดี่ยวเหลือ ${left.length} ด่าน (มีข้อนับคะแนน Quiz 2)`; }
-  return '✅ <b>ครบทุกด่านเดี่ยวแล้ว!</b> รออาจารย์เปิดภารกิจทีม';
+  if(left.length){ const b=BUILDINGS.find(x=>x.key===left[0]); return `🎯 <b>ไปที่ “${b.name}”</b><br>เหลือ ${left.length} ด่าน (มีข้อนับคะแนน Quiz 2)`; }
+  if(!p.pitchDone) return '🌾 <b>ครบ 3 ด่านแล้ว!</b> ไปที่ “เอเจนซีเกษตร”<br>ทำภารกิจโบนัสเพื่อไต่อันดับ';
+  return '✅ <b>ทำครบทุกภารกิจแล้ว!</b> แวะ “หอเกียรติยศ” ดูอันดับได้';
 }
 function updateHud(){
   if(!ME || !W) return;
-  $('#hudName').textContent = ME.name; $('#hudGroup').textContent = 'กลุ่ม '+ME.group+' · '+brandOf(ME.group).name;
+  $('#hudName').textContent = ME.name; $('#hudGroup').textContent = 'Section '+ME.group;
   $('#hudPts').textContent = myPoints(); $('#hudQuest').innerHTML = nextQuest();
   document.querySelectorAll('#demoBar button[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k===PHASE));
   const hc=$('#hudAv').getContext('2d'); hc.clearRect(0,0,44,52); drawAvatar(hc,22,50,ME.av,0,false,1,0.62);
@@ -1032,10 +1017,10 @@ function enterWorld(){
     ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#BFCFA3'; ctx.fillRect(0,0,vw,vh);
     cam.x=Math.round(cam.x); cam.y=Math.round(cam.y); ctx.imageSmoothingEnabled=false; ctx.translate(-cam.x,-cam.y); ctx.drawImage(staticLayer,0,0);
     if(me.target){ ctx.strokeStyle='rgba(47,58,34,.4)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(me.target.x,me.target.y,10+Math.sin(t*6)*2,0,7); ctx.stroke(); }
-    BUILDINGS.forEach(b => { const st=bState(b); st.glow = !st.locked && !st.done && nearB!==b && (b.key===(['s1','s2','s3'].find(s=>!(myProg()[s]&&myProg()[s].done))||'') || (b.key==='s4'&&PHASE==='team') || (b.key==='vote'&&PHASE==='vote')); drawBuilding(ctx,b,st); });
+    BUILDINGS.forEach(b => { const st=bState(b); st.glow = !st.locked && !st.done && nearB!==b && (b.key===(['s1','s2','s3'].find(s=>!(myProg()[s]&&myProg()[s].done))||(myProg().pitchDone?'':'s4'))); drawBuilding(ctx,b,st); });
     const list = Object.values(others).map(o=>Object.assign({me:false},o)).concat([{x:me.x,y:me.y,av:ME.av,dir:me.dir,moving:me.moving,name:ME.name,group:ME.group,me:true}]);
     list.sort((a,b)=>a.y-b.y).forEach(o => { drawAvatar(ctx,o.x,o.y,o.av,t,o.moving,o.dir,1.15); });
-    list.forEach(o => drawTag(ctx,o.x,o.y-94,o.name.split(' ')[0],o.group,o.me));
+    list.forEach(o => drawTag(ctx,o.x,o.y-94,String(o.name).slice(0,20),o.group,o.me));
   }
   W.loop = function loop(now){ if(!W.running) return; const dt=Math.min(0.05,(now-last)/1000); last=now; step(dt); draw(now/1000); requestAnimationFrame(loop); };
   requestAnimationFrame(W.loop);
@@ -1064,16 +1049,20 @@ function enterWorld(){
   }
 }
 function onPhaseChange(old){
-  const msg = {solo:'🌱 เปิดด่านเดี่ยวแล้ว! ไปที่บ้านนักเล่าเรื่องก่อนเลย', team:'🌾 เปิดภารกิจทีมแล้ว! รวมทีมที่เอเจนซีเกษตร', vote:'🗳️ เปิดโหวตแล้ว! ไปที่ลานโหวต', results:'🏆 ประกาศผลแล้ว!', lobby:'⏳ กลับสู่ช่วงรอเริ่ม'}[PHASE];
+  const msg = {solo:'🌱 เริ่มเกมแล้ว! ไปที่บ้านนักเล่าเรื่องก่อนเลย', results:'🏆 ประกาศผลแล้ว!', lobby:'⏳ กลับสู่ช่วงรอเริ่ม'}[PHASE];
   if(msg) toast(msg, 4000);
 }
 $('#btnAv').onclick = () => { W && (W.running=false); openAvatar(); };
-$('#btnBoard').onclick = async () => {
-  openModal(`<button class="closex" onclick="closeModal()">✕</button><h2 style="font-size:24px">🏆 อันดับทีม</h2><div id="mBoard" class="muted" style="margin-top:12px">กำลังโหลด…</div>`);
-  try{ const b = await API.getBoard(''); const cb = computeBoard(b); const max=Math.max(1,...cb.teams.map(t=>t.total));
-    $('#mBoard').innerHTML = cb.teams.map((t,i)=>`<div class="lbrow"><b>${i+1}</b><span style="${t.g==ME.group?'font-weight:700':''}">กลุ่ม ${t.g}${t.g==ME.group?' (คุณ)':''}</span><div class="lbbar"><i style="width:${t.total/max*100}%;background:${GROUP_COLORS[(t.g-1)%12]}"></i></div><b style="text-align:right">${t.total}</b></div>`).join('');
+$('#btnBoard').onclick = () => openBoard();
+async function openBoard(){
+  openModal(`<button class="closex" onclick="closeModal()">✕</button><h2 style="font-size:24px">🏆 หอเกียรติยศ · Section ${ME.group}</h2><div id="mBoard" class="muted" style="margin-top:12px">กำลังโหลด…</div>`);
+  try{ const b = await API.getBoard(''); const all = rankPlayers(b.players, ME.group); const max=Math.max(1,...all.map(p=>p.points||0));
+    const myRank = all.findIndex(p => p.id===ME.id || (ME.slot && p.id==='p'+ME.slot)) + 1;
+    $('#mBoard').classList.remove('muted');
+    $('#mBoard').innerHTML = all.slice(0,10).map((p,i)=>`<div class="lbrow"><b>${['🥇','🥈','🥉'][i]||i+1}</b><span>${esc(p.name)}</span><div class="lbbar"><i style="width:${(p.points||0)/max*100}%;background:${GROUP_COLORS[i%12]}"></i></div><b style="text-align:right">${p.points||0}</b></div>`).join('')
+      + `<p style="margin-top:14px">คุณอยู่อันดับ <b>${myRank||'-'}</b> จาก ${all.length} คน · ${myPoints()} คะแนน</p><p class="muted" style="font-size:13px">คะแนนรวม = ด่าน 1–3 (ข้อละ 100) + ภารกิจโบนัส (สูงสุด 300) · คะแนน Quiz 2 คิดจากด่าน 1–3 เท่านั้น</p>`;
   }catch(e){ $('#mBoard').textContent='โหลดไม่สำเร็จ'; }
-};
+}
 
 /* =====================================================================
    MODAL + STAGE RUNNER
@@ -1084,10 +1073,10 @@ window.closeModal = closeModal;
 
 function tryEnter(b){
   const st = bState(b);
-  if(st.locked){ toast(b.key==='vote' ? 'ลานโหวตจะเปิดเมื่ออาจารย์กดเริ่มโหวต' : b.key==='s4' ? 'ภารกิจทีมจะเปิดเมื่ออาจารย์กดเริ่ม' : 'รออาจารย์เปิดด่านก่อนนะ'); return; }
+  if(st.locked){ toast('รออาจารย์กดเริ่มเกมก่อนนะ'); return; }
   if(['s1','s2','s3'].includes(b.key)) return st.done ? showStageSummary(b.key) : runStage(b.key);
   if(b.key==='s4') return openTeam();
-  if(b.key==='vote') return openVote();
+  if(b.key==='vote') return openBoard();
 }
 function showStageSummary(key){
   const S=STAGES[key], p=myProg()[key];
@@ -1267,13 +1256,13 @@ function renderCrapFix(it, ctl){
    TEAM STAGE
    ===================================================================== */
 async function openTeam(){
-  const b = brandOf(ME.group);
-  openModal(`<button class="closex" onclick="closeModal()">✕</button><div class="panel-head"><div class="num">4</div><div><h2>เอเจนซีเกษตร · ภารกิจทีม</h2><div class="muted">กลุ่ม ${ME.group} · ส่ง 1 แคมเปญต่อทีม (ใครส่งก่อนนับอันนั้น ควรคุยกันก่อนกดส่ง)</div></div></div><div id="teamBody" class="muted" style="margin-top:14px">กำลังเช็กว่าทีมส่งแล้วหรือยัง…</div>`);
-  let existing=null; try{ existing = (await API.getPitches()).find(p => String(p.group)===String(ME.group)); }catch(e){}
+  const b = brandFor(ME.id);
+  openModal(`<button class="closex" onclick="closeModal()">✕</button><div class="panel-head"><div class="num">★</div><div><h2>เอเจนซีเกษตร · ภารกิจโบนัส</h2><div class="muted">วางแผนแคมเปญให้แบรนด์จริง 1 ชิ้น ส่งได้ครั้งเดียว · ได้คะแนนโบนัสสูงสุด 300 (ไม่นับใน Quiz 2)</div></div></div><div id="teamBody" class="muted" style="margin-top:14px">กำลังโหลด…</div>`);
+  let existing=null; try{ existing = await API.getMyPitch(ME.id); }catch(e){}
   if(existing){ myProg().pitchDone=true; saveProg(); return showPost(b, existing, true); }
-  if(PHASE!=='team'){ $('#teamBody').textContent='ภารกิจทีมปิดรับแล้ว'; return; }
+  if(PHASE!=='solo'){ $('#teamBody').textContent='ภารกิจปิดรับแล้ว'; return; }
   $('#teamBody').classList.remove('muted');
-  $('#teamBody').innerHTML = `<div class="brief"><div class="pill">โจทย์จริงของทีมคุณ</div><h3 style="margin-top:8px">${b.emoji} ${esc(b.name)} <span class="muted" style="font-size:15px;font-family:var(--sans)">· ${esc(b.where)}</span></h3>
+  $('#teamBody').innerHTML = `<div class="brief"><div class="pill">โจทย์จริงของคุณ</div><h3 style="margin-top:8px">${b.emoji} ${esc(b.name)} <span class="muted" style="font-size:15px;font-family:var(--sans)">· ${esc(b.where)}</span></h3>
      <ul>${b.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><p style="margin:10px 0 0"><b>เป้าหมายแคมเปญ:</b> ${esc(b.goal)}</p></div>
    <div class="grid2">
      <div class="field"><label>ช่องใน Content Marketing Matrix</label><select id="tQuad">${Object.entries(QUAD).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
@@ -1289,9 +1278,9 @@ async function openTeam(){
     if(pt.hook.length<5) return $('#tErr').textContent='ใส่ Hook ก่อนนะ';
     if(pt.story.some(s=>s.length<3)) return $('#tErr').textContent='เขียนเรื่องให้ครบทั้ง 5 ช่อง';
     pt.score = simScore(b, pt); delete pt._parts; $('#tGo').disabled=true;
-    try{ const r = await API.submitPitch(pt);
-      if(!r.ok && r.existing){ toast('เพื่อนในทีมส่งไปก่อนแล้ว แสดงแคมเปญของทีม'); myProg().pitchDone=true; saveProg(); return showPost(b, r.existing, true); }
-      myProg().pitchDone=true; saveProg(); showPost(b, pt, false);
+    try{ const r = await API.submitPitch(ME.id, pt);
+      if(!r.ok && r.existing){ toast('คุณส่งแคมเปญไปแล้ว'); myProg().pitchDone=true; myProg().bonus=Math.round(Number(r.existing.score||0)*CONFIG.BONUS_MULT); saveProg(); return showPost(b, r.existing, true); }
+      myProg().pitchDone=true; myProg().bonus=Math.round(pt.score*CONFIG.BONUS_MULT); saveProg(); showPost(b, pt, false);
     }catch(e){ $('#tErr').textContent='ส่งไม่สำเร็จ: '+e.message; $('#tGo').disabled=false; }
   };
 }
@@ -1306,8 +1295,7 @@ function showPost(b, pt, quick){
       <div class="stats"><span id="stV">0<small>views</small></span><span id="stL">0<small>likes</small></span><span id="stS">0<small>shares</small></span></div></div></div>
     <div><h3 style="font-size:22px">ผลจำลองแคมเปญ: <span id="stSc">0</span>/100</h3><p class="muted" style="margin:4px 0 0">* ตัวเลขยอดชมเป็นการจำลองเพื่อการเรียนรู้ ไม่ใช่สถิติจริง</p>
       <div class="fit">${pt._parts.map(p=>`<div><span>${p[1]===p[2]?'✅':'⚠️'} ${p[0]}</span><b>${p[1]}/${p[2]}</b></div>`).join('')}</div>
-      <p style="margin-top:12px">คะแนนทีมจากแคมเปญ: <b>${Math.round(sc*3)}</b> · ส่งโดย ${esc(pt.by||'-')}</p>
-      <p class="muted">ช่วงโหวต เพื่อนต่างกลุ่มจะโหวตให้แคมเปญที่ชอบ ได้คะแนนเพิ่มโหวตละ ${CONFIG.VOTE_POINTS}</p>
+      <p style="margin-top:12px">คะแนนโบนัสที่ได้: <b>${Math.round(sc*CONFIG.BONUS_MULT)}</b></p>
       <div class="actions"><button class="btn" onclick="closeModal()">กลับฟาร์ม</button></div></div></div>`;
   const dur = quick?400:2400, t0=performance.now();
   (function anim(now){ const k=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-k,3);
@@ -1318,27 +1306,6 @@ function showPost(b, pt, quick){
 }
 
 /* =====================================================================
-   VOTE
-   ===================================================================== */
-async function openVote(){
-  openModal(`<button class="closex" onclick="closeModal()">✕</button><div class="panel-head"><div class="num">🗳️</div><div><h2>ลานโหวต</h2><div class="muted">เลือก 1 แคมเปญที่เล่าเรื่องได้ดีที่สุด (โหวตทีมตัวเองไม่ได้)</div></div></div><div id="vBody" class="muted" style="margin-top:14px">กำลังโหลดแคมเปญ…</div>`);
-  if(myProg().voted){ $('#vBody').textContent = 'คุณโหวตให้กลุ่ม '+myProg().voted+' แล้ว ขอบคุณ! 🙏'; return; }
-  let ps=[]; try{ ps = await API.getPitches(); }catch(e){ $('#vBody').textContent='โหลดไม่สำเร็จ'; return; }
-  ps.sort((a,b)=>a.group-b.group);
-  $('#vBody').classList.remove('muted');
-  $('#vBody').innerHTML = `<div class="pitch-grid">${ps.map(p=>{ const mine=String(p.group)===String(ME.group); const b=brandOf(p.group);
-    return `<div class="pitch-card ${mine?'mine':''}" data-g="${p.group}"><div class="pill" style="background:${GROUP_COLORS[(p.group-1)%12]};color:#fff">กลุ่ม ${p.group}${mine?' (ทีมคุณ)':''}</div>
-      <div style="margin:8px 0 4px;font-weight:700">${b.emoji} ${esc(p.brand)} · ${esc(p.plat)} · ${esc(p.fmt)}</div>
-      <div style="font-family:var(--serif);font-size:17px;margin-bottom:6px">“${esc(p.hook)}”</div>
-      <div class="muted" style="font-size:13px;line-height:1.6">${(p.story||[]).map((s,i)=>`${i+1}. ${esc(s)}`).join('<br>')}</div></div>`; }).join('') || '<p>ยังไม่มีทีมส่งแคมเปญ</p>'}</div>
-    <div class="err" id="vErr"></div><div class="actions"><button class="btn gold" id="vGo" disabled>ยืนยันโหวต</button></div>`;
-  let sel=null; document.querySelectorAll('.pitch-card:not(.mine)').forEach(c => c.onclick = () => { sel=c.dataset.g; document.querySelectorAll('.pitch-card').forEach(x=>x.classList.toggle('sel',x===c)); $('#vGo').disabled=false; });
-  $('#vGo').onclick = async () => { $('#vGo').disabled=true;
-    try{ const r = await API.vote(ME.id, sel); myProg().voted = r.already || sel; saveProg(); $('#vBody').innerHTML = `<p style="font-size:18px">โหวตให้กลุ่ม ${esc(myProg().voted)} แล้ว ขอบคุณ! 🙏</p><div class="actions"><button class="btn" onclick="closeModal()">กลับฟาร์ม</button></div>`; updateHud(); }
-    catch(e){ $('#vErr').textContent=e.message; $('#vGo').disabled=false; } };
-}
-
-/* =====================================================================
    CONFETTI
    ===================================================================== */
 function confetti(n){ const em=['🌱','🍃','🥬','🌾','✨','🍓','🥑']; for(let i=0;i<n;i++){ const d=document.createElement('div'); d.className='confetti'; d.textContent=pick(em); d.style.left=rnd(0,100)+'vw'; d.style.animationDuration=rnd(1.8,3.6)+'s'; d.style.animationDelay=rnd(0,.6)+'s'; document.body.appendChild(d); setTimeout(()=>d.remove(),4500);} }
@@ -1346,7 +1313,7 @@ function confetti(n){ const em=['🌱','🍃','🥬','🌾','✨','🍓','🥑']
 /* =====================================================================
    HOST
    ===================================================================== */
-let HOST = {pin:'', board:null, timer:null};
+let HOST = {pin:'', board:null, timer:null, sec:1};
 $('#hBack').onclick = () => show('join');
 $('#hGo').onclick = async () => {
   const pin = $('#hPin').value.trim();
@@ -1361,22 +1328,35 @@ function startHost(){
     try{ await API.hostSetPhase(HOST.pin, b.dataset.k); await hostRefresh(); if(b.dataset.k==='results') showPodium(); }catch(e){ toast(e.message); } });
   $('#hTools').innerHTML = `<button class="btn sec sm" id="hQ2">📋 สรุปคะแนน Quiz 2</button>` + (LIVE?'':`<button class="btn sec sm" id="hBots">🤖 เพิ่มนักศึกษาจำลอง 30 คน</button>`) + `<button class="btn sec sm" id="hPod">🏆 แสดงโพเดียม</button><button class="btn sec sm" id="hReset" style="margin-left:auto">↺ ล้างข้อมูลเกม</button>`;
   $('#hQ2').onclick = hostQuiz2;
+  $('#hSec').innerHTML = ['ทั้งหมด'].concat(Array.from({length:CONFIG.GROUPS},(_,i)=>'Section '+(i+1))).map((t,i)=>`<button data-s="${i}">${t}</button>`).join('');
+  document.querySelectorAll('#hSec button').forEach(b => b.onclick = () => { HOST.sec = Number(b.dataset.s); hostRender(); });
   $('#hPod').onclick = showPodium;
   if(!LIVE) $('#hBots').onclick = async () => { Demo.addBots(30); await hostRefresh(); };
-  $('#hReset').onclick = () => { openModal(`<h2>ล้างข้อมูลเกมทั้งหมด?</h2><p>ผู้เล่น คะแนน แคมเปญ และโหวตจะหายทั้งหมด${LIVE?' (ข้อมูลใน Supabase จะถูกล้างด้วย)':''} ย้อนกลับไม่ได้</p><div class="actions"><button class="btn sec" onclick="closeModal()">ยกเลิก</button><button class="btn" style="background:var(--bad)" id="rsYes">ล้างข้อมูล</button></div>`);
+  $('#hReset').onclick = () => { openModal(`<h2>ล้างข้อมูลเกมทั้งหมด?</h2><p>ผู้เล่น คะแนน และแคมเปญของ<b>ทุก Section</b>จะหายทั้งหมด${LIVE?' (ข้อมูลใน Supabase จะถูกล้างด้วย แต่รายชื่อนักศึกษายังอยู่)':''} ย้อนกลับไม่ได้ · ควรคัดลอก CSV คะแนน Quiz 2 เก็บไว้ก่อน</p><div class="actions"><button class="btn sec" onclick="closeModal()">ยกเลิก</button><button class="btn" style="background:var(--bad)" id="rsYes">ล้างข้อมูล</button></div>`);
     $('#rsYes').onclick = async () => { await API.hostReset(HOST.pin); closeModal(); hostRefresh(); }; };
   hostMapLoop(); hostRefresh(); clearInterval(HOST.timer); HOST.timer = setInterval(hostRefresh, LIVE?3000:5000);
 }
 async function hostRefresh(){
   let b; try{ b = await API.getBoard(HOST.pin); }catch(e){ return; } HOST.board = b;
   document.querySelectorAll('#phaseBtns button').forEach(x => x.classList.toggle('on', x.dataset.k===b.phase));
-  const cb = computeBoard(b); const players=b.players||[];
-  const solo = players.filter(p => ['s1','s2','s3'].every(s => p.stages && p.stages[s]!=null)).length;
-  $('#hStats').innerHTML = [[players.length,'ผู้เล่นเข้าเกม'],[solo,'ผ่านด่านเดี่ยวครบ'],[(b.pitches||[]).length+'/'+CONFIG.GROUPS,'ทีมส่งแคมเปญ'],[Object.keys(b.votes||{}).length,'โหวตแล้ว']].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
-  const max = Math.max(1, ...cb.teams.map(t=>t.total));
-  $('#hTeams').innerHTML = cb.teams.map((t,i)=>`<div class="lbrow"><b>${i+1}</b><span>กลุ่ม ${t.g} <small class="muted">(${t.members})</small></span><div class="lbbar"><i style="width:${t.total/max*100}%;background:${GROUP_COLORS[(t.g-1)%12]}"></i></div><b style="text-align:right">${t.total}</b></div>`).join('');
-  $('#hTop').innerHTML = `<table class="mini">${cb.top.map((p,i)=>`<tr><td>${['🥇','🥈','🥉','4','5'][i]}</td><td>${esc(p.name)}</td><td>กลุ่ม ${p.group}</td><td style="text-align:right"><b>${p.points}</b></td></tr>`).join('') || '<tr><td class="muted">ยังไม่มีคะแนน</td></tr>'}</table>`;
   const others = {}; (b.pos||[]).forEach(o => others[o.id]=o); HOST.pos = others;
+  hostRender();
+}
+function hostRender(){
+  const b = HOST.board; if(!b) return; const sec = HOST.sec;
+  document.querySelectorAll('#hSec button').forEach(x => x.classList.toggle('on', Number(x.dataset.s)===sec));
+  const inSec = x => !sec || String(x.group)===String(sec);
+  const players = (b.players||[]).filter(inSec), roster = (b.roster||[]).filter(r => !sec || String(r.sec)===String(sec));
+  const solo = players.filter(p => ['s1','s2','s3'].every(s => p.stages && p.stages[s]!=null)).length;
+  const bonus = players.filter(p => (p.bonus||0)>0).length;
+  const online = Object.values(HOST.pos||{}).filter(inSec).length;
+  $('#hStats').innerHTML = [[players.length+(roster.length?'/'+roster.length:''),'เข้าเกมแล้ว'],[online,'ออนไลน์ตอนนี้'],[solo,'ทำครบ 3 ด่าน'],[bonus,'ทำภารกิจโบนัส']].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  const top = rankPlayers(players).slice(0,10);
+  $('#hTop').innerHTML = `<table class="mini">${top.map((p,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${esc(p.full||p.name)} <small class="muted">(${esc(p.name)})</small></td><td>S${p.group}</td><td style="text-align:right"><b>${p.points}</b></td></tr>`).join('') || '<tr><td class="muted">ยังไม่มีคะแนน</td></tr>'}</table>`;
+  const joined = new Set((b.players||[]).map(p=>String(p.id)));
+  const absent = roster.filter(r => !joined.has(String(r.id)));
+  $('#hAbsN').textContent = roster.length ? `(${absent.length} คน)` : '';
+  $('#hAbs').innerHTML = roster.length ? (absent.map(r=>`<div>${esc(r.id)} · ${esc(r.name)} <span class="muted">S${r.sec}</span></div>`).join('') || '<div class="muted">ครบทุกคนแล้ว 🎉</div>') : '<div class="muted">ยังไม่ได้นำเข้ารายชื่อ (โหมดทดลองไม่มีรายชื่อ)</div>';
 }
 function hostMapLoop(){
   const cv=$('#hMap'), ctx=cv.getContext('2d'); const st=buildStatic(); const live={};
@@ -1389,27 +1369,27 @@ function hostMapLoop(){
     const t=now/1000; Object.values(HOST.pos||{}).forEach(o => { const L = live[o.id] = live[o.id] || {x:o.x,y:o.y,dir:1};
       const dx=o.x-L.x, dy=o.y-L.y, d=Math.hypot(dx,dy); L.m = d>3; if(L.m){ const sp=Math.min(d,Math.max(1.5,d/80)); L.x+=dx/d*sp; L.y+=dy/d*sp; if(Math.abs(dx)>1) L.dir=dx<0?-1:1; }
       drawAvatar(ctx,L.x,L.y,o.av,t,L.m,L.dir,1.25); });
-    Object.values(HOST.pos||{}).forEach(o => { const L=live[o.id]; drawTag(ctx,L.x,L.y-94,String(o.name).split(' ')[0],o.group,false); });
+    Object.values(HOST.pos||{}).forEach(o => { const L=live[o.id]; drawTag(ctx,L.x,L.y-94,String(o.name).slice(0,20),o.group,false); });
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 }
 async function hostQuiz2(){
   let rows=[]; try{ rows = await API.hostQuiz2(HOST.pin); }catch(e){ return toast(e.message); }
-  const csv = ['รหัสนักศึกษา,ชื่อ,กลุ่ม,ตอบถูก(10),ระดับรูบริก,ความตรงต่อเวลา,คะแนน Quiz2 (เต็ม 5)'].concat(rows.map(r=>[r.id,'"'+String(r.name).replace(/"/g,'""')+'"',r.group,r.correct,r.level,r.onTime,r.quiz2].join(','))).join('\n');
-  openModal(`<button class="closex" onclick="closeModal()">✕</button><h2>สรุปคะแนน Quiz 2 (${rows.length} คน)</h2>
+  if(HOST.sec) rows = rows.filter(r => String(r.group)===String(HOST.sec));
+  const csv = ['รหัสนักศึกษา,ชื่อ-สกุล,Section,ตอบถูก(10),ระดับรูบริก,ความตรงต่อเวลา,คะแนน Quiz2 (เต็ม 5)'].concat(rows.map(r=>[r.id,'"'+String(r.name).replace(/"/g,'""')+'"',r.group,r.correct,r.level,r.onTime,r.quiz2].join(','))).join('\n');
+  openModal(`<button class="closex" onclick="closeModal()">✕</button><h2>สรุปคะแนน Quiz 2 · ${HOST.sec?'Section '+HOST.sec:'ทุก Section'} (${rows.length} คน)</h2>
     <p class="muted">คิดตามรูบริก OBE3: ความถูกต้อง 90% (ถูก 9–10 ข้อ = ระดับ 5, 7–8 = 4, 5–6 = 3, 3–4 = 2, 1–2 = 1) + ความตรงต่อเวลา 10% (ทำครบ 3 ด่านในคาบ)${LIVE?'':''}</p>
-    <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:14px"><table class="mini"><tr><td><b>รหัส</b></td><td><b>ชื่อ</b></td><td><b>กลุ่ม</b></td><td><b>ถูก</b></td><td><b>Quiz2</b></td></tr>
+    <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:14px"><table class="mini"><tr><td><b>รหัส</b></td><td><b>ชื่อ-สกุล</b></td><td><b>Sec</b></td><td><b>ถูก</b></td><td><b>Quiz2</b></td></tr>
     ${rows.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.group}</td><td>${r.correct}/10</td><td><b>${r.quiz2}</b></td></tr>`).join('')}</table></div>
     <div class="actions"><button class="btn sec" id="cpCsv">คัดลอก CSV</button><button class="btn" onclick="closeModal()">ปิด</button></div>`);
   $('#cpCsv').onclick = async () => { try{ await navigator.clipboard.writeText(csv); toast('คัดลอกแล้ว วางใน Excel/Sheets ได้เลย'); }catch(e){ toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้'); } };
 }
 function showPodium(){
-  const b=HOST.board; if(!b) return; const cb=computeBoard(b); const t=cb.teams;
+  const b=HOST.board; if(!b) return; const t=rankPlayers(b.players, HOST.sec);
   const d=document.createElement('div'); d.className='podium';
-  const pod=(x,i,h)=> x?`<div class="pod" style="height:${h}px;background:${GROUP_COLORS[(x.g-1)%12]}22;border:2px solid ${GROUP_COLORS[(x.g-1)%12]}"><div class="pl">${['🥇','🥈','🥉'][i]}</div><div class="gn">กลุ่ม ${x.g}</div><div>${x.total} คะแนน</div><div style="font-family:var(--sans);font-size:13px;margin-top:6px">${esc(brandOf(x.g).name)}</div></div>`:'';
-  d.innerHTML = `<h1 style="font-size:40px">🏆 ทีมนักเล่าเรื่องเกษตรยอดเยี่ยม</h1><div class="pods">${pod(t[1],1,230)}${pod(t[0],0,300)}${pod(t[2],2,190)}</div>
-    <div class="muted">นักเล่าเรื่องเดี่ยวอันดับ 1: <b>${cb.top[0]?esc(cb.top[0].name)+' (กลุ่ม '+cb.top[0].group+')':'-'}</b></div><button class="btn" id="podX">ปิด</button>`;
+  const pod=(x,i,h)=> x?`<div class="pod" style="height:${h}px;background:${['#F2C230','#C9CDD2','#D08A4E'][i]}33;border:2px solid ${['#C9A646','#8C8C8C','#A8642E'][i]}"><div class="pl">${['🥇','🥈','🥉'][i]}</div><div class="gn" style="font-size:20px;line-height:1.3">${esc(x.full||x.name)}</div><div>${x.points} คะแนน</div><div style="font-family:var(--sans);font-size:13px;margin-top:6px">Section ${x.group}</div></div>`:'';
+  d.innerHTML = `<h1 style="font-size:40px">🏆 นักเล่าเรื่องเกษตรยอดเยี่ยม${HOST.sec?' · Section '+HOST.sec:''}</h1><div class="pods">${pod(t[1],1,230)}${pod(t[0],0,300)}${pod(t[2],2,190)}</div><button class="btn" id="podX">ปิด</button>`;
   document.body.appendChild(d); d.querySelector('#podX').onclick=()=>d.remove(); confetti(80);
 }
 

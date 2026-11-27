@@ -12,10 +12,19 @@ create table if not exists gs_state (
 );
 insert into gs_state (id) values (1) on conflict do nothing;
 
+-- รายชื่อนักศึกษา (นำเข้าด้วยไฟล์ roster.sql) · ถ้าตารางนี้ว่าง ระบบจะรับรหัส 10 หลักใดก็ได้
+create table if not exists gs_class (
+  id text primary key,
+  full_name text not null,
+  sec int not null
+);
+
 create table if not exists gs_players (
   id text primary key,
   slot serial unique,
   name text not null,
+  full_name text not null default '',
+  bonus int not null default 0,
   grp int not null,
   av jsonb not null default '{}',
   items jsonb not null default '{}',
@@ -30,14 +39,10 @@ create unlogged table if not exists gs_pos (
   t timestamptz not null default now()
 );
 create table if not exists gs_pitches (
-  grp int primary key,
+  pid text primary key,
+  grp int,
   brand text, quad text, fmt text, plat text, hook text,
   story jsonb, score int, by_name text,
-  t timestamptz not null default now()
-);
-create table if not exists gs_votes (
-  voter_id text primary key,
-  grp int not null,
   t timestamptz not null default now()
 );
 
@@ -45,8 +50,8 @@ alter table gs_state   enable row level security;
 alter table gs_players enable row level security;
 alter table gs_pos     enable row level security;
 alter table gs_pitches enable row level security;
-alter table gs_votes   enable row level security;
-revoke all on gs_state, gs_players, gs_pos, gs_pitches, gs_votes from anon, authenticated;
+alter table gs_class   enable row level security;
+revoke all on gs_state, gs_class, gs_players, gs_pos, gs_pitches from anon, authenticated;
 
 -- ---------- helpers ----------
 create or replace function gs_phase() returns text language sql stable security definer set search_path = public as
@@ -61,16 +66,22 @@ $$ select jsonb_build_object('phase', gs_phase()) $$;
 
 create or replace function gs_register(p_id text, p_name text, p_grp int, p_av jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare r gs_players;
+declare r gs_players; c gs_class; has_roster boolean; v_sec int; v_full text := '';
 begin
-  if p_id !~ '^\d{10}$' then raise exception 'รหัสนักศึกษาไม่ถูกต้อง'; end if;
-  if p_grp < 1 or p_grp > 12 then raise exception 'กลุ่มไม่ถูกต้อง'; end if;
-  insert into gs_players (id, name, grp, av)
-  values (p_id, left(coalesce(p_name,''), 80), p_grp, coalesce(p_av, '{}'::jsonb))
-  on conflict (id) do update set name = excluded.name, grp = excluded.grp, av = excluded.av, updated_at = now()
+  if p_id !~ '^\d{10}$' then raise exception 'รหัสนักศึกษาต้องเป็นตัวเลข 10 หลัก'; end if;
+  select exists(select 1 from gs_class) into has_roster;
+  select * into c from gs_class where id = p_id;
+  if found then v_sec := c.sec; v_full := c.full_name;
+  elsif p_id like '9999%' then v_sec := greatest(1, least(2, coalesce(p_grp,1))); v_full := 'บัญชีทดสอบ';   -- รหัสทดสอบของอาจารย์
+  elsif has_roster then raise exception 'ไม่พบรหัสนี้ในรายชื่อนักศึกษา กรุณาตรวจสอบรหัสอีกครั้ง';
+  else v_sec := greatest(1, least(2, coalesce(p_grp,1)));
+  end if;
+  insert into gs_players (id, name, full_name, grp, av)
+  values (p_id, left(coalesce(nullif(trim(p_name),''),'นักเล่าเรื่อง'), 20), v_full, v_sec, coalesce(p_av, '{}'::jsonb))
+  on conflict (id) do update set name = excluded.name, full_name = excluded.full_name, grp = excluded.grp, av = excluded.av, updated_at = now()
   returning * into r;
   return jsonb_build_object('ok', true, 'phase', gs_phase(),
-    'player', jsonb_build_object('id', r.id, 'slot', r.slot, 'name', r.name, 'group', r.grp, 'av', r.av, 'items', r.items, 'stages', r.stages, 'points', r.points));
+    'player', jsonb_build_object('id', r.id, 'slot', r.slot, 'name', r.name, 'full', r.full_name, 'group', r.grp, 'av', r.av, 'items', r.items, 'stages', r.stages, 'bonus', r.bonus, 'points', r.points));
 end $$;
 
 -- send my position, get everyone else's in one compact string: "phase#slot,x,y,d;slot,x,y,d;..."
@@ -99,6 +110,7 @@ begin
   if qs is null then raise exception 'ด่านไม่ถูกต้อง'; end if;
   select * into r from gs_players where id = p_id for update;
   if not found then raise exception 'ไม่พบผู้เล่น'; end if;
+  if gs_phase() not in ('solo','results') then raise exception 'ยังไม่เปิดด่าน'; end if;
   if r.stages ? p_stage then return jsonb_build_object('ok', true, 'dup', true); end if;
   newitems := r.items;
   foreach q in array qs loop
@@ -115,52 +127,42 @@ create or replace function gs_pitch_json(p gs_pitches) returns jsonb language sq
   select jsonb_build_object('group', p.grp, 'brand', p.brand, 'quad', p.quad, 'fmt', p.fmt, 'plat', p.plat, 'hook', p.hook, 'story', p.story, 'score', p.score, 'by', p.by_name)
 $$;
 
-create or replace function gs_submit_pitch(p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare g int := (p->>'group')::int; ex gs_pitches;
+-- ภารกิจโบนัสรายบุคคล: ส่งได้ครั้งเดียว · โบนัส = คะแนนแคมเปญ × 3
+create or replace function gs_submit_pitch(p_id text, p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+declare r gs_players; ex gs_pitches; sc int := greatest(0, least(100, coalesce((p->>'score')::int,0)));
 begin
-  if gs_phase() <> 'team' then raise exception 'ภารกิจทีมปิดรับแล้ว'; end if;
-  if g < 1 or g > 12 then raise exception 'กลุ่มไม่ถูกต้อง'; end if;
-  insert into gs_pitches (grp, brand, quad, fmt, plat, hook, story, score, by_name)
-  values (g, left(p->>'brand',60), left(p->>'quad',20), left(p->>'fmt',20), left(p->>'plat',20), left(p->>'hook',100),
-          coalesce(p->'story','[]'::jsonb), greatest(0, least(100, coalesce((p->>'score')::int,0))), left(p->>'by',80))
-  on conflict (grp) do nothing;
+  if gs_phase() <> 'solo' then raise exception 'ภารกิจปิดรับแล้ว'; end if;
+  select * into r from gs_players where id = p_id for update;
+  if not found then raise exception 'ไม่พบผู้เล่น'; end if;
+  insert into gs_pitches (pid, grp, brand, quad, fmt, plat, hook, story, score, by_name)
+  values (p_id, r.grp, left(p->>'brand',60), left(p->>'quad',20), left(p->>'fmt',20), left(p->>'plat',20), left(p->>'hook',100),
+          coalesce(p->'story','[]'::jsonb), sc, r.name)
+  on conflict (pid) do nothing;
   if not found then
-    select * into ex from gs_pitches where grp = g;
+    select * into ex from gs_pitches where pid = p_id;
     return jsonb_build_object('ok', false, 'existing', gs_pitch_json(ex));
   end if;
-  return jsonb_build_object('ok', true);
+  update gs_players set bonus = sc * 3, points = points + sc * 3, updated_at = now() where id = p_id;
+  return jsonb_build_object('ok', true, 'bonus', sc * 3);
 end $$;
 
-create or replace function gs_get_pitches() returns jsonb language sql stable security definer set search_path = public as
-$$ select coalesce(jsonb_agg(gs_pitch_json(p) order by p.grp), '[]'::jsonb) from gs_pitches p $$;
+create or replace function gs_my_pitch(p_id text) returns jsonb language sql stable security definer set search_path = public as
+$$ select gs_pitch_json(p) from gs_pitches p where p.pid = p_id $$;
 
-create or replace function gs_vote(p_voter text, p_grp int) returns jsonb language plpgsql security definer set search_path = public as $$
-declare mg int; ex int;
-begin
-  if gs_phase() <> 'vote' then raise exception 'ยังไม่เปิดโหวต'; end if;
-  select grp into mg from gs_players where id = p_voter;
-  if mg is null then raise exception 'ไม่พบผู้เล่น'; end if;
-  if mg = p_grp then raise exception 'โหวตทีมตัวเองไม่ได้'; end if;
-  insert into gs_votes (voter_id, grp) values (p_voter, p_grp) on conflict (voter_id) do nothing;
-  if not found then select grp into ex from gs_votes where voter_id = p_voter; return jsonb_build_object('ok', false, 'already', ex); end if;
-  return jsonb_build_object('ok', true);
-end $$;
-
--- leaderboard: host (correct PIN) gets everything; students get names/groups/points only
+-- leaderboard: host (correct PIN) gets everything incl. roster; students get nickname/section/points only
 create or replace function gs_board(p_pin text) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare host boolean := gs_is_host(p_pin); res jsonb;
 begin
-  res := jsonb_build_object('phase', gs_phase(), 'pitches', gs_get_pitches());
+  res := jsonb_build_object('phase', gs_phase());
   if host then
     res := res || jsonb_build_object(
-      'players', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'slot', slot, 'name', name, 'group', grp, 'av', av, 'items', items, 'stages', stages, 'points', points)), '[]'::jsonb) from gs_players),
-      'votes',   (select coalesce(jsonb_object_agg(voter_id, grp), '{}'::jsonb) from gs_votes),
+      'players', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'slot', slot, 'name', name, 'full', full_name, 'group', grp, 'av', av, 'items', items, 'stages', stages, 'bonus', bonus, 'points', points)), '[]'::jsonb) from gs_players),
+      'roster',  (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', full_name, 'sec', sec) order by sec, id), '[]'::jsonb) from gs_class),
       'pos',     (select coalesce(jsonb_agg(jsonb_build_object('id', q.slot, 'x', q.x, 'y', q.y, 'name', p.name, 'group', p.grp, 'av', p.av)), '[]'::jsonb)
                     from gs_pos q join gs_players p on p.slot = q.slot where q.t > now() - interval '45 seconds'));
   else
     res := res || jsonb_build_object(
-      'players', (select coalesce(jsonb_agg(jsonb_build_object('id', 'p'||slot, 'name', name, 'group', grp, 'points', points)), '[]'::jsonb) from gs_players),
-      'votes',   (select coalesce(jsonb_object_agg('v'||row_number, grp), '{}'::jsonb) from (select grp, row_number() over () from gs_votes) v));
+      'players', (select coalesce(jsonb_agg(jsonb_build_object('id', 'p'||slot, 'name', name, 'group', grp, 'points', points)), '[]'::jsonb) from gs_players));
   end if;
   return res;
 end $$;
@@ -172,20 +174,20 @@ $$ select gs_is_host(p_pin) $$;
 create or replace function gs_host_phase(p_pin text, p_phase text) returns boolean language plpgsql security definer set search_path = public as $$
 begin
   if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
-  if p_phase not in ('lobby','solo','team','vote','results') then raise exception 'phase ไม่ถูกต้อง'; end if;
+  if p_phase not in ('lobby','solo','results') then raise exception 'phase ไม่ถูกต้อง'; end if;
   update gs_state set phase = p_phase where id = 1; return true;
 end $$;
 
 create or replace function gs_host_reset(p_pin text) returns boolean language plpgsql security definer set search_path = public as $$
 begin
   if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
-  delete from gs_votes where true; delete from gs_pitches where true; delete from gs_pos where true; delete from gs_players where true;
+  delete from gs_pitches where true; delete from gs_pos where true; delete from gs_players where true;
   update gs_state set phase = 'lobby' where id = 1; return true;
 end $$;
 
 -- ---------- permissions: the web page (anon key) may only call these functions ----------
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function gs_get_state(), gs_register(text,text,int,jsonb), gs_beat(int,int,int,int), gs_roster(),
-  gs_submit_stage(text,text,jsonb), gs_submit_pitch(jsonb), gs_get_pitches(), gs_vote(text,int), gs_board(text),
+  gs_submit_stage(text,text,jsonb), gs_submit_pitch(text,jsonb), gs_my_pitch(text), gs_board(text),
   gs_host_check(text), gs_host_phase(text,text), gs_host_reset(text) to anon, authenticated;
 grant execute on function gs_phase(), gs_is_host(text), gs_pitch_json(gs_pitches) to anon, authenticated;
