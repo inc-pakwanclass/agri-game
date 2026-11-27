@@ -232,6 +232,29 @@ html,body{background:#2C86C9}
 .demo-bar button.on{background:#6DA83A;color:#fff;border-color:#2F5A16}
 canvas{image-rendering:pixelated}
 .music-btn{position:fixed;right:12px;bottom:12px;z-index:60;min-width:44px;font-size:18px;padding:6px 10px}
+.badge-demo{left:auto!important;right:72px;bottom:14px!important}
+.demo-bar{top:36%!important}
+/* archipelago */
+#arch{background:#1A6F94;overflow:auto;-webkit-overflow-scrolling:touch}
+#archCv{display:block;width:100%;cursor:pointer}
+.arch-head{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:3}
+.arch-head .hud-box{pointer-events:auto;padding:10px 16px}
+.arch-head h1{font-size:22px;margin:0;color:#4A2C14}
+.arch-head p{margin:2px 0 0;font-size:13px}
+/* chat */
+.chat{position:absolute;left:12px;bottom:12px;width:min(360px,calc(100% - 84px));z-index:6;display:flex;flex-direction:column;gap:6px}
+.chat-log{height:170px;overflow-y:auto;background:rgba(59,34,15,.84);border:3px solid #E2B979;border-radius:6px;padding:6px 9px;color:#FFF8E4;font-size:14px;line-height:1.5;word-break:break-word}
+.chat-log div{margin:1px 0}.chat-log b{color:#A9DE72;font-weight:600}.chat-log .me b{color:#F7C34A}.chat-log .sys{color:#E2B979;font-style:italic;font-size:13px}
+.chat-emo{display:flex;gap:4px;flex-wrap:wrap}
+.chat-emo button{border:2px solid #8A5A2B;background:#E8C98A;border-radius:4px;padding:2px 7px;font-size:16px;line-height:1.3;cursor:pointer}
+.chat-row{display:flex;gap:6px;align-items:center}
+.chat-row input{flex:1;min-width:0;border:3px solid #A8743F;border-radius:4px;background:#FFF8E4;padding:7px 9px;font-size:16px;font-family:inherit}
+.chat-row input:disabled{background:#E9D3A0;color:#8A5A2B}
+.chat-tog{position:relative}
+.chat-tog i{position:absolute;top:-8px;right:-8px;background:#C8452C;color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:1px 6px;border:2px solid #fff}
+.chat.min{width:auto}.chat.min .chat-log,.chat.min .chat-emo,.chat.min input,.chat.min .chat-send{display:none}
+.hchat div{padding:3px 0;border-bottom:1px dashed #D9BE84;display:flex;gap:6px;align-items:flex-start}
+.hchat div span{flex:1}.hchat button{border:none;background:none;cursor:pointer;font-size:14px;padding:0 2px}
 </style>
 </head>
 <body>
@@ -242,7 +265,7 @@ canvas{image-rendering:pixelated}
     <div class="card join-card">
       <div class="logo-big">🌾</div>
       <h1>Agri Story Studio</h1>
-      <p class="muted" style="margin:0 0 20px">เกมบทที่ 3 · การสร้างสื่อสร้างสรรค์ผ่านสื่อดิจิทัลในภาคการเกษตร</p>
+      <p class="muted" style="margin:0 0 20px">หมู่เกาะเกมประจำสัปดาห์ · การสื่อสารนวัตกรรมเพื่อการเกษตร (10801373)</p>
       <form id="joinForm">
         <div class="field"><label>รหัสนักศึกษา</label><input id="jId" inputmode="numeric" autocomplete="off" placeholder="เช่น 6718102xxx"></div>
         <div class="field"><label>ชื่อเล่น (แสดงบนตัวละคร)</label><input id="jName" maxlength="20" autocomplete="off" placeholder="เช่น มิ้นท์"></div>
@@ -261,14 +284,23 @@ canvas{image-rendering:pixelated}
   <div class="center-wrap">
     <div class="card" style="width:min(940px,100%)">
       <h2 style="font-size:26px;margin-bottom:4px">สร้างเกษตรกรนักเล่าเรื่องของคุณ</h2>
-      <p class="muted" style="margin:0 0 18px">ตัวละครนี้จะเดินอยู่ในฟาร์มเดียวกับเพื่อนทั้งห้อง</p>
+      <p class="muted" style="margin:0 0 18px">ตัวละครนี้จะเดินทางไปทุกเกาะ และเดินอยู่ในฟาร์มเดียวกับเพื่อนทั้งห้อง</p>
       <div class="av-wrap">
         <div class="av-preview"><canvas id="avCv" width="220" height="260"></canvas><div id="avName" style="font-weight:700;margin-top:6px"></div></div>
         <div id="avOpts"></div>
       </div>
-      <div class="actions"><button class="btn sec" id="avRand">🎲 สุ่ม</button><button class="btn" id="avGo">เข้าสู่ฟาร์ม 🌱</button></div>
+      <div class="actions"><button class="btn sec" id="avRand">🎲 สุ่ม</button><button class="btn" id="avGo">ออกเรือ ⛵</button></div>
     </div>
   </div>
+</section>
+
+<!-- ARCHIPELAGO -->
+<section id="arch" class="screen hidden">
+  <div class="arch-head">
+    <div class="hud-box"><h1>🗺️ หมู่เกาะนวัตกรรมเกษตร</h1><p class="muted">แตะเกาะที่เปิดอยู่เพื่อขึ้นฝั่ง · เกาะที่ยังไม่มีเกมจะปิดไว้ก่อน</p></div>
+    <div class="hud-right"><button class="btn sec sm" id="archAv" style="pointer-events:auto">👕 แต่งตัว</button></div>
+  </div>
+  <canvas id="archCv"></canvas>
 </section>
 
 <!-- WORLD -->
@@ -277,7 +309,12 @@ canvas{image-rendering:pixelated}
   <div class="hud-top">
     <div class="hud-box hud-me"><canvas id="hudAv" width="44" height="52" style="width:44px;height:52px"></canvas><div><div class="nm" id="hudName"></div><div class="muted" style="font-size:13px" id="hudGroup"></div></div><div style="margin-left:8px;text-align:right"><div class="hud-pts" id="hudPts">0</div><div class="muted" style="font-size:12px">คะแนน</div></div></div>
     <div class="hud-box hud-quest" id="hudQuest"></div>
-    <div class="hud-right"><button class="btn sec sm" id="btnBoard" style="pointer-events:auto">🏆 อันดับ</button><button class="btn sec sm" id="btnAv" style="pointer-events:auto">👕 แต่งตัว</button></div>
+    <div class="hud-right"><button class="btn sec sm" id="btnMap" style="pointer-events:auto">🗺️ หมู่เกาะ</button><button class="btn sec sm" id="btnBoard" style="pointer-events:auto">🏆 อันดับ</button><button class="btn sec sm" id="btnAv" style="pointer-events:auto">👕 แต่งตัว</button></div>
+  </div>
+  <div class="chat" id="chat">
+    <div class="chat-log" id="chatLog"><div class="sys">แชทนี้คุยได้เฉพาะเพื่อนใน Section เดียวกัน · อาจารย์เห็นทุกข้อความ พิมพ์อย่างสุภาพนะ</div></div>
+    <div class="chat-emo" id="chatEmo"></div>
+    <form class="chat-row" id="chatForm" autocomplete="off"><button type="button" class="btn sec sm chat-tog" id="chatTog" title="แชท">💬<i id="chatBadge" class="hidden"></i></button><input id="chatIn" maxlength="120" placeholder="คุยกับเพื่อน… (Enter ส่ง)" enterkeyhint="send"><button class="btn sm chat-send" type="submit">ส่ง</button></form>
   </div>
   <div class="hud-bottom"><button class="btn gold enter-btn hidden" id="enterBtn"></button><div class="hint" id="hint">เดินด้วยปุ่มลูกศร / W A S D หรือแตะ-คลิกพื้นเพื่อเดิน · เข้าใกล้ประตูแล้วกด E หรือ Enter</div></div>
 </section>
@@ -309,6 +346,7 @@ canvas{image-rendering:pixelated}
     <div style="display:flex;flex-direction:column;gap:14px">
       <div class="phases" id="hSec"></div>
       <div class="lb"><h3>อันดับรายบุคคล (Top 10)</h3><div id="hTop"></div><div class="muted" style="font-size:12px;margin-top:8px">คะแนนรวม = ด่าน 1–3 (ข้อละ 100) + ภารกิจโบนัส (สูงสุด 300)</div></div>
+      <div class="lb"><h3 style="display:flex;align-items:center;gap:8px">💬 แชทนักศึกษา <button class="btn sec sm" id="hChatTog" style="margin-left:auto"></button></h3><div id="hChat" class="hchat" style="max-height:260px;overflow:auto;font-size:13px"></div></div>
       <div class="lb"><h3>ยังไม่เข้าเกม <span class="muted" id="hAbsN"></span></h3><div id="hAbs" style="max-height:220px;overflow:auto;font-size:13px"></div></div>
     </div>
   </div>
@@ -429,7 +467,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(k);}catch(e){} }
 };
-function show(id){ ['join','avatar','world','host'].forEach(s => $('#'+s).classList.toggle('hidden', s!==id)); }
+function show(id){ ['join','avatar','arch','world','host'].forEach(s => $('#'+s).classList.toggle('hidden', s!==id)); }
 function toast(msg, ms=2600){ const d=document.createElement('div'); d.className='toast'; d.textContent=msg; document.body.appendChild(d); setTimeout(()=>d.remove(), ms); }
 const rnd = (a,b)=> a+Math.random()*(b-a);
 const pick = a => a[Math.floor(Math.random()*a.length)];
@@ -460,7 +498,8 @@ async function rpc(fn, body, retry=true){
 const ROSTER = {}; let rosterAt = 0;
 const Demo = (() => {
   const K = 'asg_demo_db_v1';
-  const load = () => store.get(K, null) || {phase:'lobby', players:{}, pos:{}, pitches:{}};
+  const load = () => Object.assign({chat:[], chatOn:true, chatN:0}, store.get(K, null) || {phase:'lobby', players:{}, pos:{}, pitches:{}});
+  const BOT_LINES = ['สวัสดีทุกคน 👋','ด่าน 1 ยากไหม','ใครทำด่าน 2 แล้วบ้าง','ตลาดคอนเทนต์อยู่ทางไหนนะ','ไปหอเกียรติยศกัน','👍','555','สู้ ๆ 💪','Matrix ช่องไหนดี','เพิ่งทำครบ 3 ด่าน 🎉'];
   const save = db => store.set(K, db);
   function playerPublic(p){ return {id:p.id, name:p.name, full:p.full||'', group:p.group, av:p.av, items:p.items||{}, stages:p.stages||{}, bonus:p.bonus||0, points:p.points||0}; }
   return {
@@ -472,9 +511,18 @@ const Demo = (() => {
     async heartbeat(p){ const db=load(); db.pos[p.id] = {id:p.id, name:p.name, group:p.group, av:p.av, x:p.x, y:p.y, t:Date.now()};
       // move bots a little
       Object.values(db.pos).forEach(o => { if(o.bot){ for(let k=0;k<6;k++){ const nx=o.x+rnd(-170,170), ny=o.y+rnd(-120,120); if(isFree(nx,ny)){ o.x=nx; o.y=ny; break; } } o.t=Date.now(); } });
-      save(db);
+      const bots = Object.values(db.pos).filter(o => o.bot);
+      if(db.chatOn && bots.length && Math.random()<0.3){ const b=pick(bots); db.chat.push({i:++db.chatN, id:b.id, name:b.name, group:b.group, m:pick(BOT_LINES), t:Date.now()}); }
+      db.chat = db.chat.slice(-200); save(db);
       const others = Object.values(db.pos).filter(o => o.id!==p.id && Date.now()-o.t < 90000);
-      return {phase: db.phase, others}; },
+      const chats = db.chatOn ? db.chat.filter(c => c.i>(p.since||0) && String(c.group)===String(p.group) && Date.now()-c.t < 600000).slice(-30).map(c => ({i:c.i, id:c.id, name:c.name, m:c.m})) : [];
+      return {phase: db.phase, chatOn: db.chatOn, others, chats}; },
+    async say(id, m){ const db=load(); if(!db.chatOn) throw new Error('อาจารย์ปิดแชทอยู่'); const p=db.players[id]; if(!p) throw new Error('ไม่พบผู้เล่น');
+      const last = db.chat.filter(c=>c.id===id); if(last.length && Date.now()-last[last.length-1].t < 1500) throw new Error('พิมพ์เร็วเกินไป รอสักครู่นะ');
+      db.chat.push({i:++db.chatN, id, name:p.name, group:p.group, full:p.full||'', m:cleanChat(m), t:Date.now()}); save(db); return db.chatN; },
+    async hostChatLog(pin){ const db=load(); return {on:db.chatOn, msgs:db.chat.map(c => ({i:c.i, sec:c.group, m:c.m, t:new Date(c.t).toTimeString().slice(0,5), n:c.name, full:(db.players[c.id]||{}).full||'', pid:c.id}))}; },
+    async hostChatSet(pin, on){ const db=load(); db.chatOn=on; save(db); return on; },
+    async hostChatDel(pin, i){ const db=load(); db.chat=db.chat.filter(c=>c.i!==i); save(db); return true; },
     async submitStage(id, stage, items, points){ const db=load(); const p=db.players[id]; if(!p) throw new Error('ไม่พบผู้เล่น');
       if(p.stages[stage]) return {ok:true, dup:true, player:playerPublic(p)};
       Object.assign(p.items, items); p.stages[stage] = points; p.points = Object.values(p.stages).reduce((a,b)=>a+b,0) + (p.bonus||0); save(db); return {ok:true, player:playerPublic(p)}; },
@@ -504,13 +552,18 @@ const API = LIVE ? {
   register: async p => { const r = await rpc('gs_register', {p_id:p.id, p_name:p.name, p_grp:Number(p.group)||1, p_av:p.av});
     ME.slot = r.player.slot; ME.group = r.player.group; ME.full = r.player.full||''; store.set('asg_me', ME); return r; },
   heartbeat: async p => {
-    const txt = String(await rpc('gs_beat', {p_slot:ME.slot, p_x:p.x, p_y:p.y, p_d:p.d||1}, false));
-    const k = txt.indexOf('#'), phase = txt.slice(0,k), rest = txt.slice(k+1);
+    const txt = String(await rpc('gs_beat', {p_slot:ME.slot, p_x:p.x, p_y:p.y, p_d:p.d||1, p_since:p.since||0}, false));
+    const k1 = txt.indexOf('#'), k2 = txt.indexOf('#', k1+1), k3 = txt.indexOf('#', k2+1);
+    const phase = txt.slice(0,k1), chatOn = txt.slice(k1+1,k2)==='1', rest = txt.slice(k2+1,k3);
+    let raw = []; try{ raw = JSON.parse(txt.slice(k3+1)) || []; }catch(e){}
     const list = rest ? rest.split(';').map(s => { const [sl,x,y,d] = s.split(',').map(Number); return {slot:sl,x,y,d}; }) : [];
     const unknown = list.some(o => !ROSTER[o.slot]);
     if((unknown && Date.now()-rosterAt > 4000) || Date.now()-rosterAt > 20000){ rosterAt = Date.now();
       try{ (await rpc('gs_roster', {}, false)).forEach(o => ROSTER[o.s] = {name:o.n, group:o.g, av:o.a}); }catch(e){} }
-    return {phase, others: list.filter(o => ROSTER[o.slot]).map(o => ({id:'s'+o.slot, x:o.x, y:o.y, dir:o.d, name:ROSTER[o.slot].name, group:ROSTER[o.slot].group, av:ROSTER[o.slot].av}))};
+    if(raw.some(c => c.s!==ME.slot && !ROSTER[c.s]) && Date.now()-rosterAt > 1500){ rosterAt = Date.now();
+      try{ (await rpc('gs_roster', {}, false)).forEach(o => ROSTER[o.s] = {name:o.n, group:o.g, av:o.a}); }catch(e){} }
+    const chats = raw.map(c => ({i:c.i, id: c.s===ME.slot ? 'me' : 's'+c.s, name: c.s===ME.slot ? ME.name : (ROSTER[c.s]||{name:'เพื่อน'}).name, m:c.m}));
+    return {phase, chatOn, chats, others: list.filter(o => ROSTER[o.slot]).map(o => ({id:'s'+o.slot, x:o.x, y:o.y, dir:o.d, name:ROSTER[o.slot].name, group:ROSTER[o.slot].group, av:ROSTER[o.slot].av}))};
   },
   submitStage: (id, st, items) => rpc('gs_submit_stage', {p_id:id, p_stage:st, p_items:items}),
   submitPitch: (id, p) => rpc('gs_submit_pitch', {p_id:id, p}),
@@ -520,6 +573,10 @@ const API = LIVE ? {
   hostSetPhase: (pin, ph) => rpc('gs_host_phase', {p_pin:pin, p_phase:ph}),
   hostReset: pin => rpc('gs_host_reset', {p_pin:pin}),
   hostQuiz2: async pin => quiz2Rows((await rpc('gs_board', {p_pin:pin})).players),
+  say: (id, m) => rpc('gs_say', {p_id:id, p_msg:m}, false),
+  hostChatLog: pin => rpc('gs_host_chatlog', {p_pin:pin}, false),
+  hostChatSet: (pin, on) => rpc('gs_host_chat', {p_pin:pin, p_on:on}),
+  hostChatDel: (pin, i) => rpc('gs_host_chatdel', {p_pin:pin, p_id:i}),
 } : Demo;
 
 /* ---------- scoring shared ---------- */
@@ -663,7 +720,7 @@ function openAvatar(){
     try{ const r = await API.register({id:ME.id, name:ME.name, group:ME.group, av:ME.av}); PHASE = r.phase || PHASE;
       if(r.player && r.player.stages){ const p=myProg(); Object.keys(r.player.stages).forEach(s => { if(!p[s]) p[s]={done:true, points:r.player.stages[s], items:{}}; }); if(r.player.bonus){ p.bonus=r.player.bonus; p.pitchDone=true; } saveProg(); }
       if(r.player && r.player.full && LIVE) toast('สวัสดี '+r.player.full+' (Section '+r.player.group+')', 3500);
-      alive=false; enterWorld();
+      alive=false; if(W) enterWorld(); else openArch();
     }catch(e){ toast('เข้าเกมไม่สำเร็จ: '+e.message, 5000); if(/รายชื่อ/.test(e.message)){ show('join'); $('#jErr').textContent=e.message; } }
     $('#avGo').disabled = false;
   };
@@ -1102,6 +1159,177 @@ function updateHud(){
   const hc=$('#hudAv').getContext('2d'); hc.clearRect(0,0,44,52); drawAvatar(hc,22,50,ME.av,0,false,1,0.62);
 }
 
+/* =====================================================================
+   CHAT (แยกตาม Section · ส่งผ่าน heartbeat ทุก ~2 วินาที)
+   ===================================================================== */
+const BADWORDS = /(เหี้ย|สัส|ควย|เย็ด|สัตว์นรก|ชิบหาย|ไอ้สัตว์|อีสัตว์|fuck|shit|bitch)/gi;
+function cleanChat(m){ return String(m||'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,120).replace(BADWORDS,'***'); }
+const Chat = {
+  since:0, bubbles:{}, unread:0, on:true, mine:new Set(), ready:false,
+  init(){
+    if(this.ready) return; this.ready = true;
+    $('#chatEmo').innerHTML = ['👋','👍','😂','🎉','❓','🙏','💪','🌾'].map(e=>`<button type="button">${e}</button>`).join('');
+    $('#chatEmo').querySelectorAll('button').forEach(b => b.onclick = () => this.send(b.textContent));
+    $('#chatForm').onsubmit = e => { e.preventDefault(); const v=$('#chatIn').value; if(v.trim()){ this.send(v); $('#chatIn').value=''; } };
+    $('#chatTog').onclick = () => this.setMin(!$('#chat').classList.contains('min'));
+    this.setMin(window.innerWidth < 1100);
+  },
+  setMin(m){ $('#chat').classList.toggle('min', m); if(!m){ this.unread=0; this.badge(); const L=$('#chatLog'); L.scrollTop=L.scrollHeight; } },
+  focus(){ this.setMin(false); setTimeout(()=>$('#chatIn').focus(), 10); },
+  badge(){ const b=$('#chatBadge'); b.textContent=this.unread>9?'9+':this.unread; b.classList.toggle('hidden', !this.unread); },
+  line(name, m, me){ const L=$('#chatLog'); const atEnd = L.scrollHeight-L.scrollTop-L.clientHeight < 30;
+    const d=document.createElement('div'); if(me) d.className='me'; d.innerHTML = `<b>${esc(name)}:</b> ${esc(m)}`; L.appendChild(d);
+    while(L.children.length>80) L.removeChild(L.firstChild); if(atEnd||me) L.scrollTop=L.scrollHeight; },
+  sys(m){ const d=document.createElement('div'); d.className='sys'; d.textContent=m; $('#chatLog').appendChild(d); $('#chatLog').scrollTop=1e9; },
+  bubble(id, m){ this.bubbles[id] = {m: m.length>60 ? m.slice(0,58)+'…' : m, until: performance.now()+6000}; },
+  async send(raw){
+    const m = cleanChat(raw); if(!m) return;
+    if(!this.on) return toast('อาจารย์ปิดแชทอยู่');
+    this.line(ME.name, m, true); this.bubble('me', m);
+    try{ const id = await API.say(ME.id, m); this.mine.add(Number(id)); }
+    catch(e){ this.sys('ส่งไม่สำเร็จ: '+e.message); }
+  },
+  receive(r){
+    if(r.chatOn!=null && r.chatOn!==this.on){ this.on = r.chatOn; const i=$('#chatIn'); i.disabled = !this.on; i.placeholder = this.on ? 'คุยกับเพื่อน… (Enter ส่ง)' : 'อาจารย์ปิดแชทชั่วคราว';
+      this.sys(this.on ? 'อาจารย์เปิดแชทแล้ว' : 'อาจารย์ปิดแชทชั่วคราว'); }
+    const first = this.since===0;
+    (r.chats||[]).forEach(c => { if(c.i<=this.since) return; this.since = Math.max(this.since, c.i);
+      if(this.mine.has(c.i)) return;
+      const me = c.id==='me' || c.id===ME.id; this.line(c.name, c.m, me);
+      if(!first){ if(!me) this.bubble(c.id, c.m); if($('#chat').classList.contains('min') && !me){ this.unread++; this.badge(); } } });
+  },
+};
+function drawBubble(ctx, x, y, text, a){
+  ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.font = '500 14px Mitr, "Noto Sans Thai", sans-serif';
+  const maxW = 190, lines = []; let cur = '';
+  for(const ch of Array.from(text)){ if(ctx.measureText(cur+ch).width > maxW){ lines.push(cur); cur = ch; } else cur += ch; }
+  if(cur) lines.push(cur); const lh = 19, w = Math.min(maxW, Math.max(...lines.map(l=>ctx.measureText(l).width))) + 18, h = lines.length*lh + 10;
+  x = Math.round(x); y = Math.round(y); const bx = x - w/2, by = y - h - 8;
+  ctx.fillStyle = '#4A2C14'; ctx.fillRect(bx-3, by-3, w+6, h+6); ctx.fillStyle = '#FFF8E4'; ctx.fillRect(bx, by, w, h);
+  ctx.fillStyle = '#4A2C14'; ctx.beginPath(); ctx.moveTo(x-7, by+h+2); ctx.lineTo(x+7, by+h+2); ctx.lineTo(x, by+h+10); ctx.fill();
+  ctx.fillStyle = '#FFF8E4'; ctx.beginPath(); ctx.moveTo(x-4, by+h-1); ctx.lineTo(x+4, by+h-1); ctx.lineTo(x, by+h+5); ctx.fill();
+  ctx.fillStyle = '#3B220F'; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; lines.forEach((l,i) => ctx.fillText(l, bx+9, by+6+i*lh)); ctx.restore();
+}
+
+/* =====================================================================
+   ARCHIPELAGO · เกาะละ 1 สัปดาห์ (ข้ามสัปดาห์สอบ) · game:null = ปิดเกาะไว้ก่อน
+   เพิ่มเกมของสัปดาห์ใหม่ → ใส่ game:'ชื่อเกม' ให้เกาะนั้น
+   ===================================================================== */
+const ISLANDS = [
+  {wk:1,  ch:'บทที่ 1', topic:'บทนำสู่การสื่อสารนวัตกรรม'},
+  {wk:2,  ch:'บทที่ 1', topic:'บทนำ (ต่อ)'},
+  {wk:3,  ch:'บทที่ 2', topic:'ถ่ายทอดองค์ความรู้'},
+  {wk:4,  ch:'บทที่ 2', topic:'Storytelling'},
+  {wk:5,  ch:'บทที่ 3', topic:'สื่อสร้างสรรค์ดิจิทัล', game:'Agri Story Studio'},
+  {wk:6,  ch:'บทที่ 3', topic:'แบรนด์ (1) · จริยธรรมสื่อ'},
+  {wk:7,  ch:'บทที่ 4', topic:'แบรนด์เกษตรและชุมชน (2)'},
+  {wk:8,  ch:'บทที่ 4', topic:'แบรนด์ (2) ต่อ'},
+  {wk:10, ch:'บทที่ 5', topic:'วางแผนโครงงานสื่อสาร'},
+  {wk:11, ch:'บทที่ 5', topic:'ปฏิบัติการสื่อสาร (1)'},
+  {wk:12, ch:'บทที่ 6', topic:'ปฏิบัติการสื่อสาร (2)'},
+  {wk:13, ch:'บทที่ 6', topic:'ปฏิบัติการสื่อสาร (2) ต่อ'},
+  {wk:14, ch:'บทที่ 7', topic:'Pitching ผลงาน'},
+  {wk:15, ch:'บทที่ 7', topic:'ประเมินผลการสื่อสาร'},
+  {wk:16, ch:'บทที่ 8', topic:'แนวโน้มในอนาคต'},
+];
+function shadeHex(hex, f, grey){ let [r,g,b] = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));
+  if(grey){ const l = r*.3+g*.59+b*.11; r = l + (r-l)*0.18; g = l + (g-l)*0.18; b = l + (b-l)*0.22 + 8; }
+  return '#'+[r,g,b].map(v => Math.max(0,Math.min(255,Math.round(v*f))).toString(16).padStart(2,'0')).join(''); }
+function islandSprite(seed, open){
+  const W2 = 76, H2 = 50, c = document.createElement('canvas'); c.width = W2*PX; c.height = H2*PX; const g = c.getContext('2d');
+  const P = (x,y,col) => { g.fillStyle = open ? col : shadeHex(col, 0.95, true); g.fillRect(x*PX, y*PX, PX, PX); };
+  const cx = 38, cy = 22, rx = 26 + (seed%3)*2, ry = 13 + (seed%2);
+  const r = (x,y,k) => { const n = h2(Math.floor(x/3)+seed*17, Math.floor(y/3)+k)*0.18; const dx=(x-cx)/rx, dy=(y-cy)/ry; return dx*dx+dy*dy - n; };
+  for(let y=0;y<H2;y++) for(let x=0;x<W2;x++){
+    const v = r(x,y,1), vSide = r(x,y-5,1);
+    if(v < 1.55 && v >= 1.25) P(x,y, (x+y+seed)%7===0 ? '#BFEFE8' : '#4FB3C4');
+    if(vSide < 1 && v >= 1){ P(x,y, y%3===0 ? '#6E4524' : '#8A5A2B'); }
+    if(v < 1.25 && v >= 1 && vSide >= 1) P(x,y,'#7FD0CF');
+    if(v < 1){ const sand = v > 0.72; P(x,y, sand ? (h2(x,y+seed)<0.15?'#C9AE72':'#EBD7A0') : (h2(x*2+seed,y*3)<0.12?'#7E8A36':h2(x+seed,y)<0.18?'#BFC35E':'#A6B04A')); }
+  }
+  const tree = (tx,ty,pal) => { for(let y=-7;y<=0;y++) for(let x=-4;x<=4;x++){ const d=(x*x)/16+((y+4)*(y+4))/9; if(d<=1) P(tx+x,ty+y, d<0.35&&x<0 ? pal.L||pal.H : (x>1||y>-2)?pal.D:pal.M||pal.L); }
+    P(tx,ty+1,'#5A3418'); P(tx,ty+2,'#5A3418'); };
+  const pals = [{H:'#F6B04A',L:'#E8892E',M:'#D9762A',D:'#A9521E'},{H:'#F7D45A',L:'#E8B93A',M:'#D8A12C',D:'#A8741E'},{H:'#E8644A',L:'#C8452C',M:'#B53A26',D:'#862A1C'},{H:'#A7C95A',L:'#7FA83F',M:'#6B9234',D:'#4C6E27'}];
+  const spots = [[cx-15,cy-3],[cx+15,cy-1],[cx-6,cy-7],[cx+8,cy+5],[cx-18,cy+5],[cx+19,cy+6]];
+  spots.forEach(([x,y],i) => { if(h2(i,seed) < (open?0.55:0.75)) tree(x,y,pals[(i+seed)%4]); });
+  if(open){   // little cottage + flag
+    const hx = cx-2, hy = cy+2;
+    for(let y=0;y<6;y++) for(let x=0;x<12;x++) P(hx-6+x, hy-5+y, x>8?'#D9CBB0':'#F3E9D2');
+    P(hx-3,hy-3,'#7FB8D9'); P(hx-2,hy-3,'#7FB8D9'); P(hx+1,hy-1,'#8A5A2B'); P(hx+1,hy,'#8A5A2B'); P(hx+2,hy-1,'#8A5A2B'); P(hx+2,hy,'#8A5A2B');
+    for(let y=0;y<6;y++) for(let x=-y-1;x<12+y+1;x++){ if(x+6<-1) continue; P(hx-6+x, hy-11+y, (x+y)%3===0?'#C9A03A':y===5?'#A8741E':'#E8C25A'); }
+    for(let y=0;y<14;y++) P(cx+12, cy-14+y, '#5A3418');
+    for(let y=0;y<4;y++) for(let x=0;x<6-y%2;x++) P(cx+13+x, cy-14+y, y===1?'#F7D45A':'#C8452C');
+  }
+  return c;
+}
+let ARCH = null;
+function openArch(){
+  show('arch');
+  const cv = $('#archCv'), ctx = cv.getContext('2d');
+  if(!ARCH){
+    ARCH = {spr:{}, layout:[], hover:-1};
+    ISLANDS.forEach(I => { ARCH.spr[I.wk] = islandSprite(I.wk, !!I.game); });
+    cv.addEventListener('pointerdown', e => { const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+      const hit = ARCH.layout.find(L => Math.hypot((x-L.x)/1.7, y-L.y) < 62); if(!hit) return;
+      const I = hit.I;
+      if(I.game){ try{ MUSIC.sfx('door'); }catch(_){} ARCH.alive = false; store.set('asg_isl', I.wk); enterWorld(); }
+      else { try{ MUSIC.sfx('no'); }catch(_){} toast(`🔒 เกาะสัปดาห์ที่ ${I.wk} ยังไม่เปิด · จะเปิดเมื่อมีเกมของสัปดาห์นั้น`, 3200); } });
+    cv.addEventListener('pointermove', e => { const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+      const hit = ARCH.layout.findIndex(L => Math.hypot((x-L.x)/1.7, y-L.y) < 62); ARCH.hover = hit; cv.style.cursor = hit>=0 && ARCH.layout[hit].I.game ? 'pointer' : hit>=0 ? 'not-allowed' : 'default'; });
+    window.addEventListener('resize', () => ARCH && (ARCH.sized = 0));
+  }
+  ARCH.alive = true; ARCH.sized = 0;
+  const lastWk = store.get('asg_isl', (ISLANDS.find(I=>I.game)||{}).wk);
+  function layout(){
+    const vw = $('#arch').clientWidth, vh = $('#arch').clientHeight, dpr = Math.min(2, window.devicePixelRatio||1);
+    const cols = Math.max(3, Math.min(5, Math.floor(vw/250))), rows = Math.ceil(ISLANDS.length/cols);
+    const top = 120, cellH = Math.max(175, (vh-top-30)/rows), H = Math.max(vh, top + rows*cellH + 20);
+    cv.style.height = H+'px'; cv.width = Math.round(vw*dpr); cv.height = Math.round(H*dpr); ARCH.dpr = dpr; ARCH.vw = vw; ARCH.H = H;
+    ARCH.layout = ISLANDS.map((I,i) => { const r = Math.floor(i/cols), c0 = i%cols, c = r%2 ? cols-1-c0 : c0;
+      return {I, x: (c+0.5)*vw/cols + (h2(i,7)-0.5)*24, y: top + (r+0.5)*cellH - 10 + (h2(i,3)-0.5)*18}; });
+    ARCH.sized = 1;
+  }
+  function plank(x, y, t1, t2, open){
+    ctx.font = '600 14px Mitr, "Noto Sans Thai", sans-serif'; const w1 = ctx.measureText(t1).width; ctx.font = '400 12px Mitr, "Noto Sans Thai", sans-serif';
+    const w = Math.round(Math.max(w1, ctx.measureText(t2).width) + 20), h = 40; x = Math.round(x - w/2); y = Math.round(y);
+    ctx.fillStyle = '#3B220F'; ctx.fillRect(x-3, y-3, w+6, h+6); ctx.fillStyle = open ? '#F7E9C4' : '#CFC6B4'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = open ? '#6DA83A' : '#8C8478'; ctx.fillRect(x, y+h-4, w, 4);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = open ? '#4A2C14' : '#5E574C';
+    ctx.font = '600 14px Mitr, "Noto Sans Thai", sans-serif'; ctx.fillText(t1, x+w/2, y+3);
+    ctx.font = '400 12px Mitr, "Noto Sans Thai", sans-serif'; ctx.fillText(t2, x+w/2, y+21); ctx.textAlign = 'left';
+  }
+  function frame(now){
+    if(!ARCH.alive || $('#arch').classList.contains('hidden')) return;
+    if(!ARCH.sized) layout();
+    const t = now/1000, vw = ARCH.vw, H = ARCH.H;
+    ctx.setTransform(ARCH.dpr,0,0,ARCH.dpr,0,0); ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#1A6F94'; ctx.fillRect(0,0,vw,H);
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    for(let i=0;i<70;i++){ const x = (h2(i,1)*vw + t*(8+h2(i,2)*10)) % vw, y = h2(i,4)*H; ctx.fillRect(Math.round(x), Math.round(y), 9+Math.round(h2(i,5)*10), 3); }
+    // dotted sea route
+    ctx.fillStyle = '#EBD7A0'; const L = ARCH.layout;
+    for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1], d=Math.hypot(b.x-a.x,b.y-a.y), n=Math.floor(d/16);
+      for(let k=3;k<n-2;k++){ const f=k/n; ctx.fillRect(Math.round(a.x+(b.x-a.x)*f)-2, Math.round(a.y+28+(b.y-a.y)*f)-2, 5, 5); } }
+    L.forEach((P2,i) => { const I = P2.I, spr = ARCH.spr[I.wk], bob = I.game ? Math.sin(t*2+i)*2 : 0;
+      const sc = (ARCH.hover===i && I.game) ? 1.06 : 1, w = spr.width*sc*0.78, h = spr.height*sc*0.78;
+      ctx.drawImage(spr, Math.round(P2.x - w/2), Math.round(P2.y - h/2 + bob), Math.round(w), Math.round(h));
+      if(!I.game){ ctx.fillStyle = 'rgba(214,226,232,.35)'; for(let k=0;k<5;k++){ const cx = P2.x - 60 + k*30 + Math.sin(t*0.6+k+i)*6, cy = P2.y - 8 + (k%2)*12;
+          ctx.beginPath(); ctx.ellipse(cx, cy, 26, 11, 0, 0, 7); ctx.fill(); }
+        const lx = Math.round(P2.x), ly = Math.round(P2.y - 16);   // pixel padlock
+        ctx.strokeStyle = '#3B220F'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(lx, ly-6, 8, Math.PI, 0); ctx.stroke();
+        ctx.strokeStyle = '#B9BEC4'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly-6, 8, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = '#3B220F'; ctx.fillRect(lx-13, ly-7, 26, 21); ctx.fillStyle = '#E8B93A'; ctx.fillRect(lx-10, ly-4, 20, 15);
+        ctx.fillStyle = '#F7D45A'; ctx.fillRect(lx-10, ly-4, 20, 4); ctx.fillStyle = '#3B220F'; ctx.fillRect(lx-2, ly+2, 4, 6); }
+      plank(P2.x, P2.y + h/2 - 6, `สัปดาห์ ${I.wk} · ${I.ch}`, I.game ? `⭐ ${I.game}` : 'ยังไม่เปิด', !!I.game);
+      if(I.game){ ctx.fillStyle = '#F7D45A'; ctx.font = '600 13px Mitr, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#FFF8E4'; ctx.fillText(I.topic, P2.x, P2.y + h/2 + 52); ctx.textAlign = 'left'; }
+      if(I.wk === lastWk && I.game){ drawAvatar(ctx, P2.x + 30, P2.y + 8 + bob, ME.av, t, false, -1, 0.9); }
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
 function enterWorld(){
   show('world');
   if(W){ W.running=true; updateHud(); requestAnimationFrame(W.loop); return; }
@@ -1113,6 +1341,8 @@ function enterWorld(){
   function resize(){ dpr=Math.min(2, window.devicePixelRatio||1); cv.width=cv.clientWidth*dpr; cv.height=cv.clientHeight*dpr; }
   window.addEventListener('resize', resize); resize();
   window.addEventListener('keydown', e => { if(!$('#modal').classList.contains('hidden') || $('#world').classList.contains('hidden')) return;
+    if(e.target && e.target.tagName==='INPUT'){ if(e.key==='Escape') e.target.blur(); return; }
+    if((e.key==='Enter' && !nearB) || e.key==='t' || e.key==='T' || e.key==='/'){ e.preventDefault(); Chat.focus(); return; }
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
     keys[e.key.toLowerCase()]=true; if((e.key==='e'||e.key==='E'||e.key==='Enter') && nearB) tryEnter(nearB); });
   window.addEventListener('keyup', e => { keys[e.key.toLowerCase()]=false; });
@@ -1153,12 +1383,14 @@ function enterWorld(){
     BUILDINGS.forEach(b => { const st=bState(b); st.glow = !st.locked && !st.done && nearB!==b && (b.key===(['s1','s2','s3'].find(s=>!(myProg()[s]&&myProg()[s].done))||(myProg().pitchDone?'':'s4'))); drawBuilding(ctx,b,st); });
     ambDrawSky(ctx,t);
     list.forEach(o => { const p=toScr(o.x,o.y); drawTag(ctx,p.x,p.y-94,String(o.name).slice(0,20),o.group,o.me); });
+    list.forEach(o => { const b = Chat.bubbles[o.me?'me':o.id]; if(b && b.until > performance.now()){ const p=toScr(o.x,o.y); drawBubble(ctx, p.x, p.y-104, b.m, Math.min(1,(b.until-performance.now())/400)); } });
   }
   W.loop = function loop(now){ if(!W.running) return; const dt=Math.min(0.05,(now-last)/1000); last=now; step(dt); draw(now/1000); requestAnimationFrame(loop); };
   requestAnimationFrame(W.loop);
   async function beat(){
     if(W.running && !document.hidden){
-      try{ const r = await API.heartbeat({id:ME.id,name:ME.name,group:ME.group,av:ME.av,x:Math.round(me.x),y:Math.round(me.y),d:me.dir});
+      try{ const r = await API.heartbeat({id:ME.id,name:ME.name,group:ME.group,av:ME.av,x:Math.round(me.x),y:Math.round(me.y),d:me.dir,since:Chat.since});
+        Chat.receive(r);
         store.set('asg_pos_'+ME.id, {x:Math.round(me.x), y:Math.round(me.y)});
         if(r.phase && r.phase!==PHASE){ const old=PHASE; PHASE=r.phase; onPhaseChange(old); }
         const seen = {};
@@ -1171,7 +1403,7 @@ function enterWorld(){
     }
     setTimeout(beat, LIVE ? POLL + Math.random()*300 : POLL + Math.random()*2000);
   }
-  beat(); updateHud();
+  beat(); updateHud(); Chat.init();
   if(!LIVE){ const bar=document.createElement('div'); bar.className='demo-bar'; bar.id='demoBar';
     bar.innerHTML = '<b>แผงทดลอง:</b>' + PHASES.map(p=>`<button data-k="${p.k}">${p.t.split(' · ')[1]}</button>`).join('') + '<button data-bots="1">+ บอท 20</button>';
     $('#world').appendChild(bar);
@@ -1186,6 +1418,8 @@ function onPhaseChange(old){
 }
 $('#btnAv').onclick = () => { W && (W.running=false); openAvatar(); };
 $('#btnBoard').onclick = () => openBoard();
+$('#btnMap').onclick = () => { W && (W.running=false); openArch(); };
+$('#archAv').onclick = () => openAvatar();
 async function openBoard(){
   openModal(`<button class="closex" onclick="closeModal()">✕</button><h2 style="font-size:24px">🏆 หอเกียรติยศ · Section ${ME.group}</h2><div id="mBoard" class="muted" style="margin-top:12px">กำลังโหลด…</div>`);
   try{ const b = await API.getBoard(''); const all = rankPlayers(b.players, ME.group); const max=Math.max(1,...all.map(p=>p.points||0));
@@ -1467,16 +1701,30 @@ function startHost(){
   if(!LIVE) $('#hBots').onclick = async () => { Demo.addBots(30); await hostRefresh(); };
   $('#hReset').onclick = () => { openModal(`<h2>ล้างข้อมูลเกมทั้งหมด?</h2><p>ผู้เล่น คะแนน และแคมเปญของ<b>ทุก Section</b>จะหายทั้งหมด${LIVE?' (ข้อมูลใน Supabase จะถูกล้างด้วย แต่รายชื่อนักศึกษายังอยู่)':''} ย้อนกลับไม่ได้ · ควรคัดลอก CSV คะแนน Quiz 2 เก็บไว้ก่อน</p><div class="actions"><button class="btn sec" onclick="closeModal()">ยกเลิก</button><button class="btn" style="background:var(--bad)" id="rsYes">ล้างข้อมูล</button></div>`);
     $('#rsYes').onclick = async () => { await API.hostReset(HOST.pin); closeModal(); hostRefresh(); }; };
+  $('#hChatTog').onclick = async () => { try{ HOST.chatOn = await API.hostChatSet(HOST.pin, !HOST.chatOn); hostChat(); }catch(e){ toast(e.message); } };
+  $('#hChat').onclick = async e => { const b = e.target.closest('button[data-del]'); if(!b) return;
+    try{ await API.hostChatDel(HOST.pin, Number(b.dataset.del)); hostChat(); }catch(err){ toast(err.message); } };
   hostMapLoop(); hostRefresh(); clearInterval(HOST.timer); HOST.timer = setInterval(hostRefresh, LIVE?3000:5000);
 }
 async function hostRefresh(){
   let b; try{ b = await API.getBoard(HOST.pin); }catch(e){ return; } HOST.board = b;
   document.querySelectorAll('#phaseBtns button').forEach(x => x.classList.toggle('on', x.dataset.k===b.phase));
   const others = {}; (b.pos||[]).forEach(o => others[o.id]=o); HOST.pos = others;
-  hostRender();
+  hostRender(); hostChat();
+}
+async function hostChat(){
+  let r; try{ r = await API.hostChatLog(HOST.pin); }catch(e){ return; } HOST.chatOn = r.on; HOST.chat = r.msgs||[]; hostChatRender();
+}
+function hostChatRender(){
+  $('#hChatTog').textContent = HOST.chatOn ? '🔇 ปิดแชท' : '💬 เปิดแชท';
+  const L = $('#hChat'), atEnd = L.scrollHeight-L.scrollTop-L.clientHeight < 30;
+  const rows = HOST.chat.filter(m => !HOST.sec || String(m.sec)===String(HOST.sec));
+  L.innerHTML = rows.map(m => `<div><span><small class="muted">${esc(m.t)} · S${m.sec}</small> <b>${esc(m.full||m.n)}</b> <small class="muted">(${esc(m.n)})</small>: ${esc(m.m)}</span><button data-del="${m.i}" title="ลบข้อความ">🗑️</button></div>`).join('')
+    || `<div class="muted">${HOST.chatOn?'ยังไม่มีข้อความ':'แชทปิดอยู่ นักศึกษาพิมพ์ไม่ได้'}</div>`;
+  if(atEnd) L.scrollTop = L.scrollHeight;
 }
 function hostRender(){
-  const b = HOST.board; if(!b) return; const sec = HOST.sec;
+  const b = HOST.board; if(!b) return; const sec = HOST.sec; if(HOST.chat) hostChatRender();
   document.querySelectorAll('#hSec button').forEach(x => x.classList.toggle('on', Number(x.dataset.s)===sec));
   const inSec = x => !sec || String(x.group)===String(sec);
   const players = (b.players||[]).filter(inSec), roster = (b.roster||[]).filter(r => !sec || String(r.sec)===String(sec));

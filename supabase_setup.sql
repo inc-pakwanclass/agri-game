@@ -11,6 +11,7 @@ create table if not exists gs_state (
   pin text not null default '2468'            -- ← เปลี่ยน PIN อาจารย์ได้ที่นี่ หรือรัน: update gs_state set pin='xxxx';
 );
 insert into gs_state (id) values (1) on conflict do nothing;
+alter table gs_state add column if not exists chat boolean not null default true;   -- เปิด/ปิดแชทจากหน้า Host
 
 -- รายชื่อนักศึกษา (นำเข้าด้วยไฟล์ roster.sql) · ถ้าตารางนี้ว่าง ระบบจะรับรหัส 10 หลักใดก็ได้
 create table if not exists gs_class (
@@ -38,6 +39,15 @@ create unlogged table if not exists gs_pos (
   x int not null, y int not null, d smallint not null default 1,
   t timestamptz not null default now()
 );
+-- แชทในเกม (แยกตาม Section) · เก็บข้อความไว้ให้อาจารย์ตรวจย้อนหลังได้
+create table if not exists gs_chat (
+  id bigserial primary key,
+  slot int not null,
+  sec int not null,
+  msg text not null,
+  t timestamptz not null default now()
+);
+create index if not exists gs_chat_sec_id on gs_chat (sec, id);
 create table if not exists gs_pitches (
   pid text primary key,
   grp int,
@@ -51,7 +61,8 @@ alter table gs_players enable row level security;
 alter table gs_pos     enable row level security;
 alter table gs_pitches enable row level security;
 alter table gs_class   enable row level security;
-revoke all on gs_state, gs_class, gs_players, gs_pos, gs_pitches from anon, authenticated;
+alter table gs_chat    enable row level security;
+revoke all on gs_state, gs_class, gs_players, gs_pos, gs_pitches, gs_chat from anon, authenticated;
 
 -- ---------- helpers ----------
 create or replace function gs_phase() returns text language sql stable security definer set search_path = public as
@@ -85,15 +96,41 @@ begin
 end $$;
 
 -- send my position, get everyone else's in one compact string: "phase#slot,x,y,d;slot,x,y,d;..."
-create or replace function gs_beat(p_slot int, p_x int, p_y int, p_d int)
+drop function if exists gs_beat(int,int,int,int);
+-- ส่งตำแหน่งตัวเอง → ได้สถานะเกม + ตำแหน่งเพื่อน + ข้อความแชทใหม่ใน Section เดียวกัน (ทุก ~2 วินาที)
+create or replace function gs_beat(p_slot int, p_x int, p_y int, p_d int, p_since bigint default 0)
 returns text language plpgsql security definer set search_path = public as $$
-declare s text;
+declare s text; c text; v_sec int; v_chat boolean;
 begin
+  select grp into v_sec from gs_players where slot = p_slot;
+  select chat into v_chat from gs_state where id = 1;
   insert into gs_pos (slot, x, y, d, t) values (p_slot, greatest(0,least(2000,p_x)), greatest(0,least(1250,p_y)), case when p_d < 0 then -1 else 1 end, now())
   on conflict (slot) do update set x = excluded.x, y = excluded.y, d = excluded.d, t = now();
   select string_agg(slot || ',' || x || ',' || y || ',' || d, ';') into s
     from gs_pos where slot <> p_slot and t > now() - interval '45 seconds';
-  return gs_phase() || '#' || coalesce(s, '');
+  if v_chat then
+    select coalesce(jsonb_agg(jsonb_build_object('i', id, 's', slot, 'm', msg) order by id), '[]'::jsonb)::text into c
+      from (select id, slot, msg from gs_chat where sec = v_sec and id > p_since and t > now() - interval '10 minutes'
+            order by id desc limit 30) z;
+  end if;
+  return gs_phase() || '#' || case when v_chat then '1' else '0' end || '#' || coalesce(s, '') || '#' || coalesce(c, '[]');
+end $$;
+
+-- พิมพ์แชท: จำกัด 120 ตัวอักษร · กันสแปม (ห่างกันอย่างน้อย 1.5 วินาที และไม่เกิน 6 ข้อความ/20 วินาที) · กรองคำหยาบ
+create or replace function gs_say(p_id text, p_msg text) returns bigint language plpgsql security definer set search_path = public as $$
+declare r gs_players; m text; nid bigint;
+begin
+  if not (select chat from gs_state where id = 1) then raise exception 'อาจารย์ปิดแชทอยู่'; end if;
+  select * into r from gs_players where id = p_id;
+  if not found then raise exception 'ไม่พบผู้เล่น'; end if;
+  m := left(btrim(regexp_replace(coalesce(p_msg,''), '[[:cntrl:]]', ' ', 'g')), 120);
+  if m = '' then raise exception 'ข้อความว่าง'; end if;
+  m := regexp_replace(m, '(เหี้ย|สัส|ควย|เย็ด|สัตว์นรก|ชิบหาย|ไอ้สัตว์|อีสัตว์|fuck|shit|bitch)', '***', 'gi');
+  if exists(select 1 from gs_chat where slot = r.slot and t > now() - interval '1.5 seconds')
+     or (select count(*) from gs_chat where slot = r.slot and t > now() - interval '20 seconds') >= 6 then
+    raise exception 'พิมพ์เร็วเกินไป รอสักครู่นะ'; end if;
+  insert into gs_chat (slot, sec, msg) values (r.slot, r.grp, m) returning id into nid;
+  return nid;
 end $$;
 
 -- who is who (names/groups/avatars of people active recently)
@@ -178,16 +215,39 @@ begin
   update gs_state set phase = p_phase where id = 1; return true;
 end $$;
 
+create or replace function gs_host_chat(p_pin text, p_on boolean) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
+  update gs_state set chat = p_on where id = 1; return p_on;
+end $$;
+
+-- อาจารย์ดูแชทย้อนหลังพร้อมชื่อจริง และลบข้อความที่ไม่เหมาะสมได้
+create or replace function gs_host_chatlog(p_pin text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
+  return jsonb_build_object('on', (select chat from gs_state where id = 1), 'msgs', coalesce((select jsonb_agg(x order by (x->>'i')::bigint) from (
+    select jsonb_build_object('i', c.id, 'sec', c.sec, 'm', c.msg, 't', to_char(c.t at time zone 'Asia/Bangkok', 'HH24:MI'),
+      'n', p.name, 'full', p.full_name, 'pid', p.id) x
+    from gs_chat c left join gs_players p on p.slot = c.slot order by c.id desc limit 200) z), '[]'::jsonb));
+end $$;
+
+create or replace function gs_host_chatdel(p_pin text, p_id bigint) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
+  delete from gs_chat where id = p_id; return true;
+end $$;
+
 create or replace function gs_host_reset(p_pin text) returns boolean language plpgsql security definer set search_path = public as $$
 begin
   if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
-  delete from gs_pitches where true; delete from gs_pos where true; delete from gs_players where true;
+  delete from gs_pitches where true; delete from gs_pos where true; delete from gs_chat where true; delete from gs_players where true;
   update gs_state set phase = 'lobby' where id = 1; return true;
 end $$;
 
 -- ---------- permissions: the web page (anon key) may only call these functions ----------
 revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function gs_get_state(), gs_register(text,text,int,jsonb), gs_beat(int,int,int,int), gs_roster(),
+grant execute on function gs_get_state(), gs_register(text,text,int,jsonb), gs_beat(int,int,int,int,bigint), gs_roster(), gs_say(text,text),
   gs_submit_stage(text,text,jsonb), gs_submit_pitch(text,jsonb), gs_my_pitch(text), gs_board(text),
-  gs_host_check(text), gs_host_phase(text,text), gs_host_reset(text) to anon, authenticated;
+  gs_host_check(text), gs_host_phase(text,text), gs_host_reset(text),
+  gs_host_chat(text,boolean), gs_host_chatlog(text), gs_host_chatdel(text,bigint) to anon, authenticated;
 grant execute on function gs_phase(), gs_is_host(text), gs_pitch_json(gs_pitches) to anon, authenticated;
