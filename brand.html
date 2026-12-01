@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brand Expo · เกาะที่ 2 · Agri Story Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@400;500&family=Kanit:wght@400;600&family=Prompt:wght@400;600&family=Sarabun:wght@400;700&family=Chakra+Petch:wght@400;600&family=Sriracha&family=Itim&family=Pridi:wght@400;600&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root{--bg:#F3F0E3;--card:#FFFEF8;--ink:#2F3A22;--muted:#7A7E6A;--line:#E4E0CC;--sage:#E7EDDD;--accent:#5E7F2E;--accent2:#7A9A3A;--gold:#C9A646;--bad:#B5543C;--blue:#3F6E8C;
+  --sans:'Noto Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;--head:'Mitr','Noto Sans Thai',sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:radial-gradient(1200px 500px at 50% -200px,#E3EBD3 0,transparent 70%),var(--bg)}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:620px;margin:0 auto;padding:18px 14px calc(60px + env(safe-area-inset-bottom))}
+.wide{max-width:1100px}
+header.top{text-align:center;padding:12px 6px 14px}
+.logo{font-size:36px;line-height:1}
+h1{font-family:var(--head);font-weight:500;font-size:24px;margin:8px 0 6px}
+h2{font-family:var(--head);font-weight:500;font-size:19px;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14.5px;line-height:1.6;margin:0}
+.pill{display:inline-flex;gap:6px;align-items:center;background:var(--sage);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--accent);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 12px}
+.lbl{font-weight:600;font-size:15px;margin:14px 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lbl:first-child{margin-top:0}
+.lbl small{font-weight:400;color:var(--muted);font-size:12.5px}
+.mine{background:#FFF6D9;color:#8A6A12;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:600}
+.by{color:var(--muted);font-size:11.5px;font-weight:400;margin-left:auto}
+input[type=text],input[type=password],textarea,select{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;font:inherit;font-size:15px;color:var(--ink);background:#fff;outline:none}
+textarea{resize:vertical;min-height:70px}
+input:focus,textarea:focus{border-color:var(--accent2)}
+.f-mine input,.f-mine textarea{border-color:#E8D49A;background:#FFFDF4}
+.btn{border:0;border-radius:999px;padding:13px 20px;background:var(--ink);color:#F7F4E8;font-weight:600;font-size:15.5px;transition:opacity .2s,transform .08s}
+.btn:active{transform:scale(.98)} .btn:disabled{opacity:.45}
+.btn.sec{background:var(--sage);color:var(--ink)} .btn.gold{background:var(--gold);color:#2b2410} .btn.full{width:100%}
+.btn.sm{padding:8px 14px;font-size:13.5px}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:8px 0 0;text-align:center}
+.ok{color:var(--accent);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hidden{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 13px;font-size:14px;transition:all .15s}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
+.tab{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;color:var(--muted)}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tab .dot{display:inline-block;width:7px;height:7px;border-radius:9px;background:var(--gold);margin-left:5px;vertical-align:middle}
+.team-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.code{font-family:var(--head);font-size:26px;letter-spacing:5px;color:var(--accent);background:var(--sage);border-radius:14px;padding:4px 14px}
+.mem{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mem span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}
+.mem b{font-weight:600}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.role{border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:11px;text-align:left;transition:all .15s}
+.role b{display:block;font-size:15px} .role small{color:var(--muted);font-size:12px;line-height:1.45;display:block;margin-top:2px}
+.role.on{border-color:var(--accent);background:#F1F6E8}
+.brief{border-left:5px solid var(--gold)}
+.brief .k{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.3px}
+.arch{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ar{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:9px 4px 7px;text-align:center;transition:all .15s}
+.ar i{font-style:normal;font-size:22px;display:block}
+.ar b{display:block;font-size:12.5px;font-weight:600;margin-top:2px}
+.ar small{display:block;font-size:11px;color:var(--muted)}
+.ar.on{border-color:var(--accent);background:#F1F6E8}
+.ar.on2{border-color:var(--gold);background:#FFF8E1}
+.ar.right{border-color:var(--accent);background:var(--accent);color:#fff}.ar.right small{color:#E8F0DA}
+.ar.wrong{border-color:var(--bad);background:#F8E5DF}
+.swatches{display:flex;gap:10px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+.sw input{width:58px;height:58px;border:2px solid var(--line);border-radius:16px;padding:0;background:none;cursor:pointer}
+.sw input::-webkit-color-swatch-wrapper{padding:0}.sw input::-webkit-color-swatch{border:0;border-radius:13px}
+.fonts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fo{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px;text-align:left}
+.fo span{display:block;font-size:19px;line-height:1.3}.fo small{color:var(--muted);font-size:11.5px}
+.fo.on{border-color:var(--accent);background:#F1F6E8}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:16px;text-align:center;color:var(--muted);font-size:14px;cursor:pointer;background:#fff}
+.drop img{max-width:160px;max-height:160px;display:block;margin:0 auto 8px;border-radius:12px}
+/* booth / brand card */
+.bcard{border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.bcard .hero{padding:22px 18px 18px;text-align:center}
+.bcard .hero img{width:96px;height:96px;object-fit:contain;border-radius:18px;background:#fff;padding:6px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.bcard .nm{font-size:27px;margin:10px 0 2px;line-height:1.25}
+.bcard .tg{font-size:15px;opacity:.9}
+.bcard .body{padding:14px 16px 16px;font-size:14.5px;line-height:1.6}
+.bcard .body p{margin:0 0 8px}
+.bcard .vc{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.bcard .vc span{border-radius:999px;padding:3px 10px;font-size:12.5px;border:1px solid}
+.bcard .pal{display:flex;gap:6px;margin-top:6px}.bcard .pal i{width:26px;height:26px;border-radius:8px;border:1px solid rgba(0,0,0,.08)}
+.booths{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bt{border:1px solid var(--line);background:#fff;border-radius:18px;padding:12px;text-align:center;position:relative}
+.bt img{width:64px;height:64px;object-fit:contain;border-radius:12px}
+.bt b{display:block;font-size:15px;margin-top:6px;line-height:1.3}
+.bt small{display:block;color:var(--muted);font-size:12px}
+.bt .st{position:absolute;top:8px;right:9px;font-size:16px}
+.prog{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0 4px}.prog i{display:block;height:100%;background:var(--accent2);border-radius:9px;transition:width .3s}
+.q{margin-bottom:14px}.q p{margin:0 0 8px;font-weight:600;line-height:1.55}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 13px;margin-bottom:6px;font-size:14.5px}
+.opt.on{border-color:var(--accent);background:#F1F6E8}
+.opt.right{border-color:var(--accent);background:var(--accent);color:#fff}.opt.wrong{border-color:var(--bad);background:#F8E5DF}
+.big{font-size:56px;text-align:center;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:14px;z-index:50;max-width:90vw;text-align:center}
+.modal{position:fixed;inset:0;background:rgba(30,36,20,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal .sheet{background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 14px 30px}
+@media(min-width:700px){.modal{align-items:center}.modal .sheet{border-radius:24px}}
+.save{font-size:12px;color:var(--muted);text-align:right;min-height:16px}
+.check li{margin:3px 0;font-size:14px}
+.leaf{position:fixed;top:-30px;font-size:22px;pointer-events:none;animation:fall linear forwards;z-index:60}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+/* host */
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+table.t th{font-size:12px;color:var(--muted);font-weight:600}
+.hostbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pod{display:flex;gap:10px;align-items:flex-end;justify-content:center;margin:10px 0}
+.pod div{flex:1;max-width:220px;border-radius:18px 18px 6px 6px;padding:12px;text-align:center;background:#fff;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+
+<!-- JOIN -->
+<section id="vJoin">
+  <header class="top">
+    <div class="logo">🏷️</div>
+    <h1>Brand Expo</h1>
+    <p class="sub">เกาะที่ 2 · สร้างแบรนด์เกษตรเป็นทีม แล้วไปเปิดบูธให้เพื่อนทาย</p>
+    <div style="margin-top:10px"><span class="pill">การสื่อสารนวัตกรรมเพื่อการเกษตร · 10801373</span></div>
+  </header>
+  <div class="card" id="closedNote" style="display:none;text-align:center"><b>🔒 เกาะนี้ยังปิดอยู่</b><p class="sub">รออาจารย์เปิดก่อนนะคะ</p></div>
+  <div class="card">
+    <div class="lbl">รหัสนักศึกษา</div><input type="text" id="jId" inputmode="numeric" autocomplete="off" placeholder="เช่น 6718102xxx">
+    <div class="lbl">ชื่อเล่น</div><input type="text" id="jName" maxlength="20" autocomplete="off" placeholder="เช่น มิ้นท์">
+    <button class="btn full" id="jGo" style="margin-top:14px">เข้าเกาะ →</button>
+    <p class="err" id="jErr"></p>
+  </div>
+  <p class="sub" style="text-align:center;margin-top:16px"><a href="#host" id="toHost" style="color:var(--muted)">สำหรับอาจารย์</a></p>
+</section>
+
+<!-- NO TEAM -->
+<section id="vTeam" class="hidden">
+  <header class="top"><div class="logo">🤝</div><h1>รวมทีมเอเจนซี่</h1><p class="sub" id="tHello"></p></header>
+  <div class="card"><h2>มีรหัสทีมจากเพื่อนแล้ว</h2>
+    <div class="row" style="flex-wrap:nowrap"><input type="text" id="tCode" maxlength="4" placeholder="เช่น K7PQ" style="text-transform:uppercase;letter-spacing:4px;text-align:center;font-size:20px"><button class="btn" id="tJoin">เข้าทีม</button></div>
+    <p class="err" id="tErr"></p></div>
+  <div class="card" style="text-align:center"><h2>หรือเป็นหัวหน้าทีม</h2><p class="sub" style="margin-bottom:12px">สร้างทีมใหม่ แล้วส่งรหัสให้เพื่อนในทีม (3–6 คน)</p><button class="btn gold" id="tNew">✨ สร้างทีมใหม่</button></div>
+</section>
+
+<!-- HUB -->
+<section id="vHub" class="hidden">
+  <div class="card">
+    <div class="team-head"><div><div class="sub" style="font-size:12.5px">รหัสทีม · ส่งให้เพื่อน</div><div class="code" id="hCode">----</div></div>
+      <div style="text-align:right"><div class="pill" id="hSecPill"></div><div class="sub" id="hTeamName" style="margin-top:6px;font-size:13px"></div></div></div>
+    <div class="mem" id="hMem"></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="pane"></div>
+</section>
+
+<!-- HOST -->
+<section id="vHost" class="hidden">
+  <header class="top"><div class="logo">🎛️</div><h1>Brand Expo · หน้าอาจารย์</h1></header>
+  <div class="card" id="hoLogin"><div class="lbl">PIN อาจารย์</div><input type="password" id="hoPin" inputmode="numeric" autocomplete="off">
+    <button class="btn full" id="hoGo" style="margin-top:12px">เข้าหน้าควบคุม</button><p class="err" id="hoErr"></p></div>
+  <div id="hoMain" class="hidden"></div>
+</section>
+</div>
+
+<script>
+/* ==================== DATA ==================== */
+const ARCH = [
+  {k:'innocent', e:'🕊️', en:'Innocent',  th:'ผู้บริสุทธิ์'},
+  {k:'explorer', e:'🧭', en:'Explorer',  th:'นักสำรวจ'},
+  {k:'sage',     e:'🦉', en:'Sage',      th:'ปราชญ์'},
+  {k:'hero',     e:'🦸', en:'Hero',      th:'ฮีโร่'},
+  {k:'outlaw',   e:'🔥', en:'Outlaw',    th:'ขบถ'},
+  {k:'magician', e:'✨', en:'Magician',  th:'นักมายากล'},
+  {k:'everyman', e:'🙂', en:'Everyman',  th:'คนธรรมดา'},
+  {k:'lover',    e:'🌹', en:'Lover',     th:'คนรัก'},
+  {k:'jester',   e:'🤡', en:'Jester',    th:'ตัวตลก'},
+  {k:'caregiver',e:'🤲', en:'Caregiver', th:'ผู้ดูแล'},
+  {k:'creator',  e:'🎨', en:'Creator',   th:'ผู้สร้างสรรค์'},
+  {k:'ruler',    e:'👑', en:'Ruler',     th:'ผู้ปกครอง'}];
+const AR = Object.fromEntries(ARCH.map(a => [a.k, a]));
+const ROLES = [
+  {k:'strategist', e:'🧠', t:'Strategist', d:'กลุ่มเป้าหมาย · Insight · Archetype'},
+  {k:'copywriter', e:'✍️', t:'Copywriter', d:'Position · Brand Story · ชื่อ · Tagline · Voice'},
+  {k:'designer',   e:'🎨', t:'Designer',   d:'สี · ฟอนต์ · แนวภาพ · โลโก้'},
+  {k:'presenter',  e:'🎤', t:'Presenter',  d:'ข้อความหน้าบูธ · ตรวจทาน · กดส่ง'}];
+const RL = Object.fromEntries(ROLES.map(r => [r.k, r]));
+const OWN = {target:'strategist',insight1:'strategist',insight2:'strategist',insight3:'strategist',core:'strategist',second:'strategist',traits:'strategist',
+  position:'copywriter',story1:'copywriter',story2:'copywriter',story3:'copywriter',bname:'copywriter',tagline:'copywriter',voice:'copywriter',
+  colors:'designer',font:'designer',imagery:'designer',logo:'designer',intro:'presenter'};
+const REQ = ['target','insight1','core','position','story1','story2','story3','bname','tagline','voice','colors','font','logo','intro'];
+const FNAME = {target:'กลุ่มเป้าหมาย',insight1:'Insight ข้อ 1',core:'Archetype หลัก',position:'Position',story1:'Story ตอน 1',story2:'Story ตอน 2',story3:'Story ตอน 3',bname:'ชื่อแบรนด์',tagline:'Tagline',voice:'Voice 3 คำ',colors:'สีแบรนด์',font:'ฟอนต์',logo:'โลโก้',intro:'ข้อความหน้าบูธ'};
+// โจทย์ลูกค้า (สมมติ) · อาจารย์แก้ไขรายการนี้ได้
+const BRIEFS = [
+  {t:'ข้าวไรซ์เบอร์รีอินทรีย์', c:'วิสาหกิจชุมชนนาอินทรีย์ จ.พะเยา', p:'ข้าวคุณภาพดีแต่ขายได้แค่ในตลาดท้องถิ่น คนเมืองไม่รู้จัก'},
+  {t:'น้ำผึ้งดอกลำไย', c:'กลุ่มผู้เลี้ยงผึ้ง อ.สันทราย', p:'ถูกมองว่าเหมือนน้ำผึ้งทั่วไปในห้าง ไม่มีจุดต่าง'},
+  {t:'กาแฟอาราบิกาบนดอย', c:'ชุมชนปกาเกอะญอ บ้านป่าเกี๊ยะ (สมมติ)', p:'ปลูกใต้ร่มป่า รักษาป่า แต่ขายเป็นเมล็ดดิบราคาต่ำ'},
+  {t:'ไข่ไก่อารมณ์ดี', c:'ฟาร์มไก่เลี้ยงปล่อยของคนรุ่นใหม่', p:'ราคาสูงกว่าไข่ทั่วไป 2 เท่า ต้องทำให้คนยอมจ่าย'},
+  {t:'ผักไฮโดรโปนิกส์ส่งตรงหอพัก', c:'สตาร์ทอัปศิษย์เก่าแม่โจ้', p:'นักศึกษาอยากกินผักแต่ไม่มีเวลาไปตลาด'},
+  {t:'ปุ๋ยหมักจากเศษอาหาร', c:'โครงการ Zero Waste ในมหาวิทยาลัย', p:'คนมองว่าปุ๋ยหมักสกปรกและมีกลิ่น'},
+  {t:'แอปจองคิวรถเกี่ยวข้าว', c:'ทีมพัฒนาแอปเพื่อชาวนา', p:'ชาวนาสูงวัยไม่ไว้ใจแอป ยังโทรหาคนรู้จักแบบเดิม'},
+  {t:'ฟาร์มสเตย์สตรอว์เบอร์รี', c:'ครอบครัวเกษตรกรบนดอย', p:'นักท่องเที่ยวแวะถ่ายรูปแล้วกลับ ไม่ค้างคืน'},
+  {t:'ผ้าย้อมครามธรรมชาติ', c:'กลุ่มแม่บ้านทอผ้า', p:'วัยรุ่นมองว่าผ้าครามเป็นของผู้ใหญ่ เชย'},
+  {t:'กล้วยน้ำว้าอบกรอบ', c:'วิสาหกิจชุมชนแปรรูปกล้วย', p:'สินค้าดีแต่แพ็กเกจดูเหมือนของฝากทั่วไป'},
+  {t:'โยเกิร์ตนมแพะ', c:'ฟาร์มแพะนมขนาดเล็ก', p:'คนกลัวกลิ่นสาบแพะ ไม่กล้าลอง'},
+  {t:'ชุดเพาะเห็ดในขวด', c:'กลุ่มเกษตรกรเพาะเห็ด', p:'อยากขายให้คนเมืองที่อยู่คอนโดและไม่มีพื้นที่'},
+  {t:'มะม่วงอบแห้งไม่เติมน้ำตาล', c:'สหกรณ์ชาวสวนมะม่วง', p:'ผลผลิตล้นตลาดทุกปี ต้องสร้างมูลค่าเพิ่ม'},
+  {t:'ตลาดนัดเกษตรกรออนไลน์', c:'เครือข่ายเกษตรกรรายย่อย', p:'คนซื้อไม่มั่นใจว่าเป็นของเกษตรกรจริง'},
+  {t:'บริการโดรนพ่นสารชีวภัณฑ์', c:'กลุ่มยังสมาร์ตฟาร์มเมอร์', p:'เกษตรกรกลัวว่าแพงและใช้ยาก'},
+  {t:'ชาดอกอัญชันพร้อมดื่ม', c:'กลุ่มสมุนไพรชุมชน', p:'ตลาดชาพร้อมดื่มแข่งขันสูง ต้องโดดเด่น'}];
+// อุ่นเครื่อง: ข้อความนี้เป็น Archetype ไหน (เฉลยตรวจที่เซิร์ฟเวอร์)
+const WARM = [
+  {q:'ปุ๋ยที่บอกว่า "ฝ่าทุกวิกฤตภัยแล้ง เพื่อเกษตรกรไทยที่ไม่ยอมแพ้"', o:['hero','sage','ruler','jester']},
+  {q:'นมออร์แกนิกที่สื่อสารว่า "บริสุทธิ์ เรียบง่าย เหมือนแก้วแรกในวัยเด็ก"', o:['lover','innocent','caregiver','creator']},
+  {q:'ทัวร์ฟาร์มบนดอยที่ชวน "ออกไปหาเส้นทางที่ยังไม่มีใครเดิน"', o:['everyman','hero','explorer','outlaw']},
+  {q:'เพจสอนอ่านค่าดินจากงานวิจัย "รู้จริงก่อนปลูก"', o:['sage','magician','ruler','innocent']},
+  {q:'ชุดปลูกผักที่ชวน "ออกแบบสวนในแบบของคุณเอง"', o:['explorer','creator','caregiver','lover']},
+  {q:'ขนมกล้วยที่โพสต์มีมกวน ๆ เล่นมุกกับลูกค้าทุกวัน', o:['outlaw','everyman','jester','hero']},
+  {q:'สหกรณ์ที่บอกว่า "เราดูแลสมาชิกทุกคนเหมือนครอบครัว"', o:['caregiver','innocent','sage','ruler']},
+  {q:'ข้าวพรีเมียม "มาตรฐานเหนือระดับ สำหรับผู้ที่เลือกสิ่งที่ดีที่สุด"', o:['lover','hero','ruler','creator']},
+  {q:'ผักราคาเข้าถึงง่าย "ผักบ้าน ๆ ของคนธรรมดาอย่างเรา"', o:['innocent','everyman','jester','caregiver']},
+  {q:'เทคโนโลยีเปลี่ยนเศษอาหารเป็นพลังงาน "เปลี่ยนสิ่งไร้ค่าให้เป็นเรื่องมหัศจรรย์"', o:['creator','explorer','magician','sage']}];
+const VOICES = ['อบอุ่น','จริงใจ','สนุก','ขี้เล่น','มั่นใจ','น่าเชื่อถือ','เรียบง่าย','หรูหรา','กล้าหาญ','ใส่ใจ','ทันสมัย','ฉลาด','เป็นกันเอง','สร้างแรงบันดาลใจ','อ่อนโยน','ตรงไปตรงมา'];
+const FONTS = [{f:'Mitr',d:'กลมมน เป็นมิตร'},{f:'Kanit',d:'ทันสมัย แข็งแรง'},{f:'Prompt',d:'เรียบ สะอาด'},{f:'Sarabun',d:'ทางการ อ่านง่าย'},
+  {f:'Chakra Petch',d:'เทคโนโลยี'},{f:'Sriracha',d:'ลายมือ อบอุ่น'},{f:'Itim',d:'น่ารัก ขี้เล่น'},{f:'Pridi',d:'คลาสสิก มีหัว'}];
+const MIN_GUESS = 5;
+
+/* ==================== API ==================== */
+const CFG = window.GAME_CONFIG || {}, SURL = CFG.SUPABASE_URL, KEY = CFG.SUPABASE_ANON_KEY;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+async function rpc(fn, body={}){
+  if(!SURL || !KEY) throw new Error('ยังไม่ได้ตั้งค่าการเชื่อมต่อ (config.js)');
+  const h = Object.assign({'apikey':KEY,'Content-Type':'application/json'}, /^eyJ/.test(KEY)?{'Authorization':'Bearer '+KEY}:{});
+  let r; try{ r = await fetch(SURL+'/rest/v1/rpc/'+fn, {method:'POST', headers:h, body:JSON.stringify(body)}); }catch(e){ throw new Error('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); }
+  const t = await r.text(); let j; try{ j = JSON.parse(t); }catch(e){ j = t; }
+  if(!r.ok) throw new Error((j && j.message) || 'เกิดข้อผิดพลาด');
+  return j;
+}
+function toast(m, ms=2600){ const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(), ms); }
+function leaves(){ const em=['🌱','🍃','🌾','🌻','✨','🏷️']; for(let i=0;i<40;i++){ const d=document.createElement('div'); d.className='leaf'; d.textContent=em[i%em.length]; d.style.left=Math.random()*100+'vw'; d.style.animationDuration=(2+Math.random()*2)+'s'; d.style.animationDelay=Math.random()*.6+'s'; document.body.appendChild(d); setTimeout(()=>d.remove(),5000);} }
+function show(id){ ['vJoin','vTeam','vHub','vHost'].forEach(v => $('#'+v).classList.toggle('hidden', v!==id)); window.scrollTo(0,0); }
+function openModal(html){ closeModal(); const m=document.createElement('div'); m.className='modal'; m.id='modal'; m.innerHTML=`<div class="sheet">${html}</div>`; m.onclick=e=>{ if(e.target===m) closeModal(); }; document.body.appendChild(m); return m; }
+function closeModal(){ const m=$('#modal'); if(m) m.remove(); }
+
+/* ==================== PLAYER ==================== */
+let ME = store.get('asg_b_me', null), S = {team:null, members:[], stage:'play', open:false, tab:'start', dirty:{}, saving:{}, booths:null, warmAns:store.get('asg_b_warm',[])};
+let poll = null;
+const myRole = () => (S.members.find(m => m.id===ME.id)||{}).role;
+const kit = () => (S.team && S.team.kit) || {};
+const nameOf = pid => (S.members.find(m => m.id===pid)||{}).name || '';
+
+async function checkOpen(){ try{ const s = await rpc('gs_b_status'); $('#closedNote').style.display = s.open ? 'none' : 'block'; }catch(e){} }
+$('#jGo').onclick = async () => {
+  const id = $('#jId').value.trim(), name = $('#jName').value.trim();
+  $('#jErr').textContent = '';
+  if(!/^\d{10}$/.test(id)) return $('#jErr').textContent = 'รหัสนักศึกษาต้องเป็นตัวเลข 10 หลัก';
+  if(!name) return $('#jErr').textContent = 'ใส่ชื่อเล่นด้วยนะ';
+  $('#jGo').disabled = true;
+  try{ const r = await rpc('gs_b_join', {p_id:id, p_name:name, p_pin:store.get('asg_hpin','')});
+    ME = {id, name}; store.set('asg_b_me', ME); toast('สวัสดี '+(r.me.full||name)+' · Section '+r.me.sec); await enter();
+  }catch(e){ $('#jErr').textContent = e.message; }
+  $('#jGo').disabled = false;
+};
+async function enter(){
+  try{ await refresh(true); }catch(e){ if(/ไม่พบผู้เล่น|ปิดอยู่/.test(e.message)){ $('#jErr').textContent = e.message; show('vJoin'); checkOpen(); return; } toast(e.message); }
+  clearInterval(poll); poll = setInterval(() => refresh().catch(err => { if(/ปิดอยู่/.test(err.message)){ clearInterval(poll); show('vJoin'); $('#jErr').textContent = err.message; checkOpen(); } }), 3000);
+}
+async function refresh(first){
+  const r = await rpc('gs_b_team', {p_id:ME.id});
+  const stageChanged = S.stage !== r.stage; S.stage = r.stage; S.open = r.open;
+  if(!r.team){ S.team = null; $('#tHello').textContent = 'สวัสดี '+r.me.name+' · Section '+r.me.sec; if($('#vTeam').classList.contains('hidden')) show('vTeam'); return; }
+  const firstHub = !S.team || $('#vHub').classList.contains('hidden');
+  S.team = r.team; S.members = r.members; S.me = r.me;
+  if(firstHub){ show('vHub'); if(S.stage==='expo') S.tab='expo'; renderAll(); return; }
+  if(stageChanged){ if(S.stage==='expo'){ S.tab='expo'; toast('🎪 Brand Expo เปิดแล้ว! ไปเดินทายบูธกัน'); } renderAll(); return; }
+  renderHead(); renderTabs(); syncFields();
+  if(S.tab==='expo' && !$('#modal')) loadBooths();
+}
+$('#tNew').onclick = async () => { try{ await rpc('gs_b_team_create', {p_id:ME.id}); await refresh(); }catch(e){ $('#tErr').textContent = e.message; } };
+$('#tJoin').onclick = async () => { $('#tErr').textContent=''; try{ await rpc('gs_b_team_join', {p_id:ME.id, p_code:$('#tCode').value}); await refresh(); }catch(e){ $('#tErr').textContent = e.message; } };
+
+function renderAll(){ renderHead(); renderTabs(); renderPane(); }
+function renderHead(){
+  $('#hCode').textContent = S.team.code;
+  $('#hSecPill').textContent = 'Section '+S.me.sec + (S.team.submitted ? ' · ✅ ส่งแล้ว' : '');
+  $('#hTeamName').textContent = S.team.name ? 'ทีม '+S.team.name : (kit().bname ? 'แบรนด์ '+kit().bname : '');
+  $('#hMem').innerHTML = S.members.map(m => `<span>${m.role?RL[m.role].e:'❔'} <b>${esc(m.name)}</b>${m.id===ME.id?' (คุณ)':''}${m.role?' · '+RL[m.role].t:''}</span>`).join('');
+}
+function tabList(){
+  const t = [['start','1 เริ่มต้น'],['warm','2 อุ่นเครื่อง'],['s1','3 กลยุทธ์'],['s2','4 Brand Kit'],['send','5 ส่งแบรนด์']];
+  if(S.stage==='expo' || S.stage==='results') t.push(['expo','🎪 Expo']);
+  return t;
+}
+function renderTabs(){
+  const k = kit(), need = {start: !myRole() || !S.team.brief, warm: S.me.warm==null, s1: ['target','insight1','core','position','story1','story2','story3'].some(f=>!filled(k,f)), s2: ['bname','tagline','voice','colors','font','logo','intro'].some(f=>!filled(k,f)), send: !S.team.submitted, expo: false};
+  $('#tabs').innerHTML = tabList().map(([id,t]) => `<button class="tab ${S.tab===id?'on':''}" data-t="${id}">${t}${need[id]?'<span class="dot"></span>':''}</button>`).join('');
+  $$('#tabs .tab').forEach(b => b.onclick = () => { S.tab = b.dataset.t; renderTabs(); renderPane(); window.scrollTo({top:0}); });
+}
+function filled(k,f){ const v=k[f]; return Array.isArray(v) ? v.length>0 : !!(v && String(v).trim()); }
+
+function renderPane(){
+  const P = $('#pane'), k = kit(), locked = S.team.submitted || S.stage==='results';
+  if(S.tab==='start'){
+    const b = S.team.brief ? BRIEFS[(S.team.brief-1) % BRIEFS.length] : null, r = myRole();
+    P.innerHTML = `
+      <div class="card"><h2>เลือกบทบาทของคุณ</h2><p class="sub">แต่ละคนรับผิดชอบช่องของตัวเอง (ช่องสีเหลือง) แต่ทุกคนเห็นและช่วยกันแก้ได้ · ทีม 3 คนให้ Presenter ควบ Copywriter</p>
+        <div class="roles">${ROLES.map(x => `<button class="role ${r===x.k?'on':''}" data-r="${x.k}"><b>${x.e} ${x.t}</b><small>${x.d}</small></button>`).join('')}</div></div>
+      <div class="card brief">${b ? `<div class="k">โจทย์ลูกค้าของทีม #${S.team.brief}</div><h2 style="margin-top:4px">${esc(b.t)}</h2><p class="sub"><b>ลูกค้า:</b> ${esc(b.c)}<br><b>ปัญหา:</b> ${esc(b.p)}</p><p class="sub" style="margin-top:8px">💡 โจทย์เป็นแค่จุดตั้งต้น ทีมกำหนดกลุ่มเป้าหมายและมุมเล่าเรื่องเองได้</p>`
+        : `<h2>จับฉลากโจทย์ลูกค้า</h2><p class="sub" style="margin-bottom:12px">ทั้งทีมได้โจทย์เดียวกัน กดได้คนเดียวพอ</p><button class="btn gold" id="draw">🎲 จับฉลากโจทย์</button>`}</div>
+      <div class="card"><h2>เส้นทางวันนี้</h2><p class="sub">① อุ่นเครื่องทาย Archetype (คนละ 10 ข้อ)<br>② Station 1 กลยุทธ์ → ③ Station 2 Brand Kit<br>④ Presenter ตรวจทานแล้วกดส่งแบรนด์<br>⑤ เมื่ออาจารย์เปิด Brand Expo: เดินทายบูธทีมอื่นอย่างน้อย ${MIN_GUESS} บูธ + โหวต 1 แบรนด์ แล้วกลับได้เลย 🎉</p></div>`;
+    $$('.role').forEach(b => b.onclick = async () => { try{ await rpc('gs_b_role', {p_id:ME.id, p_role:b.dataset.r}); await refresh(); renderPane(); }catch(e){ toast(e.message); } });
+    if($('#draw')) $('#draw').onclick = async () => { try{ await rpc('gs_b_draw', {p_id:ME.id, p_n:BRIEFS.length}); await refresh(); renderPane(); leaves(); }catch(e){ toast(e.message); } };
+  }
+  else if(S.tab==='warm') renderWarm(P);
+  else if(S.tab==='s1'){
+    P.innerHTML = `<div class="card"><h2>Station 1 · กลยุทธ์</h2><p class="sub">ใครเป็นลูกค้าของเรา เขาคิดอะไร และแบรนด์เรามีบุคลิกแบบไหน</p></div>
+      <div class="card">
+        ${fieldT('target','นิยามกลุ่มเป้าหมาย','อายุ อาชีพ ที่อยู่ ไลฟ์สไตล์ เช่น Gen Z 18–24 อยู่หอแถวแม่โจ้ ชอบของคิวท์ ถ่ายคลิปทุกวัน',3)}
+        ${fieldI('insight1','Insight ข้อ 1','สิ่งที่เขาคิด เชื่อ กลัว หรืออยากได้จริง ๆ')}${fieldI('insight2','Insight ข้อ 2','(ไม่บังคับ)')}${fieldI('insight3','Insight ข้อ 3','(ไม่บังคับ)')}
+      </div>
+      <div class="card">${lbl('core','Brand Archetype หลัก','บุคลิกที่ชัดที่สุด · เพื่อนจะทายตัวนี้ในงาน Expo')}<div class="arch" id="arCore"></div>
+        ${lbl('second','Archetype รอง','(ไม่บังคับ) เสริมบุคลิกให้มีมิติ')}<div class="arch" id="arSecond"></div>
+        ${fieldI('traits','บุคลิกแบบไหน 3 ข้อ','เช่น ใจดี รู้จริง ไม่โอ้อวด')}</div>
+      <div class="card">${fieldT('position','Position 1 ประโยค','สำหรับ (กลุ่มเป้าหมาย) ที่ (ปัญหา) แบรนด์เราคือ (หมวดหมู่) ที่ช่วยให้ (ผลลัพธ์) เพราะ (เหตุผลที่เชื่อได้)',3)}</div>
+      <div class="card"><h2>Brand Story 3 ตอน</h2>${fieldT('story1','ตอน 1 · ปัญหาในชีวิตจริง','',2)}${fieldT('story2','ตอน 2 · วิธีแก้ / ภูมิปัญญา / นวัตกรรม','',2)}${fieldT('story3','ตอน 3 · ผลลัพธ์ที่จับต้องได้','',2)}</div>`;
+    archGrid('#arCore','core'); archGrid('#arSecond','second'); bindFields();
+  }
+  else if(S.tab==='s2'){
+    const cols = k.colors && k.colors.length ? k.colors : ['#5E7F2E','#F2C230','#FFF8E7'];
+    P.innerHTML = `<div class="card"><h2>Station 2 · Brand Kit</h2><p class="sub">ทำให้ "ตัวตนข้างใน" ที่เลือกไว้ ออกมาเป็นรูปลักษณ์ภายนอก</p></div>
+      <div class="card">${fieldI('bname','ชื่อแบรนด์','')}${fieldI('tagline','Tagline','เช่น 7 วันก็กรุบได้')}
+        ${lbl('voice','โทนเสียง (Voice) 3 คำ','เลือก 3 คำ')}<div class="chips" id="voice"></div></div>
+      <div class="card">${lbl('colors','สีแบรนด์','สีหลัก 1 + สีรอง 2 · แตะที่สีเพื่อเปลี่ยน')}
+        <div class="swatches">${['หลัก','รอง','รอง'].map((t,i)=>`<label class="sw"><input type="color" data-ci="${i}" value="${esc(cols[i]||'#ffffff')}">${t}</label>`).join('')}</div>
+        ${lbl('font','ฟอนต์','')}<div class="fonts" id="fonts"></div>
+        ${fieldI('imagery','แนวภาพที่ใช้','เช่น ภาพจริงในแปลง แสงธรรมชาติ โทนอบอุ่น')}
+        ${lbl('logo','โลโก้','อัปโหลดรูป PNG/JPG (วาดในแอปไหนก็ได้ ถ่ายรูปภาพสเก็ตช์ก็ได้)')}
+        <div class="drop" id="logoDrop">${k.logo?`<img src="${esc(k.logo)}">แตะเพื่อเปลี่ยนรูป`:'📤 แตะเพื่ออัปโหลดโลโก้'}</div><input type="file" id="logoFile" accept="image/*" class="hidden"></div>
+      <div class="card">${fieldT('intro','ข้อความหน้าบูธ (Presenter)','ชวนคนเข้าบูธใน 2–3 ประโยค ห้ามบอกชื่อ Archetype ตรง ๆ นะ เพื่อนต้องทายจากแบรนด์',3)}</div>
+      <div class="card"><h2>ตัวอย่างบูธของทีม</h2><div id="preview"></div></div>`;
+    voiceChips(); fontGrid(); bindFields();
+    $$('.sw input').forEach(inp => inp.oninput = () => { const c = $$('.sw input').map(x => x.value); saveField('colors', c, true); preview(); });
+    $('#logoDrop').onclick = () => { if(!locked) $('#logoFile').click(); };
+    $('#logoFile').onchange = e => { const f = e.target.files[0]; if(f) uploadLogo(f); };
+    preview();
+  }
+  else if(S.tab==='send') renderSend(P);
+  else if(S.tab==='expo') { P.innerHTML = '<div class="card"><p class="sub">กำลังโหลดบูธ…</p></div>'; loadBooths(true); }
+  if(locked) $$('#pane input, #pane textarea').forEach(x => { if(!x.closest('#warmBox')) x.disabled = true; });
+}
+function lbl(f, t, hint){ const mine = OWN[f]===myRole(); const by = S.team.by && S.team.by[f] && S.team.by[f]!==ME.id ? '✍ '+esc(nameOf(S.team.by[f])) : '';
+  return `<div class="lbl">${t}${REQ.includes(f)?'':' <small>(ไม่บังคับ)</small>'}${mine?'<span class="mine">ส่วนของคุณ</span>':''}<span class="by" data-by="${f}">${by}</span></div>${hint?`<div class="sub" style="font-size:12.5px;margin:-2px 0 6px">${hint}</div>`:''}`; }
+function fieldI(f, t, hint){ return `<div class="${OWN[f]===myRole()?'f-mine':''}">${lbl(f,t,'')}<input type="text" data-f="${f}" maxlength="200" placeholder="${esc(hint)}" value="${esc(kit()[f]||'')}"></div>`; }
+function fieldT(f, t, hint, rows){ return `<div class="${OWN[f]===myRole()?'f-mine':''}">${lbl(f,t,'')}<textarea data-f="${f}" rows="${rows||2}" maxlength="600" placeholder="${esc(hint)}">${esc(kit()[f]||'')}</textarea><div class="save" data-save="${f}"></div></div>`; }
+const timers = {};
+function bindFields(){
+  $$('#pane [data-f]').forEach(el => { const f = el.dataset.f;
+    el.oninput = () => { S.dirty[f] = true; clearTimeout(timers[f]); timers[f] = setTimeout(() => saveField(f, el.value), 700); if(S.tab==='s2') preview(); };
+    el.onblur = () => { if(S.dirty[f]){ clearTimeout(timers[f]); saveField(f, el.value); } };
+  });
+}
+async function saveField(f, v, quick){
+  S.dirty[f] = true; S.team.kit[f] = v;
+  const s = $(`[data-save="${f}"]`); if(s) s.textContent = 'กำลังบันทึก…';
+  clearTimeout(timers['_'+f]);
+  timers['_'+f] = setTimeout(async () => {
+    try{ await rpc('gs_b_set', {p_id:ME.id, p_field:f, p_value:v}); S.team.by[f] = ME.id; if(s) s.textContent = '✓ บันทึกแล้ว'; }
+    catch(e){ if(s) s.textContent = ''; toast('บันทึกไม่สำเร็จ: '+e.message); }
+    S.dirty[f] = false; renderTabs();
+  }, quick ? 350 : 0);
+}
+function syncFields(){
+  const k = kit();
+  $$('#pane [data-f]').forEach(el => { const f = el.dataset.f; if(document.activeElement===el || S.dirty[f]) return; const v = k[f]||''; if(el.value !== v) el.value = v; });
+  $$('#pane [data-by]').forEach(el => { const f = el.dataset.by, b = S.team.by && S.team.by[f]; el.textContent = b && b!==ME.id ? '✍ '+nameOf(b) : ''; });
+  if($('#arCore') && !S.dirty.core) archGrid('#arCore','core');
+  if($('#arSecond') && !S.dirty.second) archGrid('#arSecond','second');
+  if($('#voice') && !S.dirty.voice) voiceChips();
+  if($('#fonts') && !S.dirty.font) fontGrid();
+  if($('.sw input') && !S.dirty.colors && document.activeElement.type!=='color'){ const c = k.colors||[]; $$('.sw input').forEach((x,i) => { if(c[i] && x.value!==c[i]) x.value = c[i]; }); }
+  if($('#logoDrop') && k.logo && !$('#logoDrop img')) $('#logoDrop').innerHTML = `<img src="${esc(k.logo)}">แตะเพื่อเปลี่ยนรูป`;
+  if($('#preview')) preview();
+  if(S.tab==='send' && !S.team.submitted) renderSend($('#pane'));
+  if(S.tab==='send' && S.team.submitted && !$('#sentBox')) renderSend($('#pane'));
+  if(S.team.submitted) $$('#pane input:not([type=radio]), #pane textarea').forEach(x => x.disabled = true);
+}
+function archGrid(sel, f){
+  const v = kit()[f], other = kit()[f==='core'?'second':'core'];
+  $(sel).innerHTML = ARCH.map(a => `<button class="ar ${v===a.k?(f==='core'?'on':'on2'):''}" data-a="${a.k}" ${a.k===other?'style="opacity:.35"':''}><i>${a.e}</i><b>${a.en}</b><small>${a.th}</small></button>`).join('');
+  $$(sel+' .ar').forEach(b => b.onclick = () => { if(S.team.submitted) return; const val = v===b.dataset.a && f==='second' ? '' : b.dataset.a; if(val && val===other) return toast('เลือกซ้ำกับอีกช่องไม่ได้'); saveField(f, val); archGrid(sel,f); archGrid(f==='core'?'#arSecond':'#arCore', f==='core'?'second':'core'); });
+}
+function voiceChips(){
+  const v = kit().voice || [];
+  $('#voice').innerHTML = VOICES.concat(v.filter(x => !VOICES.includes(x))).map(w => `<button class="chip ${v.includes(w)?'on':''}" data-w="${esc(w)}">${esc(w)}</button>`).join('') + `<button class="chip" data-w="+">+ คำอื่น</button>`;
+  $$('#voice .chip').forEach(b => b.onclick = () => { if(S.team.submitted) return; let cur = (kit().voice||[]).slice(); let w = b.dataset.w;
+    if(w==='+'){ w = (prompt('พิมพ์คำที่ต้องการ')||'').trim().slice(0,20); if(!w) return; }
+    if(cur.includes(w)) cur = cur.filter(x => x!==w); else { if(cur.length>=3) return toast('เลือกได้ 3 คำ · แตะคำเดิมเพื่อเอาออก'); cur.push(w); }
+    saveField('voice', cur); voiceChips(); preview(); });
+}
+function fontGrid(){
+  const v = kit().font;
+  $('#fonts').innerHTML = FONTS.map(x => `<button class="fo ${v===x.f?'on':''}" data-f2="${x.f}"><span style="font-family:'${x.f}'">${esc(kit().bname||'แบรนด์เกษตร')}</span><small>${x.f} · ${x.d}</small></button>`).join('');
+  $$('#fonts .fo').forEach(b => b.onclick = () => { if(S.team.submitted) return; saveField('font', b.dataset.f2); fontGrid(); preview(); });
+}
+function uploadLogo(file){
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => { const m = 480, s = Math.min(1, m/Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    let d = c.toDataURL('image/png'); if(d.length > 300000) d = c.toDataURL('image/jpeg', .85); if(d.length > 380000) d = c.toDataURL('image/jpeg', .6);
+    if(d.length > 380000) return toast('รูปใหญ่เกินไป ลองรูปอื่นนะ');
+    saveField('logo', d); $('#logoDrop').innerHTML = `<img src="${d}">แตะเพื่อเปลี่ยนรูป`; preview(); };
+  img.onerror = () => toast('เปิดรูปนี้ไม่ได้ ลองไฟล์ PNG หรือ JPG');
+  img.src = url;
+}
+function brandCard(k, opt={}){
+  const c = k.colors && k.colors.length ? k.colors : ['#5E7F2E','#F2C230','#FFF8E7'], f = k.font || 'Mitr';
+  const light = hex => { const h = (hex||'#fff').replace('#',''); const n = parseInt(h.length===3?h.split('').map(x=>x+x).join(''):h,16); const r=n>>16&255,g=n>>8&255,b=n&255; return (r*299+g*587+b*114)/1000 > 150; };
+  const fg = light(c[0]) ? '#222' : '#fff';
+  return `<div class="bcard"><div class="hero" style="background:${esc(c[0])};color:${fg}">
+      ${k.logo?`<img src="${esc(k.logo)}" alt="">`:'<div style="font-size:54px">🏷️</div>'}
+      <div class="nm" style="font-family:'${esc(f)}'">${esc(k.bname||'ชื่อแบรนด์')}</div><div class="tg" style="font-family:'${esc(f)}'">${esc(k.tagline||'tagline')}</div></div>
+    <div class="body" style="background:${esc(c[2]||'#fff')}">
+      ${k.intro?`<p>🎤 ${esc(k.intro)}</p>`:''}
+      <div class="vc">${(k.voice||[]).map(v=>`<span style="border-color:${esc(c[1]||c[0])}">${esc(v)}</span>`).join('')}</div>
+      ${opt.full ? `${k.target?`<p><b>กลุ่มเป้าหมาย:</b> ${esc(k.target)}</p>`:''}${k.position?`<p><b>Position:</b> ${esc(k.position)}</p>`:''}
+        ${k.story1?`<p><b>เรื่องราว:</b> ${esc(k.story1)} → ${esc(k.story2||'')} → ${esc(k.story3||'')}</p>`:''}${k.imagery?`<p><b>แนวภาพ:</b> ${esc(k.imagery)}</p>`:''}` : ''}
+      <div class="pal">${c.map(x=>`<i style="background:${esc(x)}"></i>`).join('')}<small style="margin-left:6px;color:#777;align-self:center">${esc(f)}</small></div>
+    </div></div>`;
+}
+function preview(){ if($('#preview')) $('#preview').innerHTML = brandCard(kit(), {full:true}); }
+
+/* ---- warm-up ---- */
+function renderWarm(P){
+  if(S.me.warm != null){
+    const a = S.warmAns || [], KEYS = S.me.warmkey || [];
+    P.innerHTML = `<div class="card" style="text-align:center"><div class="big">${S.me.warm>=80?'🏆':S.me.warm>=50?'👏':'💪'}</div><h2>อุ่นเครื่องได้ ${S.me.warm} / 100</h2><p class="sub">ดูเฉลยด้านล่าง แล้วไปลุย Station 1 กับทีมได้เลย</p><button class="btn" id="goS1" style="margin-top:12px">ไป Station 1 →</button></div>
+      <div class="card">${WARM.map((w,i)=>`<div class="q"><p>${i+1}. ${esc(w.q)}</p>${w.o.map(o=>`<div class="opt ${o===KEYS[i]?'right':(a[i]===o?'wrong':'')}">${AR[o].e} ${AR[o].en} · ${AR[o].th}</div>`).join('')}</div>`).join('')}</div>`;
+    $('#goS1').onclick = () => { S.tab='s1'; renderTabs(); renderPane(); };
+    return;
+  }
+  const ans = S.warmAns.length ? S.warmAns : new Array(WARM.length).fill(null);
+  P.innerHTML = `<div class="card" id="warmBox"><h2>อุ่นเครื่อง · นี่คือ Archetype ไหน?</h2><p class="sub">ทำคนเดียว 10 ข้อ ข้อละ 10 คะแนน ส่งได้ครั้งเดียว</p><div class="prog"><i id="wp"></i></div>
+    ${WARM.map((w,i)=>`<div class="q"><p>${i+1}. ${esc(w.q)}</p>${w.o.map(o=>`<button class="opt ${ans[i]===o?'on':''}" data-i="${i}" data-o="${o}">${AR[o].e} ${AR[o].en} · ${AR[o].th}</button>`).join('')}</div>`).join('')}
+    <button class="btn full" id="wGo">ส่งคำตอบ</button><p class="err" id="wErr"></p></div>`;
+  const upd = () => { $('#wp').style.width = (ans.filter(Boolean).length/WARM.length*100)+'%'; };
+  $$('#warmBox .opt').forEach(b => b.onclick = () => { const i = +b.dataset.i; ans[i] = b.dataset.o; S.warmAns = ans; store.set('asg_b_warm', ans);
+    $$(`#warmBox .opt[data-i="${i}"]`).forEach(x => x.classList.toggle('on', x===b)); upd(); });
+  upd();
+  $('#wGo').onclick = async () => { const miss = ans.findIndex(x => !x); if(miss>=0) return $('#wErr').textContent = 'ยังไม่ได้ตอบข้อ '+(miss+1);
+    $('#wGo').disabled = true; try{ const r = await rpc('gs_b_warm', {p_id:ME.id, p_ans:ans}); S.me.warm = r.score; S.me.warmkey = r.key; if(r.score>=80) leaves(); renderTabs(); renderPane(); }catch(e){ $('#wErr').textContent = e.message; $('#wGo').disabled = false; } };
+}
+
+/* ---- submit ---- */
+function renderSend(P){
+  const k = kit();
+  if(S.team.submitted){
+    P.innerHTML = `<div class="card" style="text-align:center" id="sentBox"><div class="big">🎉</div><h2>ส่งแบรนด์แล้ว!</h2><p class="sub">${S.stage==='expo'?'บูธของทีมขึ้นแล้ว ไปเดินทายบูธทีมอื่นในแท็บ Expo':'รออาจารย์เปิด Brand Expo แล้วไปเดินทายบูธทีมอื่นกัน'}</p></div><div class="card">${brandCard(k,{full:true})}</div>`;
+    return;
+  }
+  const miss = REQ.filter(f => !filled(k,f)), roleMiss = r => REQ.filter(f => OWN[f]===r && !filled(k,f));
+  P.innerHTML = `<div class="card"><h2>ตรวจทานก่อนส่ง</h2><p class="sub">ส่งแล้วแก้ไม่ได้ · ส่งได้ทุกคนในทีม แต่ให้ Presenter เป็นคนกดดีที่สุด</p>
+      <ul class="check">${ROLES.map(r => { const m = roleMiss(r.k); return `<li>${m.length?'⏳':'✅'} ${r.e} <b>${r.t}</b> ${m.length?'· ขาด '+m.map(f=>FNAME[f]).join(', '):'· ครบ'}</li>`; }).join('')}</ul>
+      <button class="btn full ${miss.length?'sec':'gold'}" id="sGo" ${miss.length?'disabled':''}>${miss.length?'ยังขาดอีก '+miss.length+' ช่อง':'🚀 ส่งแบรนด์เข้างาน Expo'}</button><p class="err" id="sErr"></p></div>
+    <div class="card">${brandCard(k,{full:true})}</div>`;
+  $('#sGo').onclick = () => { openModal(`<h2>ส่งแบรนด์ "${esc(k.bname)}"?</h2><p class="sub">หลังส่ง ทั้งทีมจะแก้ไม่ได้อีก</p><div class="row" style="margin-top:14px"><button class="btn sec" onclick="closeModal()">ยังก่อน</button><button class="btn gold" id="sYes">ส่งเลย</button></div>`);
+    $('#sYes').onclick = async () => { try{ await rpc('gs_b_submit', {p_id:ME.id}); closeModal(); leaves(); await refresh(); renderAll(); }catch(e){ closeModal(); $('#sErr').textContent = e.message; } }; };
+}
+
+/* ---- expo ---- */
+async function loadBooths(force){
+  try{ const r = await rpc('gs_b_booths', {p_id:ME.id}); const sig = JSON.stringify([r.booths.map(b=>[b.id,b.guess]), r.vote]);
+    if(!force && sig===S.boothSig) return; S.booths = r; S.boothSig = sig; if(S.tab==='expo') renderExpo($('#pane')); }catch(e){ toast(e.message); }
+}
+function expoNeed(){ const others = S.booths.booths.filter(b => !b.mine); return Math.min(MIN_GUESS, others.length); }
+function renderExpo(P){
+  const B = S.booths, others = B.booths.filter(b => !b.mine), g = others.filter(b => b.guess).length, need = expoNeed(), voted = B.vote!=null || !others.length;
+  const done = others.length>0 && g >= need && voted;
+  if(S.stage==='results'){ P.innerHTML = `<div class="card" style="text-align:center"><div class="big">🏆</div><h2>ปิดงาน Expo แล้ว</h2><p class="sub">ดูผลรวมบนจอของอาจารย์ได้เลย</p></div>`; return; }
+  P.innerHTML = `<div class="card"><h2>🎪 Brand Expo</h2><p class="sub">แตะบูธ ดูแบรนด์ แล้วทายว่าเป็น Archetype ไหน · ถ้าแบรนด์ชัด คนจะทายถูก</p>
+      <div class="prog"><i style="width:${need? Math.min(100, g/need*100):0}%"></i></div>
+      <div class="sub" style="font-size:13px">ทายแล้ว ${g}/${need} บูธ · โหวต ${voted && others.length?'✅':'ยังไม่โหวต'}</div></div>
+    ${done ? `<div class="card" style="text-align:center;border-color:var(--accent)"><div class="big">🌻</div><h2>ภารกิจครบแล้ว กลับได้เลย!</h2><p class="sub">จะทายบูธเพิ่มก็ได้ ได้คะแนนเพิ่มอีก</p></div>` : ''}
+    ${others.length ? `<div class="booths">${others.map(b => `<button class="bt" data-b="${b.id}"><span class="st">${b.guess?(b.correct?'✅':'❌'):''}${B.vote===b.id?'❤️':''}</span>${b.kit.logo?`<img src="${esc(b.kit.logo)}">`:'<div style="font-size:40px">🏷️</div>'}<b style="font-family:'${esc(b.kit.font||'Mitr')}'">${esc(b.kit.bname)}</b><small>${esc(b.kit.tagline||'')}</small></button>`).join('')}</div>`
+      : `<div class="card"><p class="sub">ยังไม่มีทีมอื่นส่งแบรนด์ รอสักครู่ หน้านี้จะอัปเดตเอง</p></div>`}`;
+  $$('.bt').forEach(x => x.onclick = () => openBooth(+x.dataset.b));
+  if(done && !S.doneShown){ S.doneShown = true; leaves(); }
+}
+function openBooth(id){
+  const b = S.booths.booths.find(x => x.id===id); if(!b) return;
+  const br = b.brief ? BRIEFS[(b.brief-1)%BRIEFS.length] : null;
+  const m = openModal(`<div style="display:flex;justify-content:flex-end"><button class="btn sec sm" onclick="closeModal()">✕ ปิด</button></div>
+    ${br?`<p class="sub" style="margin:4px 0 10px">โจทย์: <b>${esc(br.t)}</b> · ${esc(br.c)}</p>`:''}
+    ${brandCard(b.kit, {full:true})}
+    <div class="card" style="margin-top:12px"><h2>แบรนด์นี้คือ Archetype ไหน?</h2><p class="sub" id="gMsg">${b.guess ? (b.correct?'✅ ทายถูก!':'❌ ยังไม่ใช่') + ' · ทีมนี้ตั้งใจเป็น <b>'+AR[b.core].en+' ('+AR[b.core].th+')</b>' : 'ทายได้ครั้งเดียว ดูจากชื่อ สี ฟอนต์ น้ำเสียง และเรื่องราว'}</p>
+      <div class="arch" id="gGrid" style="margin-top:10px"></div></div>
+    <button class="btn full ${S.booths.vote===id?'sec':'gold'}" id="vBtn">${S.booths.vote===id?'❤️ คุณโหวตแบรนด์นี้แล้ว':'❤️ โหวตให้แบรนด์นี้ (โหวตได้ 1 แบรนด์ เปลี่ยนได้)'}</button>`);
+  const grid = () => { $('#gGrid').innerHTML = ARCH.map(a => { let c = ''; if(b.guess){ if(a.k===b.core) c='right'; else if(a.k===b.guess) c='wrong'; }
+      return `<button class="ar ${c}" data-a="${a.k}"><i>${a.e}</i><b>${a.en}</b><small>${a.th}</small></button>`; }).join('');
+    if(!b.guess) $$('#gGrid .ar').forEach(x => x.onclick = async () => { try{ const r = await rpc('gs_b_guess', {p_id:ME.id, p_team:id, p_core:x.dataset.a});
+      b.guess = x.dataset.a; b.correct = r.correct; b.core = r.core; grid();
+      $('#gMsg').innerHTML = (r.correct?'✅ ทายถูก! +10':'❌ ยังไม่ใช่') + ' · ทีมนี้ตั้งใจเป็น <b>'+AR[r.core].en+' ('+AR[r.core].th+')</b>' + (r.second?' รองด้วย '+AR[r.second].en:'');
+      if(r.correct) leaves(); loadBooths(true); }catch(e){ toast(e.message); } }); };
+  grid();
+  $('#vBtn').onclick = async () => { try{ await rpc('gs_b_vote', {p_id:ME.id, p_team:id}); S.booths.vote = id; toast('❤️ โหวตแล้ว'); $('#vBtn').className='btn full sec'; $('#vBtn').textContent='❤️ คุณโหวตแบรนด์นี้แล้ว'; loadBooths(true); }catch(e){ toast(e.message); } };
+}
+
+/* ==================== HOST ==================== */
+const H = {pin:'', b:null, sec:0, timer:null};
+function hostScore(t){ const fillP = t.filled/t.required*100, cons = t.guesses ? t.right/t.guesses*100 : 0;
+  return {fill: Math.round(fillP), cons: t.guesses ? Math.round(cons) : null, score: Math.round(fillP*.3 + cons*.5 + Math.min(t.votes,10)*2)}; }
+function personal(m, teams){ const t = teams.find(x => x.id===m.team), k = (t&&t.submitted&&t.kit)||{};
+  const roleDone = m.role ? REQ.concat(['insight2','insight3','second','traits','imagery']).filter(f => OWN[f]===m.role && REQ.includes(f)).every(f => filled(k,f)) && !!(t&&t.submitted) : false;
+  const g = Math.min(m.right*10, 100); return {roleDone, guess:g, total:(m.warm||0) + g + (roleDone?100:0)}; }
+async function hostLoad(){ H.b = await rpc('gs_b_board', {p_pin:H.pin}); hostRender(); }
+function hostRender(){
+  const b = H.b, T = b.teams.filter(t => !H.sec || t.sec===H.sec), M = b.members.filter(m => !H.sec || m.sec===H.sec);
+  const stages = [['play','① อุ่นเครื่อง + Station 1–2'],['expo','② เปิด Brand Expo'],['results','③ ปิดงาน / ดูผล']];
+  const ranked = T.filter(t => t.submitted).map(t => Object.assign({}, t, hostScore(t))).sort((a,b) => b.score-a.score);
+  $('#hoMain').innerHTML = `
+    <div class="card"><div class="hostbar">
+      <button class="btn" id="hoOpen" style="background:${b.open?'#4F7F2A':'#B5543C'}">${b.open?'🔓 เกาะเปิดอยู่ · กดเพื่อปิด':'🔒 เกาะปิดอยู่ · กดเพื่อเปิดให้นักศึกษา'}</button>
+      ${stages.map(([k,t]) => `<button class="chip ${b.stage===k?'on':''}" data-st="${k}">${t}</button>`).join('')}</div>
+      <p class="sub" style="margin-top:10px">ลิงก์นักศึกษา: <b>${esc(location.href.split('#')[0])}</b> · ตอนเกาะปิด อาจารย์ทดลองเล่นได้ในเบราว์เซอร์นี้ด้วยรหัส 9999xxxxxx (เลขท้ายคี่ = Sec 1, คู่ = Sec 2)</p>
+      <div class="hostbar" style="margin-top:8px"><a class="btn sec sm" href="${esc(location.href.split('#')[0])}" target="_blank">🎮 เปิดหน้านักศึกษา (ทดลอง)</a>
+        <button class="btn sec sm" id="hoCsv">⬇️ CSV คะแนนรายคน</button><button class="btn sec sm" id="hoPod">🏆 โพเดียม</button><button class="btn sec sm" id="hoReset" style="margin-left:auto">↺ ล้างข้อมูลเกาะนี้</button></div></div>
+    <div class="chips" style="margin-bottom:10px">${['ทั้งหมด','Section 1','Section 2'].map((t,i)=>`<button class="chip ${H.sec===i?'on':''}" data-sec="${i}">${t}</button>`).join('')}</div>
+    <div class="card"><h2>ทีม (${T.length}) · ส่งแล้ว ${T.filter(t=>t.submitted).length}</h2><div style="overflow-x:auto"><table class="t"><tr><th>ทีม</th><th>โจทย์</th><th>สมาชิก / บทบาท</th><th>ความคืบหน้า</th><th>ทายถูก</th><th>โหวต</th><th></th></tr>
+      ${T.map(t => { const s = hostScore(t), mem = b.members.filter(m => m.team===t.id); const br = t.brief ? BRIEFS[(t.brief-1)%BRIEFS.length].t : '–';
+        return `<tr><td><b>${esc(t.kit.bname||t.name||'(ยังไม่ตั้งชื่อ)')}</b><br><small>${t.code} · Sec ${t.sec}</small></td><td><small>${esc(br)}</small></td>
+          <td><small>${mem.map(m => (m.role?RL[m.role].e:'❔')+' '+esc(m.name)).join('<br>')||'–'}</small></td>
+          <td>${t.submitted?'✅ ส่งแล้ว':t.filled+'/'+t.required}</td><td>${s.cons==null?'–':s.cons+'% ('+t.right+'/'+t.guesses+')'}</td><td>${t.votes}</td><td><button class="btn sec sm" data-view="${t.id}">ดู</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="sub">ยังไม่มีทีม</td></tr>'}</table></div></div>
+    <div class="card"><h2>อันดับทีม (เฉพาะทีมที่ส่งแล้ว)</h2><p class="sub">คะแนนทีม = ความครบ 30% + เพื่อนทาย Archetype ถูก 50% + โหวต 20%</p>
+      <table class="t"><tr><th>#</th><th>แบรนด์</th><th>ครบ</th><th>ทายถูก</th><th>โหวต</th><th>คะแนน</th></tr>${ranked.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.kit.bname)} <small>(${AR[t.kit.core]?AR[t.kit.core].en:''})</small></td><td>${t.fill}%</td><td>${t.cons==null?'–':t.cons+'%'}</td><td>${t.votes}</td><td><b>${t.score}</b></td></tr>`).join('') || '<tr><td colspan="6" class="sub">ยังไม่มี</td></tr>'}</table></div>
+    <div class="card"><h2>นักศึกษา (${M.filter(m=>!m.tester).length} คน)</h2><p class="sub">คะแนนรายคน (เต็ม 300) = อุ่นเครื่อง 100 + ทายบูธถูก (บูธละ 10 สูงสุด 100) + ทำส่วนของบทบาทตัวเองครบ 100</p>
+      <div style="overflow-x:auto"><table class="t"><tr><th>รหัส</th><th>ชื่อ</th><th>บทบาท</th><th>อุ่นเครื่อง</th><th>ทาย</th><th>โหวต</th><th>รวม</th></tr>
+      ${M.map(m => { const p = personal(m, b.teams); return `<tr><td><small>${esc(m.id)}</small></td><td>${esc(m.full||m.name)}<br><small>${esc(m.name)}</small></td><td>${m.role?RL[m.role].t+(p.roleDone?' ✅':''):'–'}</td><td>${m.warm??'–'}</td><td>${m.right}/${m.guesses}</td><td>${m.voted?'✅':''}</td><td><b>${p.total}</b></td></tr>`; }).join('')}</table></div></div>`;
+  $('#hoOpen').onclick = async () => { const on = !b.open; if(on && !confirm('เปิดเกาะที่ 2 ให้นักศึกษาเข้าได้เลยไหมคะ?')) return; try{ await rpc('gs_b_host_open', {p_pin:H.pin, p_on:on}); await hostLoad(); toast(on?'🔓 เปิดเกาะแล้ว':'🔒 ปิดเกาะแล้ว'); }catch(e){ toast(e.message); } };
+  $$('[data-st]').forEach(x => x.onclick = async () => { try{ await rpc('gs_b_host_stage', {p_pin:H.pin, p_stage:x.dataset.st}); await hostLoad(); }catch(e){ toast(e.message); } });
+  $$('[data-sec]').forEach(x => x.onclick = () => { H.sec = +x.dataset.sec; hostRender(); });
+  $$('[data-view]').forEach(x => x.onclick = () => { const t = b.teams.find(y => y.id===+x.dataset.view); const k = t.kit;
+    openModal(`<div style="display:flex;justify-content:flex-end"><button class="btn sec sm" onclick="closeModal()">✕ ปิด</button></div>${brandCard(k,{full:true})}
+      <div class="card" style="margin-top:10px"><p class="sub"><b>Archetype:</b> ${AR[k.core]?AR[k.core].en:'–'} ${AR[k.second]?' / '+AR[k.second].en:''}<br><b>Insight:</b> ${[k.insight1,k.insight2,k.insight3].filter(Boolean).map(esc).join(' · ')||'–'}<br><b>บุคลิก:</b> ${esc(k.traits||'–')}</p></div>`); });
+  $('#hoCsv').onclick = hostCsv; $('#hoPod').onclick = () => hostPodium(ranked);
+  $('#hoReset').onclick = async () => { if(!confirm('ล้างทีม คำตอบ การทาย และโหวตของเกาะที่ 2 ทั้งหมด? ย้อนกลับไม่ได้ · ควรดาวน์โหลด CSV ก่อน')) return; try{ await rpc('gs_b_host_reset', {p_pin:H.pin}); await hostLoad(); }catch(e){ toast(e.message); } };
+}
+function hostPodium(r){ const p = (t,i,h) => t ? `<div style="height:${h}px;border-color:${['#C9A646','#9AA0A6','#B07A47'][i]}"><div style="font-size:30px">${['🥇','🥈','🥉'][i]}</div>${t.kit.logo?`<img src="${esc(t.kit.logo)}" style="width:64px;height:64px;object-fit:contain">`:''}<div style="font-family:'${esc(t.kit.font||'Mitr')}';font-size:20px">${esc(t.kit.bname)}</div><small>${t.score} คะแนน</small></div>` : '<div style="visibility:hidden"></div>';
+  openModal(`<h1 style="text-align:center">🏆 Brand Expo${H.sec?' · Section '+H.sec:''}</h1><div class="pod">${p(r[1],1,200)}${p(r[0],0,250)}${p(r[2],2,180)}</div><div style="text-align:center"><button class="btn" onclick="closeModal()">ปิด</button></div>`); leaves(); }
+function hostCsv(){
+  const b = H.b, q = v => '"'+String(v ?? '').replace(/"/g,'""')+'"';
+  const head = ['รหัสนักศึกษา','ชื่อ-สกุล','ชื่อเล่น','Section','ทีม/แบรนด์','รหัสทีม','บทบาท','อุ่นเครื่อง (100)','ทายบูธถูก','ทายทั้งหมด','คะแนนทายบูธ (100)','ทำส่วนบทบาทครบ (100)','โหวตแล้ว','คะแนนรวม (300)','คะแนนทีม'];
+  const rows = b.members.filter(m => !m.tester).map(m => { const t = b.teams.find(x => x.id===m.team), p = personal(m, b.teams);
+    return [m.id, m.full, m.name, m.sec, t?(t.kit.bname||t.name||''):'', t?t.code:'', m.role?RL[m.role].t:'', m.warm??0, m.right, m.guesses, p.guess, p.roleDone?100:0, m.voted?'ใช่':'', p.total, t&&t.submitted?hostScore(t).score:''].map(q).join(','); });
+  const blob = new Blob(['﻿'+[head.map(q).join(',')].concat(rows).join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'brand-expo-scores.csv'; a.click();
+}
+function startHost(){
+  show('vHost'); document.querySelector('.wrap').classList.add('wide');
+  $('#hoGo').onclick = async () => { H.pin = $('#hoPin').value.trim(); $('#hoErr').textContent = '';
+    try{ await hostLoad(); store.set('asg_hpin', H.pin); $('#hoLogin').classList.add('hidden'); $('#hoMain').classList.remove('hidden');
+      clearInterval(H.timer); H.timer = setInterval(() => { if(!$('#modal')) hostLoad().catch(()=>{}); }, 4000); }
+    catch(e){ $('#hoErr').textContent = e.message; } };
+  $('#hoPin').addEventListener('keydown', e => { if(e.key==='Enter') $('#hoGo').click(); });
+}
+
+/* ==================== BOOT ==================== */
+window.addEventListener('hashchange', () => location.reload());
+if(location.hash==='#host') startHost();
+else { checkOpen(); if(ME){ $('#jId').value = ME.id; $('#jName').value = ME.name; enter(); } }
+</script>
+</body>
+</html>
