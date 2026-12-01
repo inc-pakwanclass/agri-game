@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ช่วยเราทำเกมให้ดีขึ้น · Agri Story Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@400;500&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root{--bg:#F3F0E3;--card:#FFFEF8;--ink:#2F3A22;--muted:#7A7E6A;--line:#E4E0CC;--sage:#E7EDDD;--accent:#5E7F2E;--accent2:#7A9A3A;--gold:#C9A646;--bad:#B5543C;
+  --sans:'Noto Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;--head:'Mitr','Noto Sans Thai',sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:radial-gradient(1200px 500px at 50% -200px,#E3EBD3 0,transparent 70%),var(--bg)}
+.wrap{max-width:560px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
+header{text-align:center;padding:14px 6px 18px}
+.logo{font-size:38px;line-height:1}
+h1{font-family:var(--head);font-weight:500;font-size:25px;margin:10px 0 6px;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:15px;line-height:1.6;margin:0}
+.pill{display:inline-flex;gap:6px;align-items:center;background:var(--sage);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--accent);font-weight:600;margin-top:12px}
+.bar{position:sticky;top:8px;box-shadow:0 0 0 6px var(--bg);z-index:5;height:5px;background:var(--line);border-radius:9px;margin:0 0 14px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:9px;transition:width .35s}
+.q{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 16px 16px;margin:0 0 12px;box-shadow:0 1px 0 rgba(47,58,34,.04);transition:border-color .2s}
+.q.done{border-color:#CFDBBB}
+.q.miss{border-color:var(--bad);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.qt{font-weight:600;font-size:16.5px;margin:0 0 4px;line-height:1.5}
+.qt small{display:block;font-weight:400;color:var(--muted);font-size:13.5px;margin-top:2px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.opt{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;font-size:15px;cursor:pointer;transition:all .15s}
+.opt:active{transform:scale(.97)}
+.opt.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.sc{border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:10px 0 7px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .15s;color:var(--muted)}
+.sc span{font-size:27px;line-height:1.1;filter:grayscale(.55);transition:filter .15s,transform .15s}
+.sc b{font-size:11.5px;font-weight:500}
+.sc.on{border-color:var(--accent);background:#F1F6E8;color:var(--accent)}
+.sc.on span{filter:none;transform:scale(1.15)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;padding:0 4px}
+textarea{width:100%;margin-top:12px;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:15px;color:var(--ink);background:#fff;resize:vertical;min-height:84px;outline:none}
+textarea:focus{border-color:var(--accent2)}
+.opt-note{color:var(--muted);font-size:12.5px;font-weight:400}
+.send{width:100%;border:0;border-radius:999px;padding:16px;background:var(--ink);color:#F7F4E8;font:inherit;font-weight:600;font-size:17px;cursor:pointer;margin-top:6px;transition:opacity .2s,transform .08s}
+.send:active{transform:scale(.98)}
+.send:disabled{opacity:.5}
+.err{color:var(--bad);text-align:center;font-size:14px;min-height:22px;margin:10px 0 0}
+.foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:18px;line-height:1.6}
+.thanks{text-align:center;padding:60px 10px}
+.thanks .big{font-size:64px;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.hidden{display:none!important}
+.leaf{position:fixed;top:-30px;font-size:22px;pointer-events:none;animation:fall linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+/* host */
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.stat b{display:block;font-family:var(--head);font-size:24px;font-weight:500;color:var(--accent)}
+.stat small{color:var(--muted);font-size:12.5px}
+.row{display:flex;align-items:center;gap:8px;font-size:14px;margin:7px 0}
+.row .lb{width:120px;flex:none}
+.row .tr{flex:1;height:12px;background:var(--sage);border-radius:9px;overflow:hidden}
+.row .tr i{display:block;height:100%;background:var(--accent2);border-radius:9px}
+.row .n{width:48px;text-align:right;color:var(--muted);flex:none}
+.cm{border-top:1px solid var(--line);padding:9px 0;font-size:14.5px;line-height:1.55}
+.cm:first-of-type{border-top:0}
+.cm small{color:var(--muted);font-size:12px}
+.field{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;margin-top:12px;outline:none;text-align:center;letter-spacing:4px}
+.tabs{display:flex;gap:6px;margin:0 0 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===== STUDENT FORM ===== -->
+<div id="formView">
+  <header>
+    <div class="logo">🌾</div>
+    <h1>ช่วยเราทำเกมให้ดีขึ้นหน่อยนะ</h1>
+    <p class="sub">เล่น Agri Story Studio แล้วรู้สึกยังไงบ้าง บอกเราตรง ๆ ได้เลย</p>
+    <div class="pill">🔒 ไม่ระบุชื่อ · ⏱ ประมาณ 2 นาที · ไม่มีผลต่อคะแนน</div>
+  </header>
+  <div class="bar"><i id="prog"></i></div>
+
+  <div class="q" data-k="sec"><p class="qt">คุณเรียน Section ไหน</p>
+    <div class="opts" data-one="sec"><button class="opt" data-v="1">Section 1</button><button class="opt" data-v="2">Section 2</button></div></div>
+
+  <div class="q" data-k="device"><p class="qt">เล่นด้วยอะไร</p>
+    <div class="opts" data-one="device"><button class="opt" data-v="มือถือ">📱 มือถือ</button><button class="opt" data-v="แท็บเล็ต">📲 แท็บเล็ต / iPad</button><button class="opt" data-v="คอมพิวเตอร์">💻 คอม / โน้ตบุ๊ก</button></div></div>
+
+  <div class="q" data-k="fun"><p class="qt">เกมนี้สนุกแค่ไหน</p><div class="scale" data-scale="fun"></div><div class="ends"><span>ไม่สนุกเลย</span><span>สนุกมาก</span></div></div>
+
+  <div class="q" data-k="ease"><p class="qt">เล่นง่าย เข้าใจง่ายแค่ไหน<small>เข้าเกม หาด่าน อ่านคำสั่ง</small></p><div class="scale" data-scale="ease"></div><div class="ends"><span>งงมาก</span><span>ง่ายมาก</span></div></div>
+
+  <div class="q" data-k="learn"><p class="qt">ช่วยให้เข้าใจการเล่าเรื่องเพื่อสื่อสารนวัตกรรมเกษตรมากขึ้นแค่ไหน</p><div class="scale" data-scale="learn"></div><div class="ends"><span>ไม่ช่วยเลย</span><span>ช่วยมาก</span></div></div>
+
+  <div class="q" data-k="diff"><p class="qt">คำถามในด่านยากไหม</p>
+    <div class="opts" data-one="diff"><button class="opt" data-v="ง่ายไป">😌 ง่ายไป</button><button class="opt" data-v="พอดี">👌 พอดี</button><button class="opt" data-v="ยากไป">🥵 ยากไป</button></div></div>
+
+  <div class="q" data-k="issues"><p class="qt">เจอปัญหาอะไรบ้างไหม<small>เลือกได้หลายข้อ</small></p>
+    <div class="opts" data-many="issues">
+      <button class="opt" data-v="ไม่เจอปัญหา">✨ ไม่เจอเลย</button><button class="opt" data-v="เข้าเกมไม่ได้">เข้าเกมไม่ได้</button><button class="opt" data-v="ช้า/ค้าง">ช้า / ค้าง</button>
+      <button class="opt" data-v="หาด่านไม่เจอ">หาด่านไม่เจอ</button><button class="opt" data-v="ตัวละครเดินติด">ตัวละครเดินติด</button><button class="opt" data-v="ส่งคำตอบไม่ได้">ส่งคำตอบไม่ได้</button>
+      <button class="opt" data-v="อัปโหลดชิ้นงานไม่ได้">อัปโหลดชิ้นงานไม่ได้</button><button class="opt" data-v="แชทไม่ทำงาน">แชทไม่ทำงาน</button></div></div>
+
+  <div class="q" data-k="liked"><p class="qt">ชอบอะไรที่สุด <span class="opt-note">(ไม่บังคับ)</span></p><textarea id="liked" maxlength="1000" placeholder="เช่น ได้เดินสำรวจเกาะกับเพื่อน…"></textarea></div>
+
+  <div class="q" data-k="improve"><p class="qt">อยากให้ปรับหรือเพิ่มอะไร <span class="opt-note">(ไม่บังคับ)</span></p><textarea id="improve" maxlength="1000" placeholder="บอกได้ทุกเรื่อง ทั้งเกาะนี้และเกาะถัดไป"></textarea></div>
+
+  <button class="send" id="send">ส่งความคิดเห็น 🌱</button>
+  <p class="err" id="err"></p>
+  <p class="foot">ระบบไม่เก็บชื่อ รหัสนักศึกษา หรืออีเมล<br>วิชาการสื่อสารนวัตกรรมเพื่อการเกษตร (10801373) · มหาวิทยาลัยแม่โจ้</p>
+</div>
+
+<div id="thanksView" class="thanks hidden">
+  <div class="big">🌻</div>
+  <h1>ขอบคุณมากนะ!</h1>
+  <p class="sub">ความคิดเห็นของคุณจะช่วยให้เกาะถัดไปสนุกขึ้น<br>ปิดหน้านี้ได้เลย</p>
+</div>
+
+<!-- ===== TEACHER RESULTS (feedback.html#host) ===== -->
+<div id="hostView" class="hidden">
+  <header><div class="logo">📊</div><h1>ผลแบบสอบถาม Feedback</h1><p class="sub">สำหรับอาจารย์</p></header>
+  <div id="hLogin" class="q"><p class="qt">ใส่ PIN อาจารย์</p><input class="field" id="hPin" type="password" inputmode="numeric" autocomplete="off"><button class="send" id="hGo" style="margin-top:12px">ดูผล</button><p class="err" id="hErr"></p></div>
+  <div id="hBody" class="hidden">
+    <div class="tabs" id="hSec"></div>
+    <div class="stat" id="hStat"></div>
+    <div class="q"><p class="qt">คะแนนเฉลี่ย (เต็ม 5)</p><div id="hAvg"></div></div>
+    <div class="q"><p class="qt">ความยากของคำถาม</p><div id="hDiff"></div></div>
+    <div class="q"><p class="qt">ปัญหาที่เจอ</p><div id="hIss"></div></div>
+    <div class="q"><p class="qt">อุปกรณ์</p><div id="hDev"></div></div>
+    <div class="q"><p class="qt">ชอบอะไรที่สุด</p><div id="hLiked"></div></div>
+    <div class="q"><p class="qt">อยากให้ปรับหรือเพิ่มอะไร</p><div id="hImp"></div></div>
+    <button class="send" id="hCsv">⬇️ ดาวน์โหลด CSV (เปิดใน Excel ได้)</button>
+    <button class="send" id="hRef" style="background:var(--sage);color:var(--ink)">↻ โหลดผลล่าสุด</button>
+  </div>
+</div>
+
+</div>
+<script>
+const CFG = window.GAME_CONFIG || {}, URL_ = CFG.SUPABASE_URL, KEY = CFG.SUPABASE_ANON_KEY;
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function rpc(fn, body){
+  if(!URL_ || !KEY) throw new Error('ยังไม่ได้ตั้งค่าการเชื่อมต่อ');
+  const h = Object.assign({'apikey':KEY,'Content-Type':'application/json'}, /^eyJ/.test(KEY)?{'Authorization':'Bearer '+KEY}:{});
+  const r = await fetch(URL_+'/rest/v1/rpc/'+fn, {method:'POST', headers:h, body:JSON.stringify(body)});
+  const t = await r.text(); let j; try{ j = JSON.parse(t); }catch(e){ j = t; }
+  if(!r.ok) throw new Error((j && j.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง');
+  return j;
+}
+const FACES = ['😞','🙁','😐','🙂','😍'], LBL = ['1','2','3','4','5'];
+const A = {sec:null, device:null, fun:null, ease:null, learn:null, diff:null, issues:[]};
+const REQ = ['sec','device','fun','ease','learn','diff','issues'];
+
+function progress(){
+  const n = REQ.filter(k => Array.isArray(A[k]) ? A[k].length : A[k]!=null).length;
+  $('#prog').style.width = Math.round(n/REQ.length*100)+'%';
+  if(n===REQ.length) $('#err').textContent = '';
+  REQ.forEach(k => { const q = document.querySelector(`.q[data-k="${k}"]`); const ok = Array.isArray(A[k]) ? A[k].length : A[k]!=null; q.classList.toggle('done', !!ok); if(ok) q.classList.remove('miss'); });
+}
+$$('[data-scale]').forEach(box => {
+  const k = box.dataset.scale;
+  box.innerHTML = FACES.map((f,i)=>`<button class="sc" data-v="${i+1}" aria-label="${i+1}"><span>${f}</span><b>${LBL[i]}</b></button>`).join('');
+  box.onclick = e => { const b = e.target.closest('.sc'); if(!b) return; A[k] = +b.dataset.v; box.querySelectorAll('.sc').forEach(x => x.classList.toggle('on', x===b)); progress(); };
+});
+$$('[data-one]').forEach(box => {
+  const k = box.dataset.one;
+  box.onclick = e => { const b = e.target.closest('.opt'); if(!b) return; A[k] = k==='sec' ? +b.dataset.v : b.dataset.v; box.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x===b)); progress(); };
+});
+$$('[data-many]').forEach(box => {
+  box.onclick = e => { const b = e.target.closest('.opt'); if(!b) return; const v = b.dataset.v, none = 'ไม่เจอปัญหา';
+    if(v===none){ A.issues = A.issues.includes(none) ? [] : [none]; }
+    else { A.issues = A.issues.filter(x => x!==none); A.issues = A.issues.includes(v) ? A.issues.filter(x => x!==v) : A.issues.concat(v); }
+    box.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', A.issues.includes(x.dataset.v))); progress(); };
+});
+function leaves(){ const em=['🌱','🍃','🌾','🌻','✨']; for(let i=0;i<36;i++){ const d=document.createElement('div'); d.className='leaf'; d.textContent=em[i%em.length]; d.style.left=Math.random()*100+'vw'; d.style.animationDuration=(2+Math.random()*2)+'s'; d.style.animationDelay=Math.random()*.6+'s'; document.body.appendChild(d); setTimeout(()=>d.remove(),5000);} }
+function showThanks(){ $('#formView').classList.add('hidden'); $('#thanksView').classList.remove('hidden'); window.scrollTo(0,0); }
+
+$('#send').onclick = async () => {
+  const miss = REQ.filter(k => Array.isArray(A[k]) ? !A[k].length : A[k]==null);
+  if(miss.length){ miss.forEach(k => document.querySelector(`.q[data-k="${k}"]`).classList.add('miss'));
+    document.querySelector(`.q[data-k="${miss[0]}"]`).scrollIntoView({behavior:'smooth', block:'center'});
+    $('#err').textContent = 'ยังตอบไม่ครบ '+miss.length+' ข้อ (กรอบสีแดง)'; return; }
+  $('#err').textContent = ''; $('#send').disabled = true; $('#send').textContent = 'กำลังส่ง…';
+  try{ await rpc('gs_feedback_submit', {p: Object.assign({}, A, {liked:$('#liked').value, improve:$('#improve').value})});
+    try{ localStorage.setItem('asg_fb_done', '1'); }catch(e){}
+    showThanks(); leaves();
+  }catch(e){ $('#err').textContent = e.message; $('#send').disabled = false; $('#send').textContent = 'ส่งความคิดเห็น 🌱'; }
+};
+progress();
+
+/* ---------- teacher view ---------- */
+let H = {pin:'', rows:[], sec:0};
+function bars(el, pairs, total){ el.innerHTML = pairs.map(([k,n]) => `<div class="row"><span class="lb">${esc(k)}</span><span class="tr"><i style="width:${total? n/total*100 : 0}%"></i></span><span class="n">${n}</span></div>`).join('') || '<p class="sub">ยังไม่มีข้อมูล</p>'; }
+function render(){
+  const R = H.rows.filter(r => !H.sec || r.sec===H.sec), n = R.length;
+  const avg = k => n ? (R.reduce((s,r)=>s+r[k],0)/n).toFixed(2) : '–';
+  $('#hSec').innerHTML = ['ทั้งหมด','Section 1','Section 2'].map((t,i)=>`<button class="opt ${H.sec===i?'on':''}" data-s="${i}">${t}</button>`).join('');
+  $$('#hSec .opt').forEach(b => b.onclick = () => { H.sec = +b.dataset.s; render(); });
+  $('#hStat').innerHTML = `<div><b>${n}</b><small>คนตอบ</small></div><div><b>${avg('fun')}</b><small>ความสนุก</small></div><div><b>${n? Math.round(R.filter(r=>r.diff==='พอดี').length/n*100)+'%' : '–'}</b><small>ว่ายากพอดี</small></div>`;
+  $('#hAvg').innerHTML = [['สนุก','fun'],['เล่นง่าย','ease'],['ช่วยการเรียนรู้','learn']].map(([t,k]) => { const a = n ? R.reduce((s,r)=>s+r[k],0)/n : 0;
+    return `<div class="row"><span class="lb">${t}</span><span class="tr"><i style="width:${a/5*100}%"></i></span><span class="n">${n? a.toFixed(2) : '–'}</span></div>`; }).join('');
+  const cnt = (f) => { const m = {}; R.forEach(r => [].concat(f(r)).forEach(v => { if(v) m[v]=(m[v]||0)+1; })); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
+  bars($('#hDiff'), ['ง่ายไป','พอดี','ยากไป'].map(k => [k, R.filter(r=>r.diff===k).length]), n);
+  bars($('#hIss'), cnt(r => r.issues||[]), n);
+  bars($('#hDev'), cnt(r => r.device), n);
+  const cm = k => R.filter(r => r[k]).slice().reverse().map(r => `<div class="cm">${esc(r[k])}<br><small>Section ${r.sec} · ${new Date(r.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</small></div>`).join('') || '<p class="sub">ยังไม่มีความคิดเห็น</p>';
+  $('#hLiked').innerHTML = cm('liked'); $('#hImp').innerHTML = cm('improve');
+}
+async function load(){ H.rows = await rpc('gs_feedback_list', {p_pin:H.pin}) || []; render(); }
+function csv(){
+  const q = v => '"'+String(v ?? '').replace(/"/g,'""')+'"';
+  const head = ['ลำดับ','เวลา','Section','อุปกรณ์','สนุก (1-5)','เล่นง่าย (1-5)','ช่วยการเรียนรู้ (1-5)','ความยาก','ปัญหาที่เจอ','ชอบอะไรที่สุด','อยากให้ปรับ/เพิ่ม'];
+  const lines = [head.map(q).join(',')].concat(H.rows.map((r,i) => [i+1, new Date(r.at).toLocaleString('th-TH'), r.sec, r.device, r.fun, r.ease, r.learn, r.diff, (r.issues||[]).join(' / '), r.liked, r.improve].map(q).join(',')));
+  const blob = new Blob(['﻿'+lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'feedback-agri-story-studio.csv'; a.click();
+}
+if(location.hash==='#host'){
+  $('#formView').classList.add('hidden'); $('#hostView').classList.remove('hidden');
+  $('#hGo').onclick = async () => { H.pin = $('#hPin').value.trim(); $('#hErr').textContent = '';
+    try{ await load(); $('#hLogin').classList.add('hidden'); $('#hBody').classList.remove('hidden'); }catch(e){ $('#hErr').textContent = e.message; } };
+  $('#hPin').addEventListener('keydown', e => { if(e.key==='Enter') $('#hGo').click(); });
+  $('#hCsv').onclick = csv;
+  $('#hRef').onclick = () => load().catch(e => alert(e.message));
+} else {
+  try{ if(localStorage.getItem('asg_fb_done')) showThanks(); }catch(e){}
+}
+</script>
+</body>
+</html>
