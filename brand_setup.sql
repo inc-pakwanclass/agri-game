@@ -9,7 +9,7 @@
 create table if not exists gs_b_state (
   id int primary key default 1 check (id = 1),
   open boolean not null default false,
-  stage text not null default 'play'          -- play (อุ่นเครื่อง + Station 1–2) · expo · results
+  stage text not null default 'team'          -- team (รวมทีมอย่างเดียว) · play (อุ่นเครื่อง + Station 1–2) · expo · results
 );
 insert into gs_b_state (id) values (1) on conflict do nothing;
 
@@ -46,6 +46,9 @@ create table if not exists gs_b_guesses (
 create table if not exists gs_b_votes (
   pid text primary key, team_id int not null references gs_b_teams(id) on delete cascade, at timestamptz not null default now()
 );
+
+alter table gs_b_members add column if not exists claimed boolean not null default true;   -- false = เพื่อนเพิ่มชื่อให้ แต่เจ้าตัวยังไม่ได้เข้าเกม
+alter table gs_b_state alter column stage set default 'team';
 
 alter table gs_b_state   enable row level security;
 alter table gs_b_teams   enable row level security;
@@ -87,6 +90,16 @@ begin
   return m;
 end $$;
 
+-- ผ่านเกาะที่ 1 = ทำด่าน 1–3 ครบ
+create or replace function gs_b_passed(p_id text) returns boolean language sql stable security definer set search_path = public as
+$$ select coalesce((select stages ?& array['s1','s2','s3'] from gs_players where id = p_id), false) $$;
+-- รหัสย่อแทนรหัสนักศึกษา (ไม่ส่งรหัสจริงของเพื่อนไปที่เครื่องนักศึกษา)
+create or replace function gs_b_hid(p_id text) returns text language sql immutable as
+$$ select substr(md5(p_id || 'asg-brand'), 1, 10) $$;
+-- ช่วงรวมทีม: ยังทำด่านอื่นไม่ได้
+create or replace function gs_b_need_play() returns void language plpgsql stable security definer set search_path = public as $$
+begin if gs_b_stage() = 'team' then raise exception 'ตอนนี้เป็นช่วงรวมทีม · รออาจารย์เปิดด่านต่อไปนะคะ'; end if; end $$;
+
 create or replace function gs_b_newcode() returns text language plpgsql volatile as $$
 declare c text; a text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 begin
@@ -109,6 +122,9 @@ begin
     if not gs_is_host(p_pin) then raise exception 'เกาะนี้ยังปิดอยู่ · รออาจารย์เปิดนะคะ'; end if;
     v_tester := true;
   end if;
+  if gs_b_stage() = 'team' and not v_tester and not gs_b_passed(p_id) and p_id not like '9999%' then
+    raise exception 'ช่วงนี้เปิดให้เฉพาะคนที่ผ่านเกาะที่ 1 แล้ว · ทำด่าน 1–3 ให้ครบก่อนนะคะ';
+  end if;
   select * into c from gs_class where id = p_id;
   if not found then
     if p_id like '9999%' then c.full_name := 'บัญชีทดสอบ'; c.sec := case when right(p_id,1)::int % 2 = 1 then 1 else 2 end;   -- เลขท้ายคี่ = Sec 1, คู่ = Sec 2
@@ -116,7 +132,7 @@ begin
   end if;
   insert into gs_b_members (pid, name, full_name, sec, tester)
   values (p_id, left(coalesce(nullif(trim(p_name),''),'นักสร้างแบรนด์'), 20), c.full_name, c.sec, v_tester)
-  on conflict (pid) do update set name = excluded.name, tester = gs_b_members.tester or excluded.tester
+  on conflict (pid) do update set name = excluded.name, tester = gs_b_members.tester or excluded.tester, claimed = true
   returning * into m;
   -- มีทีมในรายชื่ออยู่แล้ว (เช่น Section 2) → เข้าทีมนั้นอัตโนมัติ
   if m.team_id is null and coalesce(c.team,'') <> '' then
@@ -127,13 +143,77 @@ begin
   return jsonb_build_object('ok', true, 'stage', gs_b_stage(), 'me', jsonb_build_object('id', m.pid, 'name', m.name, 'full', m.full_name, 'sec', m.sec, 'team', m.team_id, 'role', m.role, 'warm', m.warm));
 end $$;
 
-create or replace function gs_b_team_create(p_id text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare m gs_b_members := gs_b_me_row(p_id); t gs_b_teams;
+drop function if exists gs_b_team_create(text);
+create or replace function gs_b_team_create(p_id text, p_name text default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare m gs_b_members := gs_b_me_row(p_id); t gs_b_teams; n text := nullif(btrim(coalesce(p_name,'')), '');
 begin
   if m.team_id is not null then raise exception 'คุณมีทีมอยู่แล้ว'; end if;
-  insert into gs_b_teams (sec, code) values (m.sec, gs_b_newcode()) returning * into t;
+  if gs_b_stage() in ('expo','results') then raise exception 'ปิดการรวมทีมแล้ว'; end if;
+  if n is not null then
+    if length(n) > 24 then raise exception 'ชื่อทีมยาวเกินไป (ไม่เกิน 24 ตัวอักษร)'; end if;
+    if exists(select 1 from gs_b_teams where sec = m.sec and lower(name) = lower(n)) then raise exception 'มีทีมใช้ชื่อนี้แล้ว ลองชื่ออื่นนะ'; end if;
+  end if;
+  insert into gs_b_teams (sec, code, name) values (m.sec, gs_b_newcode(), n) returning * into t;
   update gs_b_members set team_id = t.id where pid = p_id;
   return jsonb_build_object('team', t.id, 'code', t.code);
+end $$;
+
+create or replace function gs_b_team_rename(p_id text, p_name text) returns boolean language plpgsql security definer set search_path = public as $$
+declare m gs_b_members := gs_b_me_row(p_id); n text := btrim(coalesce(p_name,''));
+begin
+  if m.team_id is null then raise exception 'ยังไม่มีทีม'; end if;
+  if gs_b_stage() = 'results' then raise exception 'ปิดรับงานแล้ว'; end if;
+  if n = '' then raise exception 'ใส่ชื่อทีมด้วยนะ'; end if;
+  if length(n) > 24 then raise exception 'ชื่อทีมยาวเกินไป (ไม่เกิน 24 ตัวอักษร)'; end if;
+  if exists(select 1 from gs_b_teams where sec = m.sec and lower(name) = lower(n) and id <> m.team_id) then raise exception 'มีทีมใช้ชื่อนี้แล้ว ลองชื่ออื่นนะ'; end if;
+  update gs_b_teams set name = n where id = m.team_id; return true;
+end $$;
+
+-- รายชื่อเพื่อนใน Section เดียวกัน (ให้จิ้มเลือกเข้าทีม) · ไม่ส่งรหัสนักศึกษาจริง
+create or replace function gs_b_roster(p_id text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare m gs_b_members := gs_b_me_row(p_id);
+begin
+  return coalesce((select jsonb_agg(jsonb_build_object('h', gs_b_hid(c.id), 'name', c.full_name, 'team', x.team_id, 'tname', t.name,
+           'me', c.id = p_id, 'passed', gs_b_passed(c.id)) order by c.full_name)
+    from gs_class c left join gs_b_members x on x.pid = c.id left join gs_b_teams t on t.id = x.team_id
+    where c.sec = m.sec), '[]'::jsonb);
+end $$;
+
+create or replace function gs_b_team_add(p_id text, p_h text) returns boolean language plpgsql security definer set search_path = public as $$
+declare m gs_b_members := gs_b_me_row(p_id); t gs_b_teams; c gs_class; x gs_b_members;
+begin
+  if gs_b_stage() in ('expo','results') then raise exception 'ปิดการรวมทีมแล้ว'; end if;
+  if m.team_id is null then raise exception 'สร้างทีมก่อนนะ'; end if;
+  select * into t from gs_b_teams where id = m.team_id for update;
+  if t.submitted_at is not null then raise exception 'ทีมส่งแบรนด์ไปแล้ว เพิ่มคนไม่ได้'; end if;
+  select * into c from gs_class where gs_b_hid(id) = p_h and sec = m.sec;
+  if not found then raise exception 'ไม่พบชื่อนี้ใน Section ของคุณ'; end if;
+  select * into x from gs_b_members where pid = c.id;
+  if found and x.team_id is not null then
+    if x.team_id = t.id then return true; end if;
+    raise exception 'คนนี้มีทีมอยู่แล้ว · ให้เพื่อนกด “ออกจากทีม” ก่อนนะ';
+  end if;
+  if (select count(*) from gs_b_members where team_id = t.id) >= 6 then raise exception 'ทีมเต็มแล้ว (6 คน)'; end if;
+  if found then update gs_b_members set team_id = t.id, role = null where pid = c.id;
+  else insert into gs_b_members (pid, name, full_name, sec, team_id, claimed) values (c.id, left(c.full_name, 20), c.full_name, c.sec, t.id, false);
+  end if;
+  return true;
+end $$;
+
+-- เอาออกจากทีม: ออกเองได้เสมอ · เอาคนที่เจ้าตัวยังไม่ได้เข้าเกมออกได้ (เพิ่มผิดคน) · ทีมที่ส่งแล้วแก้ไม่ได้
+create or replace function gs_b_team_remove(p_id text, p_h text) returns boolean language plpgsql security definer set search_path = public as $$
+declare m gs_b_members := gs_b_me_row(p_id); x gs_b_members; t gs_b_teams;
+begin
+  if m.team_id is null then return true; end if;
+  select * into t from gs_b_teams where id = m.team_id for update;
+  if t.submitted_at is not null then raise exception 'ทีมส่งแบรนด์ไปแล้ว แก้สมาชิกไม่ได้'; end if;
+  select * into x from gs_b_members where team_id = m.team_id and gs_b_hid(pid) = p_h;
+  if not found then return true; end if;
+  if x.pid <> p_id and x.claimed then raise exception 'ให้เจ้าตัวกด “ออกจากทีม” เองนะ'; end if;
+  if x.claimed then update gs_b_members set team_id = null, role = null where pid = x.pid;
+  else delete from gs_b_members where pid = x.pid; end if;
+  if not exists(select 1 from gs_b_members where team_id = t.id) then delete from gs_b_teams where id = t.id; end if;
+  return true;
 end $$;
 
 create or replace function gs_b_team_join(p_id text, p_code text) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -155,6 +235,7 @@ end $$;
 create or replace function gs_b_role(p_id text, p_role text) returns boolean language plpgsql security definer set search_path = public as $$
 declare m gs_b_members := gs_b_me_row(p_id);
 begin
+  perform gs_b_need_play();
   if p_role not in ('strategist','copywriter','designer','presenter') then raise exception 'บทบาทไม่ถูกต้อง'; end if;
   update gs_b_members set role = p_role where pid = p_id; return true;
 end $$;
@@ -162,6 +243,7 @@ end $$;
 create or replace function gs_b_draw(p_id text, p_n int) returns int language plpgsql security definer set search_path = public as $$
 declare m gs_b_members := gs_b_me_row(p_id); t gs_b_teams; b int;
 begin
+  perform gs_b_need_play();
   if m.team_id is null then raise exception 'ยังไม่มีทีม'; end if;
   select * into t from gs_b_teams where id = m.team_id for update;
   if t.brief is not null then return t.brief; end if;
@@ -180,13 +262,14 @@ begin
   select * into t from gs_b_teams where id = m.team_id;
   return jsonb_build_object('stage', gs_b_stage(), 'open', gs_b_open(),
     'team', jsonb_build_object('id', t.id, 'code', t.code, 'name', t.name, 'brief', t.brief, 'kit', t.kit, 'by', t.kit_by, 'submitted', t.submitted_at is not null),
-    'members', (select coalesce(jsonb_agg(jsonb_build_object('id', pid, 'name', name, 'role', role) order by joined_at), '[]') from gs_b_members where team_id = t.id),
+    'members', (select coalesce(jsonb_agg(jsonb_build_object('id', pid, 'h', gs_b_hid(pid), 'name', name, 'role', role, 'claimed', claimed) order by joined_at), '[]') from gs_b_members where team_id = t.id),
     'me', jsonb_build_object('id', m.pid, 'name', m.name, 'sec', m.sec, 'role', m.role, 'warm', m.warm, 'warmkey', case when m.warm is not null then to_jsonb(gs_b_warmkey()) end));
 end $$;
 
 create or replace function gs_b_set(p_id text, p_field text, p_value jsonb) returns boolean language plpgsql security definer set search_path = public as $$
 declare m gs_b_members := gs_b_me_row(p_id); t gs_b_teams; allowed text[] := array['target','insight1','insight2','insight3','core','second','traits','position','story1','story2','story3','bname','tagline','voice','colors','font','imagery','logo','intro'];
 begin
+  perform gs_b_need_play();
   if gs_b_stage() = 'results' then raise exception 'ปิดรับงานแล้ว'; end if;
   if not (p_field = any(allowed)) then raise exception 'ช่องข้อมูลไม่ถูกต้อง'; end if;
   if m.team_id is null then raise exception 'ยังไม่มีทีม'; end if;
@@ -201,10 +284,12 @@ end $$;
 create or replace function gs_b_submit(p_id text) returns boolean language plpgsql security definer set search_path = public as $$
 declare m gs_b_members := gs_b_me_row(p_id); t gs_b_teams; miss text[];
 begin
+  perform gs_b_need_play();
   if gs_b_stage() = 'results' then raise exception 'ปิดรับงานแล้ว'; end if;
   select * into t from gs_b_teams where id = m.team_id for update;
   if not found then raise exception 'ยังไม่มีทีม'; end if;
   if t.submitted_at is not null then return true; end if;
+  if coalesce(btrim(t.name),'') = '' then raise exception 'ทีมยังไม่ได้ตั้งชื่อ · ไปตั้งที่แท็บ “ทีม” ก่อนนะ'; end if;
   select array_agg(f) into miss from unnest(gs_b_required()) f where not gs_b_filled(t.kit, f);
   if miss is not null then raise exception 'ยังขาด %', array_to_string(miss, ', '); end if;
   update gs_b_teams set submitted_at = now() where id = t.id; return true;
@@ -217,6 +302,7 @@ drop function if exists gs_b_warm(text,jsonb);
 create or replace function gs_b_warm(p_id text, p_ans jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare m gs_b_members := gs_b_me_row(p_id); k text[] := gs_b_warmkey(); s int := 0;
 begin
+  perform gs_b_need_play();
   if m.warm is null then
     for i in 1..array_length(k,1) loop if (p_ans->>(i-1)) = k[i] then s := s + 10; end if; end loop;
     update gs_b_members set warm = s where pid = p_id;
@@ -275,8 +361,38 @@ end $$;
 create or replace function gs_b_host_stage(p_pin text, p_stage text) returns text language plpgsql security definer set search_path = public as $$
 begin
   if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
-  if p_stage not in ('play','expo','results') then raise exception 'ขั้นไม่ถูกต้อง'; end if;
+  if p_stage not in ('team','play','expo','results') then raise exception 'ขั้นไม่ถูกต้อง'; end if;
   update gs_b_state set stage = p_stage where id = 1; return p_stage;
+end $$;
+
+create or replace function gs_b_host_move(p_pin text, p_pid text, p_team int) returns boolean language plpgsql security definer set search_path = public as $$
+declare c gs_class; t gs_b_teams; x gs_b_members; old int;
+begin
+  if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
+  select * into x from gs_b_members where pid = p_pid;
+  if found then old := x.team_id; end if;
+  if p_team is null then
+    if found then if x.claimed then update gs_b_members set team_id = null, role = null where pid = p_pid; else delete from gs_b_members where pid = p_pid; end if; end if;
+  else
+    select * into t from gs_b_teams where id = p_team; if not found then raise exception 'ไม่พบทีม'; end if;
+    select * into c from gs_class where id = p_pid; if not found then raise exception 'ไม่พบนักศึกษา'; end if;
+    if c.sec <> t.sec then raise exception 'คนละ Section'; end if;
+    if (select count(*) from gs_b_members where team_id = t.id and pid <> p_pid) >= 6 then raise exception 'ทีมเต็มแล้ว (6 คน)'; end if;
+    if found and x.pid is not null then update gs_b_members set team_id = t.id, role = null where pid = p_pid;
+    else insert into gs_b_members (pid, name, full_name, sec, team_id, claimed) values (c.id, left(c.full_name, 20), c.full_name, c.sec, t.id, false); end if;
+  end if;
+  if old is not null then delete from gs_b_teams where id = old and not exists(select 1 from gs_b_members where team_id = old); end if;
+  return true;
+end $$;
+
+create or replace function gs_b_host_rename(p_pin text, p_team int, p_name text) returns boolean language plpgsql security definer set search_path = public as $$
+declare n text := btrim(coalesce(p_name,'')); t gs_b_teams;
+begin
+  if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
+  select * into t from gs_b_teams where id = p_team; if not found then raise exception 'ไม่พบทีม'; end if;
+  if n = '' or length(n) > 24 then raise exception 'ชื่อทีมต้องมี 1–24 ตัวอักษร'; end if;
+  if exists(select 1 from gs_b_teams where sec = t.sec and lower(name) = lower(n) and id <> t.id) then raise exception 'มีทีมใช้ชื่อนี้แล้ว'; end if;
+  update gs_b_teams set name = n where id = t.id; return true;
 end $$;
 
 create or replace function gs_b_board(p_pin text) returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -292,8 +408,10 @@ begin
         'right', (select count(*) from gs_b_guesses g where g.team_id = t.id and g.correct),
         'votes', (select count(*) from gs_b_votes v where v.team_id = t.id)
       ) order by t.id), '[]') from gs_b_teams t),
+    'unassigned', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'full', c.full_name, 'sec', c.sec, 'passed', gs_b_passed(c.id)) order by c.sec, c.id), '[]')
+      from gs_class c where not exists(select 1 from gs_b_members x where x.pid = c.id and x.team_id is not null)),
     'members', (select coalesce(jsonb_agg(jsonb_build_object(
-        'id', m.pid, 'name', m.name, 'full', m.full_name, 'sec', m.sec, 'team', m.team_id, 'role', m.role, 'warm', m.warm, 'tester', m.tester,
+        'id', m.pid, 'claimed', m.claimed, 'name', m.name, 'full', m.full_name, 'sec', m.sec, 'team', m.team_id, 'role', m.role, 'warm', m.warm, 'tester', m.tester,
         'guesses', (select count(*) from gs_b_guesses g where g.pid = m.pid),
         'right', (select count(*) from gs_b_guesses g where g.pid = m.pid and g.correct),
         'voted', exists(select 1 from gs_b_votes v where v.pid = m.pid)
@@ -304,15 +422,17 @@ create or replace function gs_b_host_reset(p_pin text) returns boolean language 
 begin
   if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
   delete from gs_b_votes; delete from gs_b_guesses; delete from gs_b_members; delete from gs_b_teams;
-  update gs_b_state set stage = 'play' where id = 1; return true;
+  update gs_b_state set stage = 'team' where id = 1; return true;
 end $$;
 
 -- ---------- grants ----------
 revoke all on function gs_b_open(), gs_b_stage(), gs_b_fields(text), gs_b_required(), gs_b_filled(jsonb,text), gs_b_me_row(text), gs_b_newcode(), gs_b_warmkey(),
-  gs_b_status(), gs_b_join(text,text,text), gs_b_team_create(text), gs_b_team_join(text,text), gs_b_role(text,text), gs_b_draw(text,int),
+  gs_b_status(), gs_b_join(text,text,text), gs_b_team_join(text,text), gs_b_role(text,text), gs_b_draw(text,int),
   gs_b_team(text), gs_b_set(text,text,jsonb), gs_b_submit(text), gs_b_warm(text,jsonb), gs_b_booths(text), gs_b_guess(text,int,text),
-  gs_b_vote(text,int), gs_b_host_open(text,boolean), gs_b_host_stage(text,text), gs_b_board(text), gs_b_host_reset(text) from public;
-grant execute on function gs_b_status(), gs_b_join(text,text,text), gs_b_team_create(text), gs_b_team_join(text,text), gs_b_role(text,text),
+  gs_b_vote(text,int), gs_b_host_open(text,boolean), gs_b_host_stage(text,text), gs_b_board(text), gs_b_host_reset(text),
+  gs_b_passed(text), gs_b_hid(text), gs_b_need_play(), gs_b_team_create(text,text), gs_b_team_rename(text,text), gs_b_roster(text), gs_b_team_add(text,text), gs_b_team_remove(text,text),
+  gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text) from public;
+grant execute on function gs_b_status(), gs_b_join(text,text,text), gs_b_team_create(text,text), gs_b_team_rename(text,text), gs_b_roster(text), gs_b_team_add(text,text), gs_b_team_remove(text,text), gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text), gs_b_team_join(text,text), gs_b_role(text,text),
   gs_b_draw(text,int), gs_b_team(text), gs_b_set(text,text,jsonb), gs_b_submit(text), gs_b_warm(text,jsonb), gs_b_booths(text),
   gs_b_guess(text,int,text), gs_b_vote(text,int), gs_b_host_open(text,boolean), gs_b_host_stage(text,text), gs_b_board(text),
   gs_b_host_reset(text) to anon, authenticated;
