@@ -826,7 +826,7 @@ function openAvatar(){
       if(isTeacher(ME.av)) store.set('asg_teacher', ME);
       alive=false; if(W) enterWorld(); else openArch();
     }catch(e){ toast('เข้าเกมไม่สำเร็จ: '+e.message, 5000); if(/รายชื่อ/.test(e.message)){ show('join'); $('#jErr').textContent=e.message; }
-      if(/ยังไม่เปิดเกม/.test(e.message)){ GAME_OPEN=false; show('join'); applyJoinLock(); } }
+      if(/ยังไม่เปิดเกม/.test(e.message)){ GAME_OPEN=false; if(location.hash==='#islands'){ alive=false; openArch(); } else { show('join'); applyJoinLock(); } } }
     $('#avGo').disabled = false;
   };
 }
@@ -2280,6 +2280,8 @@ const MUSIC = (() => {
    ===================================================================== */
 if(!LIVE){ const d=document.createElement('div'); d.className='badge-demo'; d.textContent='โหมดทดลอง · ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น'; document.body.appendChild(d); }
 show('join');
+// มาจากเกาะอื่น (เช่น Brand Expo กดปุ่ม หมู่เกาะ) → เข้าแผนที่หมู่เกาะเลย ไม่ต้องกรอกใหม่
+if(location.hash==='#islands' && ME && ME.id && !isTeacher(ME.av)){ openAvatar(); $('#avGo').click(); }
 </script>
 </body>
 </html>

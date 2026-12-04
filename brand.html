@@ -120,6 +120,7 @@ table.t th{font-size:12px;color:var(--muted);font-weight:600}
 </head>
 <body>
 <div class="wrap" id="app">
+<div id="mapBar" style="margin-bottom:10px"><a href="index.html#islands" class="btn sec sm" style="text-decoration:none;display:inline-block">🗺️ หมู่เกาะ</a></div>
 
 <!-- JOIN -->
 <section id="vJoin">
@@ -622,6 +623,7 @@ function hostCsv(){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'brand-expo-scores.csv'; a.click();
 }
 function startHost(){
+  $('#mapBar').classList.add('hidden');
   show('vHost'); document.querySelector('.wrap').classList.add('wide');
   $('#hoGo').onclick = async () => { H.pin = $('#hoPin').value.trim(); $('#hoErr').textContent = '';
     try{ await hostLoad(); store.set('asg_hpin', H.pin); $('#hoLogin').classList.add('hidden'); $('#hoMain').classList.remove('hidden');
