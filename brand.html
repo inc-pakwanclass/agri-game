@@ -566,11 +566,16 @@ function openBooth(id){
 
 /* ==================== HOST ==================== */
 const H = {pin:'', b:null, sec:0, timer:null};
-function hostScore(t){ const fillP = t.filled/t.required*100, cons = t.guesses ? t.right/t.guesses*100 : 0;
-  return {fill: Math.round(fillP), cons: t.guesses ? Math.round(cons) : null, score: Math.round(fillP*.3 + cons*.5 + Math.min(t.votes,10)*2)}; }
+const jTotal = t => t.judge ? (t.judge.a|0)+(t.judge.b|0)+(t.judge.c|0)+(t.judge.d|0) : null;
+function voteShare(t){ const mx = Math.max(0, ...H.b.teams.filter(x => x.sec===t.sec && x.submitted).map(x => x.votes)); return mx ? t.votes/mx*100 : 0; }
+// คะแนนงานทีม (100) = อาจารย์ 70 + โหวต 30 (สัดส่วนเทียบทีมที่ได้โหวตสูงสุดใน Section)
+function workScore(t){ const J = jTotal(t); return J==null ? null : Math.round(J*.7 + voteShare(t)*.3); }
+// คะแนนจัดอันดับทีม = อาจารย์ 50% + เพื่อนทายถูก 25% + โหวต 25%
+function hostScore(t){ const fillP = t.filled/t.required*100, cons = t.guesses ? t.right/t.guesses*100 : 0, J = jTotal(t);
+  return {fill: Math.round(fillP), cons: t.guesses ? Math.round(cons) : null, judge: J, score: Math.round((J||0)*.5 + cons*.25 + voteShare(t)*.25)}; }
 function personal(m, teams){ const t = teams.find(x => x.id===m.team), k = (t&&t.submitted&&t.kit)||{};
-  const roleDone = m.role ? REQ.concat(['insight2','insight3','second','traits','imagery']).filter(f => OWN[f]===m.role && REQ.includes(f)).every(f => filled(k,f)) && !!(t&&t.submitted) : false;
-  const g = Math.min(m.right*10, 100); return {roleDone, guess:g, total:(m.warm||0) + g + (roleDone?100:0)}; }
+  const roleDone = m.role ? REQ.filter(f => OWN[f]===m.role).every(f => filled(k,f)) && !!(t&&t.submitted) : false;
+  const g = Math.min(m.right*10, 100), w = t && t.submitted ? workScore(t) : null; return {roleDone, guess:g, work:w, total:(m.warm||0) + g + (w||0)}; }
 async function hostLoad(){ H.b = await rpc('gs_b_board', {p_pin:H.pin}); hostRender(); }
 function hostRender(){
   const b = H.b, T = b.teams.filter(t => !H.sec || t.sec===H.sec), M = b.members.filter(m => !H.sec || m.sec===H.sec), U = (b.unassigned||[]).filter(u => !H.sec || u.sec===H.sec);
@@ -584,19 +589,19 @@ function hostRender(){
       <div class="hostbar" style="margin-top:8px"><a class="btn sec sm" href="${esc(location.href.split('#')[0])}" target="_blank">🎮 เปิดหน้านักศึกษา (ทดลอง)</a>
         <button class="btn sec sm" id="hoCsv">⬇️ CSV คะแนนรายคน</button><button class="btn sec sm" id="hoPod">🏆 โพเดียม</button><button class="btn sec sm" id="hoReset" style="margin-left:auto">↺ ล้างข้อมูลเกาะนี้</button></div></div>
     <div class="chips" style="margin-bottom:10px">${['ทั้งหมด','Section 1','Section 2'].map((t,i)=>`<button class="chip ${H.sec===i?'on':''}" data-sec="${i}">${t}</button>`).join('')}</div>
-    <div class="card"><h2>ทีม (${T.length}) · ส่งแล้ว ${T.filter(t=>t.submitted).length}</h2><div style="overflow-x:auto"><table class="t"><tr><th>ทีม</th><th>โจทย์</th><th>สมาชิก / บทบาท</th><th>ความคืบหน้า</th><th>ทายถูก</th><th>โหวต</th><th></th></tr>
+    <div class="card"><h2>ทีม (${T.length}) · ส่งแล้ว ${T.filter(t=>t.submitted).length}</h2><div style="overflow-x:auto"><table class="t"><tr><th>ทีม</th><th>โจทย์</th><th>สมาชิก / บทบาท</th><th>ความคืบหน้า</th><th>ทายถูก</th><th>โหวต</th><th>คะแนนอาจารย์</th><th></th></tr>
       ${T.map(t => { const s = hostScore(t), mem = b.members.filter(m => m.team===t.id); const br = t.brief ? BRIEFS[(t.brief-1)%BRIEFS.length].t : '–';
         return `<tr><td><b>${esc(t.name||t.kit.bname||'(ยังไม่ตั้งชื่อ)')}</b> <a href="#" data-rn="${t.id}" title="เปลี่ยนชื่อ">✎</a><br><small>${t.kit.bname?'แบรนด์ '+esc(t.kit.bname)+' · ':''}Sec ${t.sec} · ${mem.length} คน</small></td><td><small>${esc(br)}</small></td>
           <td><small>${mem.map(m => (m.role?RL[m.role].e:'❔')+' '+esc(m.full||m.name)+(m.claimed===false?' <i>(ยังไม่เข้าเกม)</i>':'')+` <a href="#" data-mv="${esc(m.id)}" title="เอาออก">✕</a>`).join('<br>')||'–'}</small></td>
-          <td>${t.submitted?'✅ ส่งแล้ว':t.filled+'/'+t.required}</td><td>${s.cons==null?'–':s.cons+'% ('+t.right+'/'+t.guesses+')'}</td><td>${t.votes}</td><td><button class="btn sec sm" data-view="${t.id}">ดู</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="sub">ยังไม่มีทีม</td></tr>'}</table></div></div>
+          <td>${t.submitted?'✅ ส่งแล้ว':t.filled+'/'+t.required}</td><td>${s.cons==null?'–':s.cons+'% ('+t.right+'/'+t.guesses+')'}</td><td>${t.votes}</td><td>${s.judge==null?'–':s.judge+'/100'}</td><td><button class="btn sec sm" data-view="${t.id}">ดู / ให้คะแนน</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="sub">ยังไม่มีทีม</td></tr>'}</table></div></div>
     <div class="card"><h2>ยังไม่มีทีม (${U.length})${H.sec?'':''}</h2><p class="sub">นักศึกษาที่ยังไม่ถูกจัดเข้าทีม · ✔ = ผ่านเกาะที่ 1 แล้ว · เลือกทีมเพื่อย้ายเข้าได้เลย</p>
       <div style="max-height:340px;overflow:auto"><table class="t">${U.map(u => `<tr><td>${u.passed?'✔':''}</td><td><small>${esc(u.id)}</small></td><td>${esc(u.full)} <small>S${u.sec}</small></td>
         <td><select data-um="${esc(u.id)}"><option value="">ย้ายเข้าทีม…</option>${b.teams.filter(t=>t.sec===u.sec).map(t=>`<option value="${t.id}">${esc(t.name||t.kit.bname||('ทีม '+t.id))}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td class="sub">ทุกคนมีทีมแล้ว 🎉</td></tr>'}</table></div></div>
-    <div class="card"><h2>อันดับทีม (เฉพาะทีมที่ส่งแล้ว)</h2><p class="sub">คะแนนทีม = ความครบ 30% + เพื่อนทาย Archetype ถูก 50% + โหวต 20%</p>
-      <table class="t"><tr><th>#</th><th>แบรนด์</th><th>ครบ</th><th>ทายถูก</th><th>โหวต</th><th>คะแนน</th></tr>${ranked.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.kit.bname)} <small>(${AR[t.kit.core]?AR[t.kit.core].en:''})</small></td><td>${t.fill}%</td><td>${t.cons==null?'–':t.cons+'%'}</td><td>${t.votes}</td><td><b>${t.score}</b></td></tr>`).join('') || '<tr><td colspan="6" class="sub">ยังไม่มี</td></tr>'}</table></div>
-    <div class="card"><h2>นักศึกษา (${M.filter(m=>!m.tester).length} คน)</h2><p class="sub">คะแนนรายคน (เต็ม 300) = อุ่นเครื่อง 100 + ทายบูธถูก (บูธละ 10 สูงสุด 100) + ทำส่วนของบทบาทตัวเองครบ 100</p>
-      <div style="overflow-x:auto"><table class="t"><tr><th>รหัส</th><th>ชื่อ</th><th>บทบาท</th><th>อุ่นเครื่อง</th><th>ทาย</th><th>โหวต</th><th>รวม</th></tr>
-      ${M.map(m => { const p = personal(m, b.teams); return `<tr><td><small>${esc(m.id)}</small></td><td>${esc(m.full||m.name)}<br><small>${esc(m.name)}</small></td><td>${m.role?RL[m.role].t+(p.roleDone?' ✅':''):'–'}</td><td>${m.warm??'–'}</td><td>${m.right}/${m.guesses}</td><td>${m.voted?'✅':''}</td><td><b>${p.total}</b></td></tr>`; }).join('')}</table></div></div>`;
+    <div class="card"><h2>อันดับทีม (เฉพาะทีมที่ส่งแล้ว)</h2><p class="sub">คะแนนทีม = คะแนนอาจารย์ 50% + เพื่อนทาย Archetype ถูก 25% + โหวต 25% · กด “ดู / ให้คะแนน” ที่ตารางทีมเพื่อให้คะแนนงาน</p>
+      <table class="t"><tr><th>#</th><th>แบรนด์</th><th>อาจารย์</th><th>ทายถูก</th><th>โหวต</th><th>คะแนน</th></tr>${ranked.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.kit.bname)} <small>(${AR[t.kit.core]?AR[t.kit.core].en:''})</small></td><td>${t.judge==null?'–':t.judge}</td><td>${t.cons==null?'–':t.cons+'%'}</td><td>${t.votes}</td><td><b>${t.score}</b></td></tr>`).join('') || '<tr><td colspan="6" class="sub">ยังไม่มี</td></tr>'}</table></div>
+    <div class="card"><h2>นักศึกษา (${M.filter(m=>!m.tester).length} คน)</h2><p class="sub">คะแนนรายคน (เต็ม 300) = อุ่นเครื่อง 100 (ตรวจอัตโนมัติ) + ทายบูธถูก 100 (บูธละ 10 ตรวจอัตโนมัติ) + คะแนนงานทีม 100 (อาจารย์ 70 + โหวต 30 · ทุกคนในทีมได้เท่ากัน)</p>
+      <div style="overflow-x:auto"><table class="t"><tr><th>รหัส</th><th>ชื่อ</th><th>บทบาท</th><th>อุ่นเครื่อง</th><th>ทาย</th><th>งานทีม</th><th>รวม</th></tr>
+      ${M.map(m => { const p = personal(m, b.teams); return `<tr><td><small>${esc(m.id)}</small></td><td>${esc(m.full||m.name)}<br><small>${esc(m.name)}</small></td><td>${m.role?RL[m.role].t+(p.roleDone?' ✅':''):'–'}</td><td>${m.warm??'–'}</td><td>${m.right}/${m.guesses}</td><td>${p.work==null?'–':p.work}</td><td><b>${p.total}</b></td></tr>`; }).join('')}</table></div></div>`;
   $('#hoOpen').onclick = async () => { const on = !b.open; if(on && !confirm('เปิดเกาะที่ 2 ให้นักศึกษาเข้าได้เลยไหมคะ?')) return; try{ await rpc('gs_b_host_open', {p_pin:H.pin, p_on:on}); await hostLoad(); toast(on?'🔓 เปิดเกาะแล้ว':'🔒 ปิดเกาะแล้ว'); }catch(e){ toast(e.message); } };
   $$('[data-st]').forEach(x => x.onclick = async () => { try{ await rpc('gs_b_host_stage', {p_pin:H.pin, p_stage:x.dataset.st}); await hostLoad(); }catch(e){ toast(e.message); } });
   $$('[data-rn]').forEach(x => x.onclick = async e => { e.preventDefault(); const t = b.teams.find(y => y.id===+x.dataset.rn); const n = prompt('ชื่อทีมใหม่', t.name||t.kit.bname||''); if(n==null) return;
@@ -608,7 +613,16 @@ function hostRender(){
   $$('[data-sec]').forEach(x => x.onclick = () => { H.sec = +x.dataset.sec; hostRender(); });
   $$('[data-view]').forEach(x => x.onclick = () => { const t = b.teams.find(y => y.id===+x.dataset.view); const k = t.kit;
     openModal(`<div style="display:flex;justify-content:flex-end"><button class="btn sec sm" onclick="closeModal()">✕ ปิด</button></div>${brandCard(k,{full:true})}
-      <div class="card" style="margin-top:10px"><p class="sub"><b>Archetype:</b> ${AR[k.core]?AR[k.core].en:'–'} ${AR[k.second]?' / '+AR[k.second].en:''}<br><b>Insight:</b> ${[k.insight1,k.insight2,k.insight3].filter(Boolean).map(esc).join(' · ')||'–'}<br><b>บุคลิก:</b> ${esc(k.traits||'–')}</p></div>`); });
+      <div class="card" style="margin-top:10px"><p class="sub"><b>Archetype:</b> ${AR[k.core]?AR[k.core].en:'–'} ${AR[k.second]?' / '+AR[k.second].en:''}<br><b>Insight:</b> ${[k.insight1,k.insight2,k.insight3].filter(Boolean).map(esc).join(' · ')||'–'}<br><b>บุคลิก:</b> ${esc(k.traits||'–')}</p></div>
+      <div class="card" style="margin-top:10px"><h2>⭐ ให้คะแนนงานทีม</h2>
+        ${[['a','กลยุทธ์ (กลุ่มเป้าหมาย · Insight · Archetype เหมาะกับโจทย์)',30],['b','แนวคิดและเรื่องเล่า (Story · ชื่อ · Tagline)',30],['c','งานออกแบบ (สี · ฟอนต์ · โลโก้ เข้ากับ Archetype)',30],['d','ความครบถ้วนและการนำเสนอ',10]].map(([f,l,mx]) => `<div class="lbl">${l} <small>(0–${mx})</small></div><input type="number" inputmode="numeric" min="0" max="${mx}" id="j_${f}" value="${t.judge?t.judge[f]:''}" placeholder="0–${mx}">`).join('')}
+        <div class="lbl">หมายเหตุ (ไม่บังคับ)</div><input type="text" id="j_note" maxlength="500" value="${esc(t.judge?t.judge.note||'':'')}">
+        <p class="sub" id="j_sum" style="margin-top:8px"></p><button class="btn gold full" id="j_save">บันทึกคะแนน</button><p class="err" id="j_err"></p></div>`);
+    const sum = () => { const v = ['a','b','c','d'].map(f => +($('#j_'+f).value||0)); $('#j_sum').textContent = 'รวม '+v.reduce((x,y)=>x+y,0)+' / 100'; };
+    ['a','b','c','d'].forEach(f => $('#j_'+f).oninput = sum); sum();
+    $('#j_save').onclick = async () => { const v = ['a','b','c','d'].map(f => $('#j_'+f).value);
+      if(v.some(x => x==='' || isNaN(+x))) return $('#j_err').textContent = 'กรอกคะแนนให้ครบ 4 ช่อง';
+      try{ await rpc('gs_b_host_judge', {p_pin:H.pin, p_team:t.id, p_a:+v[0], p_b:+v[1], p_c:+v[2], p_d:+v[3], p_note:$('#j_note').value}); closeModal(); await hostLoad(); toast('บันทึกคะแนนแล้ว'); }catch(e){ $('#j_err').textContent = e.message; } }; });
   $('#hoCsv').onclick = hostCsv; $('#hoPod').onclick = () => hostPodium(ranked);
   $('#hoReset').onclick = async () => { if(!confirm('ล้างทีม คำตอบ การทาย และโหวตของเกาะที่ 2 ทั้งหมด? ย้อนกลับไม่ได้ · ควรดาวน์โหลด CSV ก่อน')) return; try{ await rpc('gs_b_host_reset', {p_pin:H.pin}); await hostLoad(); }catch(e){ toast(e.message); } };
 }
@@ -616,9 +630,9 @@ function hostPodium(r){ const p = (t,i,h) => t ? `<div style="height:${h}px;bord
   openModal(`<h1 style="text-align:center">🏆 Brand Expo${H.sec?' · Section '+H.sec:''}</h1><div class="pod">${p(r[1],1,200)}${p(r[0],0,250)}${p(r[2],2,180)}</div><div style="text-align:center"><button class="btn" onclick="closeModal()">ปิด</button></div>`); leaves(); }
 function hostCsv(){
   const b = H.b, q = v => '"'+String(v ?? '').replace(/"/g,'""')+'"';
-  const head = ['รหัสนักศึกษา','ชื่อ-สกุล','ชื่อเล่น','Section','ทีม/แบรนด์','รหัสทีม','บทบาท','อุ่นเครื่อง (100)','ทายบูธถูก','ทายทั้งหมด','คะแนนทายบูธ (100)','ทำส่วนบทบาทครบ (100)','โหวตแล้ว','คะแนนรวม (300)','คะแนนทีม'];
+  const head = ['รหัสนักศึกษา','ชื่อ-สกุล','ชื่อเล่น','Section','ทีม/แบรนด์','รหัสทีม','บทบาท','อุ่นเครื่อง (100)','ทายบูธถูก','ทายทั้งหมด','คะแนนทายบูธ (100)','คะแนนงานทีม (100)','คะแนนอาจารย์ (100)','โหวตแล้ว','คะแนนรวม (300)','คะแนนทีม (จัดอันดับ)'];
   const rows = b.members.filter(m => !m.tester).map(m => { const t = b.teams.find(x => x.id===m.team), p = personal(m, b.teams);
-    return [m.id, m.full, m.name, m.sec, t?(t.name||t.kit.bname||''):'', t?t.code:'', m.role?RL[m.role].t:'', m.warm??0, m.right, m.guesses, p.guess, p.roleDone?100:0, m.voted?'ใช่':'', p.total, t&&t.submitted?hostScore(t).score:''].map(q).join(','); });
+    return [m.id, m.full, m.name, m.sec, t?(t.name||t.kit.bname||''):'', t?t.code:'', m.role?RL[m.role].t:'', m.warm??0, m.right, m.guesses, p.guess, p.work??'', t&&jTotal(t)!=null?jTotal(t):'', m.voted?'ใช่':'', p.total, t&&t.submitted?hostScore(t).score:''].map(q).join(','); });
   const blob = new Blob(['﻿'+[head.map(q).join(',')].concat(rows).join('\r\n')], {type:'text/csv;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'brand-expo-scores.csv'; a.click();
 }

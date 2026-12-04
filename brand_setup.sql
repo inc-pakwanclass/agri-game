@@ -49,6 +49,7 @@ create table if not exists gs_b_votes (
 
 alter table gs_b_members add column if not exists claimed boolean not null default true;   -- false = เพื่อนเพิ่มชื่อให้ แต่เจ้าตัวยังไม่ได้เข้าเกม
 alter table gs_b_state alter column stage set default 'team';
+alter table gs_b_teams add column if not exists judge jsonb;   -- คะแนนจากอาจารย์ {a,b,c,d,note}
 
 alter table gs_b_state   enable row level security;
 alter table gs_b_teams   enable row level security;
@@ -401,7 +402,7 @@ begin
   return jsonb_build_object('open', gs_b_open(), 'stage', gs_b_stage(),
     'teams', (select coalesce(jsonb_agg(jsonb_build_object(
         'id', t.id, 'sec', t.sec, 'code', t.code, 'name', t.name, 'brief', t.brief, 'kit', t.kit, 'by', t.kit_by,
-        'submitted', t.submitted_at,
+        'submitted', t.submitted_at, 'judge', t.judge,
         'filled', (select count(*) from unnest(gs_b_required()) f where gs_b_filled(t.kit, f)),
         'required', array_length(gs_b_required(), 1),
         'guesses', (select count(*) from gs_b_guesses g where g.team_id = t.id),
@@ -418,6 +419,15 @@ begin
       ) order by m.sec, m.team_id, m.pid), '[]') from gs_b_members m));
 end $$;
 
+-- อาจารย์ให้คะแนนงานทีม: a=กลยุทธ์ /30 · b=แนวคิดและเรื่องเล่า /30 · c=งานออกแบบ /30 · d=การนำเสนอ /10
+create or replace function gs_b_host_judge(p_pin text, p_team int, p_a int, p_b int, p_c int, p_d int, p_note text default '') returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
+  if p_a not between 0 and 30 or p_b not between 0 and 30 or p_c not between 0 and 30 or p_d not between 0 and 10 then raise exception 'คะแนนเกินช่วงที่กำหนด'; end if;
+  update gs_b_teams set judge = jsonb_build_object('a', p_a, 'b', p_b, 'c', p_c, 'd', p_d, 'note', left(coalesce(p_note,''), 500)) where id = p_team;
+  if not found then raise exception 'ไม่พบทีม'; end if; return true;
+end $$;
+
 create or replace function gs_b_host_reset(p_pin text) returns boolean language plpgsql security definer set search_path = public as $$
 begin
   if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
@@ -431,8 +441,8 @@ revoke all on function gs_b_open(), gs_b_stage(), gs_b_fields(text), gs_b_requir
   gs_b_team(text), gs_b_set(text,text,jsonb), gs_b_submit(text), gs_b_warm(text,jsonb), gs_b_booths(text), gs_b_guess(text,int,text),
   gs_b_vote(text,int), gs_b_host_open(text,boolean), gs_b_host_stage(text,text), gs_b_board(text), gs_b_host_reset(text),
   gs_b_passed(text), gs_b_hid(text), gs_b_need_play(), gs_b_team_create(text,text), gs_b_team_rename(text,text), gs_b_roster(text), gs_b_team_add(text,text), gs_b_team_remove(text,text),
-  gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text) from public;
-grant execute on function gs_b_status(), gs_b_join(text,text,text), gs_b_team_create(text,text), gs_b_team_rename(text,text), gs_b_roster(text), gs_b_team_add(text,text), gs_b_team_remove(text,text), gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text), gs_b_team_join(text,text), gs_b_role(text,text),
+  gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text), gs_b_host_judge(text,int,int,int,int,int,text) from public;
+grant execute on function gs_b_status(), gs_b_join(text,text,text), gs_b_team_create(text,text), gs_b_team_rename(text,text), gs_b_roster(text), gs_b_team_add(text,text), gs_b_team_remove(text,text), gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text), gs_b_host_judge(text,int,int,int,int,int,text), gs_b_team_join(text,text), gs_b_role(text,text),
   gs_b_draw(text,int), gs_b_team(text), gs_b_set(text,text,jsonb), gs_b_submit(text), gs_b_warm(text,jsonb), gs_b_booths(text),
   gs_b_guess(text,int,text), gs_b_vote(text,int), gs_b_host_open(text,boolean), gs_b_host_stage(text,text), gs_b_board(text),
   gs_b_host_reset(text) to anon, authenticated;
