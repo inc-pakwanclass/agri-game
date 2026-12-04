@@ -144,7 +144,7 @@ table.t th{font-size:12px;color:var(--muted);font-weight:600}
 <!-- NO TEAM -->
 <section id="vTeam" class="hidden">
   <header class="top"><div class="logo">🤝</div><h1>รวมทีมเอเจนซี่</h1><p class="sub" id="tHello"></p></header>
-  <div class="card"><h2>ตั้งทีมใหม่</h2><p class="sub" style="margin-bottom:12px">ตั้งชื่อทีม แล้วจิ้มชื่อเพื่อนเข้าทีมได้เลย (3–6 คน)</p>
+  <div class="card"><h2>ตั้งทีมใหม่</h2><p class="sub" style="margin-bottom:12px">ตั้งชื่อทีม แล้วจิ้มชื่อเพื่อนเข้าทีมได้เลย (3–15 คน)</p>
     <input type="text" id="tName" maxlength="24" autocomplete="off" placeholder="ชื่อทีม เช่น กรีนทันใจ">
     <button class="btn gold full" id="tNew" style="margin-top:12px">✨ สร้างทีม</button><p class="err" id="tErr"></p></div>
   <div class="card" style="text-align:center"><h2>เพื่อนตั้งทีมไว้แล้ว?</h2><p class="sub">ให้เพื่อนจิ้มชื่อคุณเข้าทีม หน้านี้จะเปลี่ยนให้เองภายในไม่กี่วินาที</p></div>
@@ -333,7 +333,7 @@ function teamDraw(force){
   box.innerHTML = `<h2>ทีมของเรา</h2>
     <div class="lbl">ชื่อทีม</div><div class="row" style="flex-wrap:nowrap"><input type="text" id="tmName" maxlength="24" ${locked?'disabled':''} value="${esc(S.team.name||'')}" placeholder="ตั้งชื่อทีม"><button class="btn sm" id="tmSave" ${locked?'disabled':''}>บันทึก</button></div>
     <p class="err" id="tmErr"></p>
-    <div class="lbl" style="margin-top:8px">สมาชิก ${n}/6 ${n<3?'<span class="sub" style="font-size:12.5px">· ต้องมีอย่างน้อย 3 คน</span>':'✅'}</div>
+    <div class="lbl" style="margin-top:8px">สมาชิก ${n}/15 ${n<3?'<span class="sub" style="font-size:12.5px">· ต้องมีอย่างน้อย 3 คน</span>':'✅'}</div>
     <div>${S.members.map(m => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:7px 0;border-bottom:1px solid var(--line)"><span><b>${esc(m.name)}</b>${m.id===ME.id?' (คุณ)':''}${m.claimed===false?' <small class="sub">· ยังไม่เข้าเกม</small>':''}</span>
       ${locked ? '' : (m.id===ME.id ? `<button class="btn sec sm" data-rm="${m.h}">ออกจากทีม</button>` : (m.claimed===false ? `<button class="btn sec sm" data-rm="${m.h}">✕ เอาออก</button>` : ''))}</div>`).join('')}</div>
     ${locked ? '<p class="sub" style="margin-top:8px">ทีมนี้ส่งแบรนด์แล้ว แก้สมาชิกไม่ได้</p>' : ''}`;
@@ -349,7 +349,7 @@ function rosterDraw(){
   const q = R.q.trim().toLowerCase(), mine = S.team && S.team.id;
   const rows = R.list.filter(r => !r.me && (!q || r.name.toLowerCase().includes(q)));
   const sig = JSON.stringify([q, rows.map(r=>[r.h,r.team,r.passed]), mine]); if(sig===R.sig2) return; R.sig2 = sig;
-  const full = S.members.length>=6;
+  const full = S.members.length>=15;
   el.innerHTML = rows.map(r => { const inMine = r.team && r.team===mine, other = r.team && !inMine;
     return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:8px 0;border-bottom:1px solid var(--line);${other?'opacity:.55':''}">
       <span>${esc(r.name)}${r.passed?'':' <small class="sub">· ยังไม่ผ่านเกาะ 1</small>'}</span>

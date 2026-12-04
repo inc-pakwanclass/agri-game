@@ -193,7 +193,7 @@ begin
     if x.team_id = t.id then return true; end if;
     raise exception 'คนนี้มีทีมอยู่แล้ว · ให้เพื่อนกด “ออกจากทีม” ก่อนนะ';
   end if;
-  if (select count(*) from gs_b_members where team_id = t.id) >= 6 then raise exception 'ทีมเต็มแล้ว (6 คน)'; end if;
+  if (select count(*) from gs_b_members where team_id = t.id) >= 15 then raise exception 'ทีมเต็มแล้ว (15 คน)'; end if;
   if found then update gs_b_members set team_id = t.id, role = null where pid = c.id;
   else insert into gs_b_members (pid, name, full_name, sec, team_id, claimed) values (c.id, left(c.full_name, 20), c.full_name, c.sec, t.id, false);
   end if;
@@ -223,7 +223,7 @@ begin
   if not found then raise exception 'ไม่พบรหัสทีมนี้'; end if;
   if t.sec <> m.sec then raise exception 'ทีมนี้อยู่คนละ Section'; end if;
   if t.submitted_at is not null then raise exception 'ทีมนี้ส่งแบรนด์ไปแล้ว'; end if;
-  if (select count(*) from gs_b_members where team_id = t.id) >= 6 then raise exception 'ทีมนี้เต็มแล้ว (6 คน)'; end if;
+  if (select count(*) from gs_b_members where team_id = t.id) >= 15 then raise exception 'ทีมนี้เต็มแล้ว (15 คน)'; end if;
   if m.team_id is not null then
     select * into old from gs_b_teams where id = m.team_id;
     if old.submitted_at is not null then raise exception 'ทีมเดิมของคุณส่งแบรนด์ไปแล้ว ย้ายทีมไม่ได้'; end if;
@@ -377,7 +377,7 @@ begin
     select * into t from gs_b_teams where id = p_team; if not found then raise exception 'ไม่พบทีม'; end if;
     select * into c from gs_class where id = p_pid; if not found then raise exception 'ไม่พบนักศึกษา'; end if;
     if c.sec <> t.sec then raise exception 'คนละ Section'; end if;
-    if (select count(*) from gs_b_members where team_id = t.id and pid <> p_pid) >= 6 then raise exception 'ทีมเต็มแล้ว (6 คน)'; end if;
+    if (select count(*) from gs_b_members where team_id = t.id and pid <> p_pid) >= 15 then raise exception 'ทีมเต็มแล้ว (15 คน)'; end if;
     if found and x.pid is not null then update gs_b_members set team_id = t.id, role = null where pid = p_pid;
     else insert into gs_b_members (pid, name, full_name, sec, team_id, claimed) values (c.id, left(c.full_name, 20), c.full_name, c.sec, t.id, false); end if;
   end if;
