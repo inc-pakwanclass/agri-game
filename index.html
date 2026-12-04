@@ -358,6 +358,7 @@ canvas{image-rendering:pixelated}
       <div><h1>🌾 Agri Story Studio</h1><div class="muted" id="hUrl"></div></div>
       <div class="phases" id="phaseBtns"></div>
       <button class="gatebtn" id="hOpen" type="button">…</button>
+      <div class="phases" id="hSecGate"></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:14px">
       <div class="statrow" id="hStats"></div>
@@ -566,6 +567,7 @@ const Demo = (() => {
     async hostChatLog(pin){ const db=load(); return {on:db.chatOn, msgs:db.chat.map(c => ({i:c.i, sec:c.group, m:c.m, t:new Date(c.t).toTimeString().slice(0,5), n:c.name, full:(db.players[c.id]||{}).full||'', pid:c.id}))}; },
     async hostChatSet(pin, on){ const db=load(); db.chatOn=on; save(db); return on; },
     async hostOpenSet(pin, on){ return true; },
+    async hostSecSet(pin, sec, on){ return []; },
     async hostChatDel(pin, i){ const db=load(); db.chat=db.chat.filter(c=>c.i!==i); save(db); return true; },
     async submitStage(id, stage, items, points){ const db=load(); const p=db.players[id]; if(!p) throw new Error('ไม่พบผู้เล่น');
       if(p.stages[stage]) return {ok:true, dup:true, player:playerPublic(p)};
@@ -630,6 +632,7 @@ const API = LIVE ? {
     ME.slot = r.player.slot; store.set('asg_me', ME); return r; },
   hostChatLog: pin => rpc('gs_host_chatlog', {p_pin:pin}, false),
   hostChatSet: (pin, on) => rpc('gs_host_chat', {p_pin:pin, p_on:on}),
+  hostSecSet: (pin, sec, on) => rpc('gs_host_sec', {p_pin:pin, p_sec:sec, p_on:on}),
   hostOpenSet: (pin, on) => rpc('gs_host_open', {p_pin:pin, p_on:on}),
   hostChatDel: (pin, i) => rpc('gs_host_chatdel', {p_pin:pin, p_id:i}),
 } : Demo;
@@ -2099,6 +2102,9 @@ function startHost(){
     $('#rsYes').onclick = async () => { await API.hostReset(HOST.pin); closeModal(); hostRefresh(); }; };
   $('#hOpen').onclick = async () => { if(HOST.open===undefined) return;
     try{ HOST.open = await API.hostOpenSet(HOST.pin, !HOST.open); hostGate(); toast(HOST.open ? 'เปิดเกมให้นักศึกษาแล้ว' : 'ปิดเกมแล้ว นักศึกษาเข้าไม่ได้'); }catch(e){ toast(e.message); } };
+  $('#hSecGate').onclick = async e => { const b = e.target.closest('button[data-s]'); if(!b) return;
+    const sec = Number(b.dataset.s), on = (HOST.closedSecs||[]).includes(sec);
+    try{ HOST.closedSecs = await API.hostSecSet(HOST.pin, sec, on); hostGate(); toast(on ? 'เปิดเกมให้ Section '+sec+' แล้ว' : 'ปิดเกม Section '+sec+' แล้ว'); }catch(e){ toast(e.message); } };
   $('#hChatTog').onclick = async () => { try{ HOST.chatOn = await API.hostChatSet(HOST.pin, !HOST.chatOn); hostChat(); }catch(e){ toast(e.message); } };
   $('#hChat').onclick = async e => { const b = e.target.closest('button[data-del]'); if(!b) return;
     try{ await API.hostChatDel(HOST.pin, Number(b.dataset.del)); hostChat(); }catch(err){ toast(err.message); } };
@@ -2107,12 +2113,14 @@ function startHost(){
 async function hostRefresh(){
   let b; try{ b = await API.getBoard(HOST.pin); }catch(e){ return; } HOST.board = b;
   document.querySelectorAll('#phaseBtns button').forEach(x => x.classList.toggle('on', x.dataset.k===b.phase));
-  HOST.open = LIVE ? b.open : true; hostGate();
+  HOST.open = LIVE ? b.open : true; HOST.closedSecs = b.closed_secs || []; hostGate();
   const others = {}; (b.pos||[]).forEach(o => others[o.id]=o); HOST.pos = others;
   hostRender(); hostChat();
   try{ HOST.teams = await API.teams(); }catch(e){ HOST.teams = []; } hostTeams();
 }
 function hostGate(){
+  const sg = $('#hSecGate');
+  if(sg) sg.innerHTML = LIVE ? [1,2].map(n => { const c = (HOST.closedSecs||[]).includes(n); return `<button data-s="${n}" class="${c?'':'on'}">${c?'🔒':'🔓'} Sec ${n}</button>`; }).join('') : '';
   const b = $('#hOpen'); if(!b) return;
   if(!LIVE){ b.classList.add('hidden'); return; }
   b.disabled = HOST.open === undefined;

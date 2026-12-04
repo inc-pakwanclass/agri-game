@@ -12,6 +12,7 @@ create table if not exists gs_state (
 );
 insert into gs_state (id) values (1) on conflict do nothing;
 alter table gs_state add column if not exists chat boolean not null default true;   -- เปิด/ปิดแชทจากหน้า Host
+alter table gs_state add column if not exists closed_secs int[] not null default '{}';  -- Section ที่อาจารย์ปิดแยก (เช่น {2})
 alter table gs_state add column if not exists open boolean not null default false;  -- เปิด/ปิดเกมให้นักศึกษา (ค่าเริ่มต้น: ปิด · อาจารย์ยังเข้าได้ด้วย PIN)
 
 -- รายชื่อนักศึกษา (นำเข้าด้วยไฟล์ roster.sql) · ถ้าตารางนี้ว่าง ระบบจะรับรหัส 10 หลักใดก็ได้
@@ -85,11 +86,13 @@ $$ select exists(select 1 from gs_state where id = 1 and pin = coalesce(p_pin,''
 
 -- ---------- player API ----------
 create or replace function gs_get_state() returns jsonb language sql stable security definer set search_path = public as
-$$ select jsonb_build_object('phase', gs_phase(), 'open', (select open from gs_state where id = 1)) $$;
+$$ select jsonb_build_object('phase', gs_phase(), 'open', (select open from gs_state where id = 1), 'closed_secs', (select closed_secs from gs_state where id = 1)) $$;
 
 -- ใครเล่นได้บ้าง: ถ้าเกมปิดอยู่ เล่นได้เฉพาะอาจารย์ (id 'teacher' ที่เข้าด้วย PIN) · รหัสทดสอบ 9999 ก็เข้าไม่ได้
 create or replace function gs_can_play(p_id text) returns boolean language sql stable security definer set search_path = public as
-$$ select p_id = 'teacher' or coalesce((select open from gs_state where id = 1), false) $$;
+$$ select p_id = 'teacher' or (
+     coalesce((select open from gs_state where id = 1), false)
+     and not coalesce((select coalesce((select grp from gs_players where id = p_id), (select sec from gs_class where id = p_id)) = any(closed_secs) from gs_state where id = 1), false)) $$;
 
 create or replace function gs_register(p_id text, p_name text, p_grp int, p_av jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -288,7 +291,7 @@ $$ select gs_pitch_json(p) from gs_pitches p where p.pid = p_id $$;
 create or replace function gs_board(p_pin text) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare host boolean := gs_is_host(p_pin); res jsonb;
 begin
-  res := jsonb_build_object('phase', gs_phase(), 'open', (select open from gs_state where id = 1));
+  res := jsonb_build_object('phase', gs_phase(), 'open', (select open from gs_state where id = 1), 'closed_secs', (select closed_secs from gs_state where id = 1));
   if host then
     res := res || jsonb_build_object(
       'players', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'slot', slot, 'name', name, 'full', full_name, 'group', grp, 'team', team, 'av', av, 'items', items, 'stages', stages, 'bonus', bonus, 'points', points)), '[]'::jsonb) from gs_players),
@@ -318,6 +321,17 @@ create or replace function gs_host_open(p_pin text, p_on boolean) returns boolea
 begin
   if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
   update gs_state set open = p_on where id = 1; return p_on;
+end $$;
+
+-- ปิด/เปิดเกมแยกรายกลุ่ม Section (อาจารย์เท่านั้น)
+create or replace function gs_host_sec(p_pin text, p_sec int, p_on boolean) returns int[] language plpgsql security definer set search_path = public as $$
+declare r int[];
+begin
+  if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
+  update gs_state set closed_secs = case when p_on then array_remove(closed_secs, p_sec)
+    else (select array(select distinct x from unnest(array_append(closed_secs, p_sec)) x)) end
+  where id = 1 returning closed_secs into r;
+  return r;
 end $$;
 
 create or replace function gs_host_chat(p_pin text, p_on boolean) returns boolean language plpgsql security definer set search_path = public as $$
@@ -355,5 +369,5 @@ grant execute on function gs_get_state(), gs_register(text,text,int,jsonb), gs_b
   gs_teams(), gs_my_team(text), gs_submit_design(text,text,text,text), gs_my_design(text), gs_host_designs(text), gs_host_design(text,text),
   gs_submit_stage(text,text,jsonb), gs_submit_pitch(text,jsonb), gs_my_pitch(text), gs_board(text),
   gs_host_check(text), gs_host_phase(text,text), gs_host_reset(text),
-  gs_host_chat(text,boolean), gs_host_chatlog(text), gs_host_chatdel(text,bigint), gs_host_open(text,boolean) to anon, authenticated;
+  gs_host_chat(text,boolean), gs_host_chatlog(text), gs_host_chatdel(text,bigint), gs_host_open(text,boolean), gs_host_sec(text,int,boolean) to anon, authenticated;
 grant execute on function gs_phase(), gs_is_host(text), gs_can_play(text), gs_pitch_json(gs_pitches) to anon, authenticated;
