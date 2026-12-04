@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Brand Expo · เกาะที่ 2 · Agri Story Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@400;500&family=Kanit:wght@400;600&family=Prompt:wght@400;600&family=Sarabun:wght@400;700&family=Chakra+Petch:wght@400;600&family=Sriracha&family=Itim&family=Pridi:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@400;500&family=Kanit:wght@400;600&family=Prompt:wght@400;600&family=Sarabun:wght@400;700&family=Chakra+Petch:wght@400;600&family=Sriracha&family=Itim&family=Pridi:wght@400;600&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <style>
 :root{--bg:#F3F0E3;--card:#FFFEF8;--ink:#2F3A22;--muted:#7A7E6A;--line:#E4E0CC;--sage:#E7EDDD;--accent:#5E7F2E;--accent2:#7A9A3A;--gold:#C9A646;--bad:#B5543C;--blue:#3F6E8C;
@@ -116,6 +116,61 @@ table.t th{font-size:12px;color:var(--muted);font-weight:600}
 .hostbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pod{display:flex;gap:10px;align-items:flex-end;justify-content:center;margin:10px 0}
 .pod div{flex:1;max-width:220px;border-radius:18px 18px 6px 6px;padding:12px;text-align:center;background:#fff;border:1px solid var(--line)}
+/* ================= PIXEL FARM THEME (ให้เข้ากับแผนที่เกาะ) ================= */
+:root{--bg:#2C86C9;--card:#F7E9C4;--ink:#4A2C14;--muted:#7A5A3A;--line:#C9A66B;--sage:#E9D3A0;--accent:#4F8A2B;--accent2:#6DA83A;--gold:#F2B33D;--bad:#B5543C;
+  --head:'Mitr','Noto Sans Thai',sans-serif;--pix:'Pixelify Sans','Mitr',monospace}
+html,body{background:#2C86C9}
+body{background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 4px,transparent 4px 24px),radial-gradient(circle at 50% 30%,#48A7D8 0 30%,#2C86C9 58%,#1E5FA8 100%) fixed}
+header.top h1,header.top .sub{color:#fff;text-shadow:0 2px 0 #1E5FA8}
+header.top h1{font-family:var(--pix);font-weight:700;font-size:30px;letter-spacing:1px}
+.logo{filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+.card,.modal .sheet{border:4px solid #5A3418;border-radius:6px;background:#F7E9C4;box-shadow:inset 0 0 0 3px #E2B979,0 6px 0 #3B220F}
+.modal .sheet{border-radius:6px}
+.modal{background:rgba(20,40,70,.6)}
+h2{color:#4A2C14}
+.pill{border-radius:4px;background:#E9D3A0;border:2px solid #A8743F;color:#4A2C14}
+.btn{border-radius:6px;border:3px solid #2F5A16;background:#6DA83A;color:#fff;box-shadow:0 4px 0 #2F5A16;text-shadow:0 1px 0 rgba(0,0,0,.35);font-family:var(--head);font-weight:500}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #2F5A16}
+.btn.sec{background:#E8C98A;color:#4A2C14;border-color:#8A5A2B;box-shadow:0 4px 0 #8A5A2B;text-shadow:none}
+.btn.sec:active{box-shadow:0 1px 0 #8A5A2B}
+.btn.gold{background:#F2B33D;color:#4A2C14;border-color:#8A5A12;box-shadow:0 4px 0 #8A5A12;text-shadow:none}
+.btn.gold:active{box-shadow:0 1px 0 #8A5A12}
+.btn:disabled{opacity:.5}
+input[type=text],input[type=password],textarea,select{border:3px solid #A8743F;border-radius:4px;background:#FFF8E4}
+input:focus,textarea:focus{border-color:#4A2C14}
+.f-mine input,.f-mine textarea{border-color:#D9A93A;background:#FFF3C8}
+.mine{border-radius:3px;background:#F2B33D;color:#4A2C14}
+.chip,.opt,.role,.ar,.fo,.bt,.mem span,.drop{border:3px solid #C9A66B;border-radius:6px;background:#FFF8E4}
+.chip{border-width:2px;border-radius:4px;box-shadow:0 3px 0 #C9A66B}
+.chip.on,.opt.on,.role.on,.ar.on,.fo.on{background:#CFE8A8;border-color:#2F5A16}
+.chip.on{color:#2F3A22}
+.ar.on2{background:#FBEBC0;border-color:#C98A12}
+.ar.right,.opt.right{background:#6DA83A;border-color:#2F5A16;color:#fff}
+.ar.wrong,.opt.wrong{background:#F3C9BC;border-color:#B5543C}
+.drop{border-style:dashed}
+.tabs{background:rgba(30,95,168,.92);padding:8px 6px 10px;margin:0 -4px 10px;border-bottom:4px solid #12467F}
+.tab{border:3px solid #8A5A2B;border-radius:6px;background:#E8C98A;color:#4A2C14;box-shadow:0 3px 0 #8A5A2B;font-family:var(--head);font-weight:500}
+.tab.on{background:#6DA83A;border-color:#2F5A16;color:#fff;box-shadow:0 3px 0 #2F5A16}
+.tab .dot{border-radius:0;background:#F2B33D;border:1px solid #4A2C14}
+.code{font-family:var(--pix);font-weight:700;border-radius:4px;background:#FFF8E4;border:3px solid #A8743F;color:#4F8A2B}
+.prog{border-radius:0;height:12px;background:#C9A66B;border:2px solid #5A3418}
+.prog i{border-radius:0;background:repeating-linear-gradient(90deg,#6DA83A 0 8px,#4F8A2B 8px 10px)}
+.toast{border-radius:6px;background:#4A2C14;border:3px solid #E2B979;color:#fff}
+.sw input{border:3px solid #A8743F;border-radius:4px}
+.sw input::-webkit-color-swatch{border-radius:0}
+.brief{border-left:8px solid #F2B33D}
+.bcard{border:4px solid #5A3418;border-radius:6px;box-shadow:0 5px 0 #3B220F}
+.bcard .hero img,.bt img{image-rendering:auto}
+.pod div{border-radius:6px 6px 0 0;border:3px solid #5A3418;background:#FFF8E4;font-family:var(--head)}
+table.t th,table.t td{border-bottom:2px solid #E2B979}
+table.t th{color:#7A5A3A}
+.big{filter:drop-shadow(0 4px 0 rgba(0,0,0,.2))}
+.err{color:#9C3A24;font-weight:600}
+.leaf{image-rendering:pixelated}
+#mapBar .btn{display:inline-block}
+#vJoin>p a,#vJoin>div>a,.wrap>p a{color:#fff}
+.card a{color:#2F5A16}
+@media(max-width:520px){.card{border-width:3px}}
 </style>
 </head>
 <body>
@@ -138,7 +193,7 @@ table.t th{font-size:12px;color:var(--muted);font-weight:600}
     <button class="btn full" id="jGo" style="margin-top:14px">เข้าเกาะ →</button>
     <p class="err" id="jErr"></p>
   </div>
-  <p class="sub" style="text-align:center;margin-top:16px"><a href="#host" id="toHost" style="color:var(--muted)">สำหรับอาจารย์</a></p>
+  <p class="sub" style="text-align:center;margin-top:16px"><a href="#host" id="toHost" style="color:#fff;text-shadow:0 1px 0 #1E5FA8">สำหรับอาจารย์</a></p>
 </section>
 
 <!-- NO TEAM -->
