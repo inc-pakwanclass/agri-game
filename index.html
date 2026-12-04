@@ -1566,7 +1566,7 @@ function drawBubble(ctx, x, y, text, a){
    ===================================================================== */
 const ISLANDS = [
   {wk:1, ch:'เกาะที่ 1', topic:'เล่าเรื่อง · คอนเทนต์ · ออกแบบ', game:'Agri Story Studio'},
-  {wk:2, ch:'เกาะที่ 2', topic:'แบรนด์เกษตรและชุมชน'},
+  {wk:2, ch:'เกาะที่ 2', topic:'แบรนด์เกษตรและชุมชน', game:'Brand Expo', url:'brand.html'},
   {wk:3, ch:'เกาะที่ 3', topic:'วางแผนโครงงานสื่อสาร'},
   {wk:4, ch:'เกาะที่ 4', topic:'Pitching ผลงาน'},
   {wk:5, ch:'เกาะที่ 5', topic:'ประเมินผลการสื่อสาร'},
@@ -1611,7 +1611,7 @@ function openArch(){
     cv.addEventListener('pointerdown', e => { const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
       const hit = ARCH.layout.find(L => Math.hypot((x-L.x)/1.7, y-L.y) < 62); if(!hit) return;
       const I = hit.I;
-      if(I.game){ try{ MUSIC.sfx('door'); }catch(_){} ARCH.alive = false; store.set('asg_isl2', I.wk); enterWorld(); }
+      if(I.game){ try{ MUSIC.sfx('door'); }catch(_){} if(I.url){ location.href = I.url; return; } ARCH.alive = false; store.set('asg_isl2', I.wk); enterWorld(); }
       else { try{ MUSIC.sfx('no'); }catch(_){} toast(`🔒 ${I.ch} ยังไม่เปิด · เร็ว ๆ นี้!`, 3200); } });
     cv.addEventListener('pointermove', e => { const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
       const hit = ARCH.layout.findIndex(L => Math.hypot((x-L.x)/1.7, y-L.y) < 62); ARCH.hover = hit; cv.style.cursor = hit>=0 && ARCH.layout[hit].I.game ? 'pointer' : hit>=0 ? 'not-allowed' : 'default'; });
