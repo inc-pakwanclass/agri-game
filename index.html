@@ -2029,11 +2029,18 @@ function showPost(b, pt, quick){
    DESIGN UPLOAD · ออกแบบชิ้นงานจริงด้วยแอปใดก็ได้ แล้วอัปโหลดรูป (1 ชิ้นต่อทีม / ต่อคนที่เล่นเดี่ยว)
    ===================================================================== */
 const PLAT_SIZE = {Instagram:'1080×1350 px (แนวตั้ง 4:5)', Facebook:'1080×1350 px (4:5) หรือ 1080×1080', TikTok:'1080×1920 px (9:16) ภาพปกหรือเฟรมแรก', 'LINE OA':'1040×1040 px (Rich message)', YouTube:'1280×720 px (ภาพปกคลิป 16:9)'};
-function shrinkImage(file, maxSide, q){
+function shrinkImage(file, maxSide, q0){
+  const lim = maxSide>800 ? 1100000 : 110000;   // ต้องไม่เกินที่เซิร์ฟเวอร์รับ (1.2 ล้าน / 1.2 แสนตัวอักษร)
   return new Promise((res, rej) => { const url = URL.createObjectURL(file), im = new Image();
-    im.onload = () => { const k = Math.min(1, maxSide/Math.max(im.width, im.height)), c = document.createElement('canvas');
-      c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); const g = c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url); let d = c.toDataURL('image/jpeg', q); while(d.length > (maxSide>800?1100000:110000) && q > 0.35){ q -= 0.1; d = c.toDataURL('image/jpeg', q); } res(d); };
+    im.onload = () => { URL.revokeObjectURL(url); let side = maxSide, d = '';
+      // ลดคุณภาพก่อน ถ้ายังใหญ่ (หรือเบราว์เซอร์บีบ JPG ไม่ได้) ค่อยลดขนาดภาพลงทีละ 20%
+      for(let tries=0; tries<8; tries++){
+        const k = Math.min(1, side/Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(im.width*k)); c.height = Math.max(1, Math.round(im.height*k));
+        const g = c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        let q = q0; d = c.toDataURL('image/jpeg', q); while(d.length > lim && q > 0.35){ q -= 0.1; d = c.toDataURL('image/jpeg', q); }
+        if(d.length <= lim) break; side = Math.round(side*0.8); }
+      if(d.length > lim) rej(new Error('รูปใหญ่เกินไป ลองเลือกรูปอื่นหรือย่อรูปก่อนอัปโหลด')); else res(d); };
     im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('เปิดไฟล์รูปนี้ไม่ได้ ลองบันทึกเป็น JPG หรือ PNG')); }; im.src = url; });
 }
 async function designStep(b, pt){
