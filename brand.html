@@ -412,6 +412,7 @@ function rosterDraw(){
   $$('[data-add]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await rpc('gs_b_team_add', {p_id:ME.id, p_h:b.dataset.add}); R.sig2=''; await refresh(); await loadRoster(); toast('เพิ่มเข้าทีมแล้ว'); }catch(e){ toast(e.message); b.disabled=false; } });
 }
 
+const ROLE_TAB = {strategist:'s1', copywriter:'s1', designer:'s2', presenter:'send'};
 function renderPane(){
   const P = $('#pane'), k = kit(), locked = S.team.submitted || S.stage==='results';
   if(S.tab==='team') renderTeam(P);
@@ -419,15 +420,17 @@ function renderPane(){
     const b = S.team.brief ? BRIEFS[(S.team.brief-1) % BRIEFS.length] : null, r = myRole();
     P.innerHTML = `
       <div class="card"><h2>เลือกบทบาทของคุณ</h2><p class="sub">แต่ละคนรับผิดชอบช่องของตัวเอง (ช่องสีเหลือง) แต่ทุกคนเห็นและช่วยกันแก้ได้ · ทีม 3 คนให้ Presenter ควบ Copywriter</p>
-        <div class="roles">${ROLES.map(x => `<button class="role ${r===x.k?'on':''}" data-r="${x.k}"><b>${x.e} ${x.t}</b><small>${x.d}</small></button>`).join('')}</div></div>
+        <div class="roles">${ROLES.map(x => `<button class="role ${r===x.k?'on':''}" data-r="${x.k}"><b>${x.e} ${x.t}</b><small>${x.d}</small></button>`).join('')}</div>
+        ${r ? `<button class="btn gold" id="goMine" style="margin-top:12px;width:100%">ไปทำส่วนของฉัน →</button>` : ''}</div>
       <div class="card brief">${b ? `<div class="k">โจทย์ลูกค้าของทีม #${S.team.brief}</div><h2 style="margin-top:4px">${esc(b.t)}</h2><p class="sub"><b>ลูกค้า:</b> ${esc(b.c)}<br><b>ปัญหา:</b> ${esc(b.p)}</p><p class="sub" style="margin-top:8px">💡 โจทย์เป็นแค่จุดตั้งต้น ทีมกำหนดกลุ่มเป้าหมายและมุมเล่าเรื่องเองได้</p>`
         : `<h2>จับฉลากโจทย์ลูกค้า</h2><p class="sub" style="margin-bottom:12px">ทั้งทีมได้โจทย์เดียวกัน กดได้คนเดียวพอ</p><button class="btn gold" id="draw">🎲 จับฉลากโจทย์</button>`}</div>
       <div class="card"><h2>เส้นทางวันนี้</h2><p class="sub">① อุ่นเครื่องทาย Archetype (คนละ 10 ข้อ)<br>② Station 1 กลยุทธ์ → ③ Station 2 Brand Kit<br>④ Presenter ตรวจทานแล้วกดส่งแบรนด์<br>⑤ เมื่ออาจารย์เปิด Brand Expo: เดินทายบูธทีมอื่นอย่างน้อย ${MIN_GUESS} บูธ + โหวต 1 แบรนด์ แล้วกลับได้เลย 🎉</p></div>`;
-    $$('.role').forEach(b => b.onclick = async () => { try{ const first = !myRole(); await rpc('gs_b_role', {p_id:ME.id, p_role:b.dataset.r}); await refresh();
-      // เลือกบทบาทครั้งแรก → พาไปแท็บที่ต้องทำเลย (เปลี่ยนบทบาททีหลังจะไม่เด้ง)
-      const go = {strategist:'s1', copywriter:'s1', designer:'s2', presenter:'send'}[b.dataset.r];
-      if(first && go){ S.tab = go; renderTabs(); toast('ไปส่วนของบทบาทคุณแล้ว ✨'); }
+    $$('.role').forEach(b => b.onclick = async () => { try{ await rpc('gs_b_role', {p_id:ME.id, p_role:b.dataset.r}); await refresh();
+      // กดเลือกบทบาท → พาไปแท็บที่ต้องทำเลย
+      const go = S.me.warm == null ? 'warm' : ROLE_TAB[b.dataset.r];   // ยังไม่ได้อุ่นเครื่อง → ไปอุ่นเครื่องก่อน
+      if(go){ S.tab = go; renderTabs(); toast(go==='warm' ? 'ไปอุ่นเครื่องก่อน แล้วค่อยไปทำส่วนของคุณ ✨' : 'ไปส่วนของบทบาทคุณแล้ว ✨'); }
       renderPane(); }catch(e){ toast(e.message); } });
+    if($('#goMine')) $('#goMine').onclick = () => { S.tab = S.me.warm == null ? 'warm' : (ROLE_TAB[myRole()] || 's1'); renderTabs(); renderPane(); };
     if($('#draw')) $('#draw').onclick = async () => { try{ await rpc('gs_b_draw', {p_id:ME.id, p_n:BRIEFS.length}); await refresh(); renderPane(); leaves(); }catch(e){ toast(e.message); } };
   }
   else if(S.tab==='warm') renderWarm(P);
@@ -552,9 +555,9 @@ function preview(){ if($('#preview')) $('#preview').innerHTML = brandCard(kit(),
 function renderWarm(P){
   if(S.me.warm != null){
     const a = S.warmAns || [], KEYS = S.me.warmkey || [];
-    P.innerHTML = `<div class="card" style="text-align:center"><div class="big">${S.me.warm>=80?'🏆':S.me.warm>=50?'👏':'💪'}</div><h2>อุ่นเครื่องได้ ${S.me.warm} / 100</h2><p class="sub">ดูเฉลยด้านล่าง แล้วไปลุย Station 1 กับทีมได้เลย</p><button class="btn" id="goS1" style="margin-top:12px">ไป Station 1 →</button></div>
+    P.innerHTML = `<div class="card" style="text-align:center"><div class="big">${S.me.warm>=80?'🏆':S.me.warm>=50?'👏':'💪'}</div><h2>อุ่นเครื่องได้ ${S.me.warm} / 100</h2><p class="sub">ดูเฉลยด้านล่าง แล้วไปลุย Station 1 กับทีมได้เลย</p><button class="btn" id="goS1" style="margin-top:12px">ไปทำส่วนของฉัน →</button></div>
       <div class="card">${WARM.map((w,i)=>`<div class="q"><p>${i+1}. ${esc(w.q)}</p>${w.o.map(o=>`<div class="opt ${o===KEYS[i]?'right':(a[i]===o?'wrong':'')}">${AR[o].e} ${AR[o].en} · ${AR[o].th}</div>`).join('')}</div>`).join('')}</div>`;
-    $('#goS1').onclick = () => { S.tab='s1'; renderTabs(); renderPane(); };
+    $('#goS1').onclick = () => { S.tab = myRole() ? ROLE_TAB[myRole()] : 'start'; renderTabs(); renderPane(); };
     return;
   }
   const ans = S.warmAns.length ? S.warmAns : new Array(WARM.length).fill(null);
