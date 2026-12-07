@@ -423,7 +423,11 @@ function renderPane(){
       <div class="card brief">${b ? `<div class="k">โจทย์ลูกค้าของทีม #${S.team.brief}</div><h2 style="margin-top:4px">${esc(b.t)}</h2><p class="sub"><b>ลูกค้า:</b> ${esc(b.c)}<br><b>ปัญหา:</b> ${esc(b.p)}</p><p class="sub" style="margin-top:8px">💡 โจทย์เป็นแค่จุดตั้งต้น ทีมกำหนดกลุ่มเป้าหมายและมุมเล่าเรื่องเองได้</p>`
         : `<h2>จับฉลากโจทย์ลูกค้า</h2><p class="sub" style="margin-bottom:12px">ทั้งทีมได้โจทย์เดียวกัน กดได้คนเดียวพอ</p><button class="btn gold" id="draw">🎲 จับฉลากโจทย์</button>`}</div>
       <div class="card"><h2>เส้นทางวันนี้</h2><p class="sub">① อุ่นเครื่องทาย Archetype (คนละ 10 ข้อ)<br>② Station 1 กลยุทธ์ → ③ Station 2 Brand Kit<br>④ Presenter ตรวจทานแล้วกดส่งแบรนด์<br>⑤ เมื่ออาจารย์เปิด Brand Expo: เดินทายบูธทีมอื่นอย่างน้อย ${MIN_GUESS} บูธ + โหวต 1 แบรนด์ แล้วกลับได้เลย 🎉</p></div>`;
-    $$('.role').forEach(b => b.onclick = async () => { try{ await rpc('gs_b_role', {p_id:ME.id, p_role:b.dataset.r}); await refresh(); renderPane(); }catch(e){ toast(e.message); } });
+    $$('.role').forEach(b => b.onclick = async () => { try{ const first = !myRole(); await rpc('gs_b_role', {p_id:ME.id, p_role:b.dataset.r}); await refresh();
+      // เลือกบทบาทครั้งแรก → พาไปแท็บที่ต้องทำเลย (เปลี่ยนบทบาททีหลังจะไม่เด้ง)
+      const go = {strategist:'s1', copywriter:'s1', designer:'s2', presenter:'send'}[b.dataset.r];
+      if(first && go){ S.tab = go; renderTabs(); toast('ไปส่วนของบทบาทคุณแล้ว ✨'); }
+      renderPane(); }catch(e){ toast(e.message); } });
     if($('#draw')) $('#draw').onclick = async () => { try{ await rpc('gs_b_draw', {p_id:ME.id, p_n:BRIEFS.length}); await refresh(); renderPane(); leaves(); }catch(e){ toast(e.message); } };
   }
   else if(S.tab==='warm') renderWarm(P);
