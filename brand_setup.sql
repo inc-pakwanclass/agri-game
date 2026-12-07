@@ -303,7 +303,7 @@ drop function if exists gs_b_warm(text,jsonb);
 create or replace function gs_b_warm(p_id text, p_ans jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare m gs_b_members := gs_b_me_row(p_id); k text[] := gs_b_warmkey(); s int := 0;
 begin
-  perform gs_b_need_play();
+  -- อุ่นเครื่องทำได้ตั้งแต่ก่อนรวมทีม (ไม่ต้องรอขั้น play) · ปิดเมื่อเปิด Expo แล้วก็ยังดูผลเดิมได้
   if m.warm is null then
     for i in 1..array_length(k,1) loop if (p_ans->>(i-1)) = k[i] then s := s + 10; end if; end loop;
     update gs_b_members set warm = s where pid = p_id;

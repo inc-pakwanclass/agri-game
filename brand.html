@@ -199,10 +199,13 @@ table.t th{color:#7A5A3A}
 <!-- NO TEAM -->
 <section id="vTeam" class="hidden">
   <header class="top"><div class="logo">🤝</div><h1>รวมทีมเอเจนซี่</h1><p class="sub" id="tHello"></p></header>
+  <div id="tWarm"></div>
+  <div id="tTeamCards">
   <div class="card"><h2>ตั้งทีมใหม่</h2><p class="sub" style="margin-bottom:12px">ตั้งชื่อทีม แล้วจิ้มชื่อเพื่อนเข้าทีมได้เลย (3–15 คน)</p>
     <input type="text" id="tName" maxlength="24" autocomplete="off" placeholder="ชื่อทีม เช่น กรีนทันใจ">
     <button class="btn gold full" id="tNew" style="margin-top:12px">✨ สร้างทีม</button><p class="err" id="tErr"></p></div>
   <div class="card" style="text-align:center"><h2>เพื่อนตั้งทีมไว้แล้ว?</h2><p class="sub">ให้เพื่อนจิ้มชื่อคุณเข้าทีม หน้านี้จะเปลี่ยนให้เองภายในไม่กี่วินาที</p></div>
+  </div>
 </section>
 
 <!-- HUB -->
@@ -332,11 +335,17 @@ async function enter(){
 async function refresh(first){
   const r = await rpc('gs_b_team', {p_id:ME.id});
   const stageChanged = S.stage !== r.stage; S.stage = r.stage; S.open = r.open;
-  if(!r.team){ S.team = null; $('#tHello').textContent = 'สวัสดี '+r.me.name+' · Section '+r.me.sec; if($('#vTeam').classList.contains('hidden')) show('vTeam'); return; }
+  if(!r.team){ S.team = null; S.me = r.me; $('#tHello').textContent = 'สวัสดี '+r.me.name+' · Section '+r.me.sec; if($('#vTeam').classList.contains('hidden')) show('vTeam');
+    // อุ่นเครื่องก่อนจับทีม: ยังไม่ได้ทำ → ให้ทำก่อน แล้วค่อยตั้งทีม
+    const needWarm = r.me.warm == null;
+    $('#tTeamCards').style.display = needWarm ? 'none' : '';
+    if(needWarm){ if(!$('#tWarm').querySelector('#warmBox')) renderWarm($('#tWarm')); }
+    else $('#tWarm').innerHTML = `<div class="card" style="text-align:center"><h2>✅ อุ่นเครื่องได้ ${r.me.warm} / 100</h2><p class="sub">ต่อไปมาตั้งทีมกัน</p></div>`;
+    return; }
   const firstHub = !S.team || $('#vHub').classList.contains('hidden');
   S.team = r.team; S.members = r.members; S.me = r.me;
-  if(firstHub){ show('vHub'); S.tab = S.stage==='team' ? 'team' : (S.stage==='expo' ? 'expo' : (S.tab==='team'?firstTab():S.tab)); renderAll(); return; }
-  if(stageChanged){ if(S.stage==='expo'){ S.tab='expo'; toast('🎪 Brand Expo เปิดแล้ว! ไปเดินทายบูธกัน'); } else if(S.stage==='team'){ S.tab='team'; } else if(S.tab==='team' && S.team.name && S.members.length>=3){ S.tab=firstTab(); toast('🚀 เปิดด่านต่อไปแล้ว!'); } renderAll(); return; }
+  if(firstHub){ show('vHub'); S.tab = S.stage==='expo' ? 'expo' : (S.stage==='team' ? firstTab() : (S.tab==='team' ? firstTab() : S.tab)); renderAll(); return; }
+  if(stageChanged){ if(S.stage==='expo'){ S.tab='expo'; toast('🎪 Brand Expo เปิดแล้ว! ไปเดินทายบูธกัน'); } else if(S.stage==='team'){ S.tab=firstTab(); } else if(S.tab==='team' && S.team.name && S.members.length>=3){ S.tab=firstTab(); toast('🚀 เปิดด่านต่อไปแล้ว!'); } renderAll(); return; }
   renderHead(); renderTabs(); if(S.tab==='team') teamRefresh(); else syncFields();
   if(S.tab==='expo' && !$('#modal')) loadBooths();
 }
@@ -349,9 +358,9 @@ function renderHead(){
   $('#hTeamName').textContent = kit().bname ? 'แบรนด์ '+kit().bname : '';
   $('#hMem').innerHTML = S.members.map(m => `<span>${m.role?RL[m.role].e:'❔'} <b>${esc(m.name)}</b>${m.id===ME.id?' (คุณ)':''}${m.role?' · '+RL[m.role].t:''}${m.claimed===false?' <small>(ยังไม่เข้าเกม)</small>':''}</span>`).join('');
 }
-const firstTab = () => (S.me && S.me.warm != null) ? 'start' : 'warm';   // อุ่นเครื่องก่อน แล้วค่อยเลือกบทบาท
+const firstTab = () => (S.me && S.me.warm != null) ? (S.stage==='team' ? 'team' : 'start') : 'warm';   // อุ่นเครื่องก่อน แล้วค่อยเลือกบทบาท
 function tabList(){
-  if(S.stage==='team') return [['team','👥 ทีมของเรา']];
+  if(S.stage==='team') return [['warm','1 อุ่นเครื่อง'],['team','2 รวมทีม']];
   const t = [['team','👥 ทีม'],['warm','1 อุ่นเครื่อง'],['start','2 เริ่มต้น'],['s1','3 กลยุทธ์'],['s2','4 Brand Kit'],['send','5 ส่งแบรนด์']];
   if(S.stage==='expo' || S.stage==='results') t.push(['expo','🎪 Expo']);
   return t;
@@ -556,9 +565,9 @@ function preview(){ if($('#preview')) $('#preview').innerHTML = brandCard(kit(),
 function renderWarm(P){
   if(S.me.warm != null){
     const a = S.warmAns || [], KEYS = S.me.warmkey || [];
-    P.innerHTML = `<div class="card" style="text-align:center"><div class="big">${S.me.warm>=80?'🏆':S.me.warm>=50?'👏':'💪'}</div><h2>อุ่นเครื่องได้ ${S.me.warm} / 100</h2><p class="sub">ดูเฉลยด้านล่าง แล้วไปเลือกบทบาท (ถ้ายังไม่ได้เลือก) และลุยส่วนของตัวเองกับทีมได้เลย</p><button class="btn" id="goS1" style="margin-top:12px">ไปทำส่วนของฉัน →</button></div>
+    P.innerHTML = `<div class="card" style="text-align:center"><div class="big">${S.me.warm>=80?'🏆':S.me.warm>=50?'👏':'💪'}</div><h2>อุ่นเครื่องได้ ${S.me.warm} / 100</h2><p class="sub">ดูเฉลยด้านล่าง แล้วไปต่อกับทีมได้เลย</p><button class="btn" id="goS1" style="margin-top:12px">${S.stage==='team' ? 'ไปรวมทีม →' : 'ไปทำส่วนของฉัน →'}</button></div>
       <div class="card">${WARM.map((w,i)=>`<div class="q"><p>${i+1}. ${esc(w.q)}</p>${w.o.map(o=>`<div class="opt ${o===KEYS[i]?'right':(a[i]===o?'wrong':'')}">${AR[o].e} ${AR[o].en} · ${AR[o].th}</div>`).join('')}</div>`).join('')}</div>`;
-    $('#goS1').onclick = () => { S.tab = myRole() ? ROLE_TAB[myRole()] : 'start'; renderTabs(); renderPane(); };
+    $('#goS1').onclick = () => { S.tab = S.stage==='team' ? 'team' : (myRole() ? ROLE_TAB[myRole()] : 'start'); renderTabs(); renderPane(); };
     return;
   }
   const ans = S.warmAns.length ? S.warmAns : new Array(WARM.length).fill(null);
@@ -570,7 +579,7 @@ function renderWarm(P){
     $$(`#warmBox .opt[data-i="${i}"]`).forEach(x => x.classList.toggle('on', x===b)); upd(); });
   upd();
   $('#wGo').onclick = async () => { const miss = ans.findIndex(x => !x); if(miss>=0) return $('#wErr').textContent = 'ยังไม่ได้ตอบข้อ '+(miss+1);
-    $('#wGo').disabled = true; try{ const r = await rpc('gs_b_warm', {p_id:ME.id, p_ans:ans}); S.me.warm = r.score; S.me.warmkey = r.key; if(r.score>=80) leaves(); renderTabs(); renderPane(); }catch(e){ $('#wErr').textContent = e.message; $('#wGo').disabled = false; } };
+    $('#wGo').disabled = true; try{ const r = await rpc('gs_b_warm', {p_id:ME.id, p_ans:ans}); S.me.warm = r.score; S.me.warmkey = r.key; if(r.score>=80) leaves(); if(S.team){ renderTabs(); renderPane(); } else { await refresh(); } }catch(e){ $('#wErr').textContent = e.message; $('#wGo').disabled = false; } };
 }
 
 /* ---- submit ---- */
@@ -642,7 +651,7 @@ function personal(m, teams){ const t = teams.find(x => x.id===m.team), k = (t&&t
 async function hostLoad(){ H.b = await rpc('gs_b_board', {p_pin:H.pin}); hostRender(); }
 function hostRender(){
   const b = H.b, T = b.teams.filter(t => !H.sec || t.sec===H.sec), M = b.members.filter(m => !H.sec || m.sec===H.sec), U = (b.unassigned||[]).filter(u => !H.sec || u.sec===H.sec);
-  const stages = [['team','⓪ รวมทีม'],['play','① อุ่นเครื่อง + Station 1–2'],['expo','② เปิด Brand Expo'],['results','③ ปิดงาน / ดูผล']];
+  const stages = [['team','⓪ อุ่นเครื่อง + รวมทีม'],['play','① เลือกบทบาท + Station 1–2'],['expo','② เปิด Brand Expo'],['results','③ ปิดงาน / ดูผล']];
   const ranked = T.filter(t => t.submitted).map(t => Object.assign({}, t, hostScore(t))).sort((a,b) => b.score-a.score);
   $('#hoMain').innerHTML = `
     <div class="card"><div class="hostbar">
