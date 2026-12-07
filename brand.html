@@ -335,8 +335,8 @@ async function refresh(first){
   if(!r.team){ S.team = null; $('#tHello').textContent = 'สวัสดี '+r.me.name+' · Section '+r.me.sec; if($('#vTeam').classList.contains('hidden')) show('vTeam'); return; }
   const firstHub = !S.team || $('#vHub').classList.contains('hidden');
   S.team = r.team; S.members = r.members; S.me = r.me;
-  if(firstHub){ show('vHub'); S.tab = S.stage==='team' ? 'team' : (S.stage==='expo' ? 'expo' : (S.tab==='team'?'start':S.tab)); renderAll(); return; }
-  if(stageChanged){ if(S.stage==='expo'){ S.tab='expo'; toast('🎪 Brand Expo เปิดแล้ว! ไปเดินทายบูธกัน'); } else if(S.stage==='team'){ S.tab='team'; } else if(S.tab==='team' && S.team.name && S.members.length>=3){ S.tab='start'; toast('🚀 เปิดด่านต่อไปแล้ว!'); } renderAll(); return; }
+  if(firstHub){ show('vHub'); S.tab = S.stage==='team' ? 'team' : (S.stage==='expo' ? 'expo' : (S.tab==='team'?firstTab():S.tab)); renderAll(); return; }
+  if(stageChanged){ if(S.stage==='expo'){ S.tab='expo'; toast('🎪 Brand Expo เปิดแล้ว! ไปเดินทายบูธกัน'); } else if(S.stage==='team'){ S.tab='team'; } else if(S.tab==='team' && S.team.name && S.members.length>=3){ S.tab=firstTab(); toast('🚀 เปิดด่านต่อไปแล้ว!'); } renderAll(); return; }
   renderHead(); renderTabs(); if(S.tab==='team') teamRefresh(); else syncFields();
   if(S.tab==='expo' && !$('#modal')) loadBooths();
 }
@@ -349,9 +349,10 @@ function renderHead(){
   $('#hTeamName').textContent = kit().bname ? 'แบรนด์ '+kit().bname : '';
   $('#hMem').innerHTML = S.members.map(m => `<span>${m.role?RL[m.role].e:'❔'} <b>${esc(m.name)}</b>${m.id===ME.id?' (คุณ)':''}${m.role?' · '+RL[m.role].t:''}${m.claimed===false?' <small>(ยังไม่เข้าเกม)</small>':''}</span>`).join('');
 }
+const firstTab = () => (S.me && S.me.warm != null) ? 'start' : 'warm';   // อุ่นเครื่องก่อน แล้วค่อยเลือกบทบาท
 function tabList(){
   if(S.stage==='team') return [['team','👥 ทีมของเรา']];
-  const t = [['team','👥 ทีม'],['start','1 เริ่มต้น'],['warm','2 อุ่นเครื่อง'],['s1','3 กลยุทธ์'],['s2','4 Brand Kit'],['send','5 ส่งแบรนด์']];
+  const t = [['team','👥 ทีม'],['warm','1 อุ่นเครื่อง'],['start','2 เริ่มต้น'],['s1','3 กลยุทธ์'],['s2','4 Brand Kit'],['send','5 ส่งแบรนด์']];
   if(S.stage==='expo' || S.stage==='results') t.push(['expo','🎪 Expo']);
   return t;
 }
@@ -555,7 +556,7 @@ function preview(){ if($('#preview')) $('#preview').innerHTML = brandCard(kit(),
 function renderWarm(P){
   if(S.me.warm != null){
     const a = S.warmAns || [], KEYS = S.me.warmkey || [];
-    P.innerHTML = `<div class="card" style="text-align:center"><div class="big">${S.me.warm>=80?'🏆':S.me.warm>=50?'👏':'💪'}</div><h2>อุ่นเครื่องได้ ${S.me.warm} / 100</h2><p class="sub">ดูเฉลยด้านล่าง แล้วไปลุย Station 1 กับทีมได้เลย</p><button class="btn" id="goS1" style="margin-top:12px">ไปทำส่วนของฉัน →</button></div>
+    P.innerHTML = `<div class="card" style="text-align:center"><div class="big">${S.me.warm>=80?'🏆':S.me.warm>=50?'👏':'💪'}</div><h2>อุ่นเครื่องได้ ${S.me.warm} / 100</h2><p class="sub">ดูเฉลยด้านล่าง แล้วไปเลือกบทบาท (ถ้ายังไม่ได้เลือก) และลุยส่วนของตัวเองกับทีมได้เลย</p><button class="btn" id="goS1" style="margin-top:12px">ไปทำส่วนของฉัน →</button></div>
       <div class="card">${WARM.map((w,i)=>`<div class="q"><p>${i+1}. ${esc(w.q)}</p>${w.o.map(o=>`<div class="opt ${o===KEYS[i]?'right':(a[i]===o?'wrong':'')}">${AR[o].e} ${AR[o].en} · ${AR[o].th}</div>`).join('')}</div>`).join('')}</div>`;
     $('#goS1').onclick = () => { S.tab = myRole() ? ROLE_TAB[myRole()] : 'start'; renderTabs(); renderPane(); };
     return;
