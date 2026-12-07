@@ -2094,7 +2094,7 @@ function startHost(){
   $('#phaseBtns').innerHTML = PHASES.map(p=>`<button data-k="${p.k}">${p.t}</button>`).join('');
   document.querySelectorAll('#phaseBtns button').forEach(b => b.onclick = async () => {
     try{ await API.hostSetPhase(HOST.pin, b.dataset.k); await hostRefresh(); if(b.dataset.k==='results') showPodium(); }catch(e){ toast(e.message); } });
-  $('#hTools').innerHTML = `<button class="btn sec sm" id="hQ2">📋 สรุปคะแนน Quiz 2</button>` + (LIVE?'':`<button class="btn sec sm" id="hBots">🤖 เพิ่มนักศึกษาจำลอง 30 คน</button>`) + `<button class="btn sec sm" id="hPod">🏆 แสดงโพเดียม</button><button class="btn sec sm" id="hGal">🖼️ แกลเลอรีผลงาน</button><button class="btn sec sm" id="hPodT">🤝 โพเดียมทีม</button><button class="btn gold sm" id="hJoin">👑 เข้าเกมในฐานะอาจารย์</button><button class="btn sec sm" id="hReset" style="margin-left:auto">↺ ล้างข้อมูลเกม</button>`;
+  $('#hTools').innerHTML = `<button class="btn sec sm" id="hQ2">📋 สรุปคะแนน Quiz 2</button>` + (LIVE?'':`<button class="btn sec sm" id="hBots">🤖 เพิ่มนักศึกษาจำลอง 30 คน</button>`) + `<button class="btn sec sm" id="hPod">🏆 แสดงโพเดียม</button><button class="btn sec sm" id="hGal">🖼️ แกลเลอรีผลงาน</button><button class="btn sec sm" id="hPodT">🤝 โพเดียมทีม</button><button class="btn gold sm" id="hJoin">👑 เข้าเกมในฐานะอาจารย์</button>`;
   $('#hQ2').onclick = hostQuiz2;
   $('#hSec').innerHTML = ['ทั้งหมด'].concat(Array.from({length:CONFIG.GROUPS},(_,i)=>'Section '+(i+1))).map((t,i)=>`<button data-s="${i}">${t}</button>`).join('');
   document.querySelectorAll('#hSec button').forEach(b => b.onclick = () => { HOST.sec = Number(b.dataset.s); hostRender(); });
@@ -2105,8 +2105,6 @@ function startHost(){
     ME = old || {id:'teacher', name:'อาจารย์', group: HOST.sec||1, av: Object.assign({}, TEACHER_AV)};
     ME.av.role = 'teacher'; store.set('asg_teacher', ME); store.set('asg_me', ME); openAvatar(); };
   if(!LIVE) $('#hBots').onclick = async () => { Demo.addBots(30); await hostRefresh(); };
-  $('#hReset').onclick = () => { openModal(`<h2>ล้างข้อมูลเกมทั้งหมด?</h2><p>ผู้เล่น คะแนน และแคมเปญของ<b>ทุก Section</b>จะหายทั้งหมด${LIVE?' (ข้อมูลใน Supabase จะถูกล้างด้วย แต่รายชื่อนักศึกษายังอยู่)':''} ย้อนกลับไม่ได้ · ควรคัดลอก CSV คะแนน Quiz 2 เก็บไว้ก่อน</p><div class="actions"><button class="btn sec" onclick="closeModal()">ยกเลิก</button><button class="btn" style="background:var(--bad)" id="rsYes">ล้างข้อมูล</button></div>`);
-    $('#rsYes').onclick = async () => { await API.hostReset(HOST.pin); closeModal(); hostRefresh(); }; };
   $('#hOpen').onclick = async () => { if(HOST.open===undefined) return;
     try{ HOST.open = await API.hostOpenSet(HOST.pin, !HOST.open); hostGate(); toast(HOST.open ? 'เปิดเกมให้นักศึกษาแล้ว' : 'ปิดเกมแล้ว นักศึกษาเข้าไม่ได้'); }catch(e){ toast(e.message); } };
   $('#hSecGate').onclick = async e => { const b = e.target.closest('button[data-s]'); if(!b) return;
