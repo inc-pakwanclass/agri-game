@@ -642,7 +642,7 @@ function hostRender(){
       ${stages.map(([k,t]) => `<button class="chip ${b.stage===k?'on':''}" data-st="${k}">${t}</button>`).join('')}</div>
       <p class="sub" style="margin-top:10px">ลิงก์นักศึกษา: <b>${esc(location.href.split('#')[0])}</b> · ตอนเกาะปิด อาจารย์ทดลองเล่นได้ในเบราว์เซอร์นี้ด้วยรหัส 9999xxxxxx (เลขท้ายคี่ = Sec 1, คู่ = Sec 2)</p>
       <div class="hostbar" style="margin-top:8px"><a class="btn sec sm" href="${esc(location.href.split('#')[0])}" target="_blank">🎮 เปิดหน้านักศึกษา (ทดลอง)</a>
-        <button class="btn sec sm" id="hoCsv">⬇️ CSV คะแนนรายคน</button><button class="btn sec sm" id="hoPod">🏆 โพเดียม</button><button class="btn sec sm" id="hoReset" style="margin-left:auto">↺ ล้างข้อมูลเกาะนี้</button></div></div>
+        <button class="btn sec sm" id="hoCsv">⬇️ CSV คะแนนรายคน</button><button class="btn sec sm" id="hoPod">🏆 โพเดียม</button></div></div>
     <div class="chips" style="margin-bottom:10px">${['ทั้งหมด','Section 1','Section 2'].map((t,i)=>`<button class="chip ${H.sec===i?'on':''}" data-sec="${i}">${t}</button>`).join('')}</div>
     <div class="card"><h2>ทีม (${T.length}) · ส่งแล้ว ${T.filter(t=>t.submitted).length}</h2><div style="overflow-x:auto"><table class="t"><tr><th>ทีม</th><th>โจทย์</th><th>สมาชิก / บทบาท</th><th>ความคืบหน้า</th><th>ทายถูก</th><th>โหวต</th><th>คะแนนอาจารย์</th><th></th></tr>
       ${T.map(t => { const s = hostScore(t), mem = b.members.filter(m => m.team===t.id); const br = t.brief ? BRIEFS[(t.brief-1)%BRIEFS.length].t : '–';
@@ -679,7 +679,6 @@ function hostRender(){
       if(v.some(x => x==='' || isNaN(+x))) return $('#j_err').textContent = 'กรอกคะแนนให้ครบ 4 ช่อง';
       try{ await rpc('gs_b_host_judge', {p_pin:H.pin, p_team:t.id, p_a:+v[0], p_b:+v[1], p_c:+v[2], p_d:+v[3], p_note:$('#j_note').value}); closeModal(); await hostLoad(); toast('บันทึกคะแนนแล้ว'); }catch(e){ $('#j_err').textContent = e.message; } }; });
   $('#hoCsv').onclick = hostCsv; $('#hoPod').onclick = () => hostPodium(ranked);
-  $('#hoReset').onclick = async () => { if(!confirm('ล้างทีม คำตอบ การทาย และโหวตของเกาะที่ 2 ทั้งหมด? ย้อนกลับไม่ได้ · ควรดาวน์โหลด CSV ก่อน')) return; try{ await rpc('gs_b_host_reset', {p_pin:H.pin}); await hostLoad(); }catch(e){ toast(e.message); } };
 }
 function hostPodium(r){ const p = (t,i,h) => t ? `<div style="height:${h}px;border-color:${['#C9A646','#9AA0A6','#B07A47'][i]}"><div style="font-size:30px">${['🥇','🥈','🥉'][i]}</div>${t.kit.logo?`<img src="${esc(t.kit.logo)}" style="width:64px;height:64px;object-fit:contain">`:''}<div style="font-family:'${esc(t.kit.font||'Mitr')}';font-size:20px">${esc(t.kit.bname)}</div><small>${t.score} คะแนน</small></div>` : '<div style="visibility:hidden"></div>';
   openModal(`<h1 style="text-align:center">🏆 Brand Expo${H.sec?' · Section '+H.sec:''}</h1><div class="pod">${p(r[1],1,200)}${p(r[0],0,250)}${p(r[2],2,180)}</div><div style="text-align:center"><button class="btn" onclick="closeModal()">ปิด</button></div>`); leaves(); }
