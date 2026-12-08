@@ -198,7 +198,7 @@ table.t th{color:#7A5A3A}
 
 <!-- NO TEAM -->
 <section id="vTeam" class="hidden">
-  <header class="top"><div class="logo">🤝</div><h1>รวมทีมเอเจนซี่</h1><p class="sub" id="tHello"></p></header>
+  <header class="top"><div class="logo">🤝</div><h1>รวมทีมเอเจนซี่</h1><p class="sub" id="tHello"></p><p class="sub" style="margin-top:4px"><a href="#" class="swUser" style="color:#fff;text-decoration:underline">ไม่ใช่คุณ? เปลี่ยนรหัสนักศึกษา</a></p></header>
   <div id="tWarm"></div>
   <div id="tTeamCards">
   <div class="card"><h2>ตั้งทีมใหม่</h2><p class="sub" style="margin-bottom:12px">ตั้งชื่อทีม แล้วจิ้มชื่อเพื่อนเข้าทีมได้เลย (3–15 คน)</p>
@@ -214,6 +214,7 @@ table.t th{color:#7A5A3A}
     <div class="team-head"><div><div class="sub" style="font-size:12.5px">ชื่อทีม</div><div class="code" id="hCode" style="letter-spacing:0;font-size:22px">----</div></div>
       <div style="text-align:right"><div class="pill" id="hSecPill"></div><div class="sub" id="hTeamName" style="margin-top:6px;font-size:13px"></div></div></div>
     <div class="mem" id="hMem"></div>
+    <p class="sub" style="margin-top:8px;font-size:12.5px;text-align:right"><a href="#" class="swUser">ไม่ใช่คุณ? เปลี่ยนรหัสนักศึกษา</a></p>
   </div>
   <div class="tabs" id="tabs"></div>
   <div id="pane"></div>
@@ -317,8 +318,15 @@ const kit = () => (S.team && S.team.kit) || {};
 const nameOf = pid => (S.members.find(m => m.id===pid)||{}).name || '';
 
 async function checkOpen(){ try{ const s = await rpc('gs_b_status'); $('#closedNote').style.display = s.open ? 'none' : 'block'; $('#teamNote').style.display = (s.open && s.stage==='team') ? 'block' : 'none'; }catch(e){} }
+function switchUser(){
+  clearInterval(poll); ME = null; S.team = null; S.members = []; S.me = null; S.warmAns = [];
+  store.set('asg_b_me', null); store.set('asg_b_warm', []);
+  $('#jId').value = ''; $('#jName').value = ''; $('#jErr').textContent = ''; show('vJoin'); checkOpen();
+}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.swUser'); if(a){ e.preventDefault(); switchUser(); } });
 $('#jGo').onclick = async () => {
   const id = $('#jId').value.trim(), name = $('#jName').value.trim();
+  if(ME && ME.id !== id){ S.warmAns = []; store.set('asg_b_warm', []); }
   $('#jErr').textContent = '';
   if(!/^\d{10}$/.test(id)) return $('#jErr').textContent = 'รหัสนักศึกษาต้องเป็นตัวเลข 10 หลัก';
   if(!name) return $('#jErr').textContent = 'ใส่ชื่อเล่นด้วยนะ';
