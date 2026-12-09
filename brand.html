@@ -502,8 +502,9 @@ function renderPane(){
         ${lbl('logo','โลโก้','อัปโหลดรูป PNG/JPG (วาดในแอปไหนก็ได้ ถ่ายรูปภาพสเก็ตช์ก็ได้)')}
         <div class="drop" id="logoDrop">${k.logo?`<img src="${esc(k.logo)}">แตะเพื่อเปลี่ยนรูป`:'📤 แตะเพื่ออัปโหลดโลโก้'}</div><input type="file" id="logoFile" accept="image/*" class="hidden"></div>
       <div class="card">${fieldT('intro','ข้อความหน้าบูธ (Presenter)','ชวนคนเข้าบูธใน 2–3 ประโยค ห้ามบอกชื่อ Archetype ตรง ๆ นะ เพื่อนต้องทายจากแบรนด์',3)}</div>
+      ${S.me.sec===2 ? audioCard() : ''}
       <div class="card"><h2>ตัวอย่างบูธของทีม</h2><div id="preview"></div></div>`;
-    voiceChips(); fontGrid(); bindFields();
+    voiceChips(); fontGrid(); bindFields(); if(S.me.sec===2) bindAudio();
     $$('.sw input').forEach(inp => inp.oninput = () => { const c = $$('.sw input').map(x => x.value); saveField('colors', c, true); preview(); });
     $('#logoDrop').onclick = () => { if(!locked) $('#logoFile').click(); };
     $('#logoFile').onchange = e => { const f = e.target.files[0]; if(f) uploadLogo(f); };
@@ -576,6 +577,64 @@ function uploadLogo(file){
     saveField('logo', d); $('#logoDrop').innerHTML = `<img src="${d}">แตะเพื่อเปลี่ยนรูป`; preview(); };
   img.onerror = () => toast('เปิดรูปนี้ไม่ได้ ลองไฟล์ PNG หรือ JPG');
   img.src = url;
+}
+/* ---------- เสียงรถแห่ (Section 2) ---------- */
+const AUD_MAX = 12;   // วินาที
+function audioCard(){
+  const has = S.team.audio || S.audioDraft;
+  return `<div class="card" id="audBox"><h2>📢 เสียงรถแห่ / เสียงตามสาย <small style="font-weight:400">(ไม่บังคับ)</small></h2>
+    <p class="sub">อัดเสียงชวนคนมาบูธสไตล์รถแห่ขายของหรือเสียงตามสายในชุมชน ไม่เกิน ${AUD_MAX} วินาที เพื่อนจะกดฟังได้ตอนเดินดูบูธ</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn gold sm" id="audRec">🎙️ ${has?'อัดใหม่':'เริ่มอัด'}</button>
+      <button class="btn sec sm ${has?'':'hidden'}" id="audPlay">▶️ ฟัง</button>
+      <button class="btn sec sm ${has?'':'hidden'}" id="audDel">🗑️ ลบ</button>
+      <button class="btn gold sm ${S.audioDraft?'':'hidden'}" id="audUse">✅ ใช้เสียงนี้</button></div>
+    <p class="sub" id="audMsg" style="margin-top:8px">${S.team.audio && !S.audioDraft ? '✓ มีเสียงรถแห่ของทีมแล้ว' : ''}</p></div>`;
+}
+function wavUrl(f32, rate){
+  const n = f32.length, buf = new ArrayBuffer(44 + n*2), v = new DataView(buf), w = (o,t) => { for(let i=0;i<t.length;i++) v.setUint8(o+i, t.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4, 36+n*2, true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){ const x = Math.max(-1, Math.min(1, f32[i])); v.setInt16(44+i*2, x<0 ? x*0x8000 : x*0x7FFF, true); }
+  const u8 = new Uint8Array(buf); let bin = ''; for(let i=0;i<u8.length;i+=0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000));
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
+async function toWav8k(blob){   // แปลงเสียงที่อัดได้ → WAV 8kHz โมโน (เล่นได้ทุกเครื่อง ขนาดเล็ก)
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+  try{
+    const ab = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsArrayBuffer(blob); });
+    const dec = await new Promise((ok, no) => { const p = ctx.decodeAudioData(ab, ok, no); if(p && p.catch) p.catch(no); });
+    const len = Math.max(1, Math.min(Math.ceil(dec.duration*8000), AUD_MAX*8000));
+    const off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 8000), src = off.createBufferSource();
+    src.buffer = dec; src.connect(off.destination); src.start(0);
+    const out = await new Promise((ok, no) => { const p = off.startRendering(); if(p && p.then) p.then(ok, no); else off.oncomplete = e => ok(e.renderedBuffer); });
+    return wavUrl(out.getChannelData(0), 8000);
+  } finally { try{ ctx.close(); }catch(e){} }
+}
+let AUD = {rec:null, stream:null, timer:null};
+function playUrl(u){ try{ if(AUD.a){ AUD.a.pause(); } AUD.a = new Audio(u); AUD.a.play().catch(() => toast('เล่นเสียงไม่ได้ ลองกดอีกครั้ง')); }catch(e){ toast('เล่นเสียงไม่ได้'); } }
+function bindAudio(){
+  const msg = t => { const m = $('#audMsg'); if(m) m.textContent = t; };
+  const stop = () => { clearInterval(AUD.timer); if(AUD.rec && AUD.rec.state!=='inactive') AUD.rec.stop(); };
+  $('#audRec').onclick = async () => {
+    if(AUD.rec && AUD.rec.state==='recording') return stop();
+    if(!navigator.mediaDevices || !window.MediaRecorder) return msg('เบราว์เซอร์นี้อัดเสียงไม่ได้ · ลองเปิดลิงก์ด้วย Chrome หรือ Safari (ไม่ใช่ในแอป LINE)');
+    try{ AUD.stream = await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ return msg('เปิดไมค์ไม่ได้ · กดอนุญาตให้ใช้ไมโครโฟน หรือเปิดลิงก์ด้วย Chrome/Safari แทนแอป LINE'); }
+    const chunks = []; AUD.rec = new MediaRecorder(AUD.stream);
+    AUD.rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+    AUD.rec.onstop = async () => {
+      AUD.stream.getTracks().forEach(t => t.stop()); $('#audRec').textContent = '🎙️ อัดใหม่';
+      try{ S.audioDraft = await toWav8k(new Blob(chunks, {type: AUD.rec.mimeType || 'audio/webm'})); }
+      catch(e){ return msg('ประมวลผลเสียงไม่สำเร็จ ลองอัดใหม่อีกครั้ง'); }
+      if(S.audioDraft.length > 310000){ S.audioDraft = null; return msg('เสียงยาวเกินไป ลองอัดใหม่ให้สั้นลง'); }
+      $('#audPlay').classList.remove('hidden'); $('#audDel').classList.remove('hidden'); $('#audUse').classList.remove('hidden'); msg('อัดเสร็จแล้ว · กด ▶️ ฟัง แล้วกด ✅ ใช้เสียงนี้');
+    };
+    AUD.rec.start(); let left = AUD_MAX; $('#audRec').textContent = '⏹️ หยุด ('+left+')'; msg('กำลังอัด… พูดได้เลย');
+    AUD.timer = setInterval(() => { left--; if(left<=0) return stop(); $('#audRec').textContent = '⏹️ หยุด ('+left+')'; }, 1000);
+  };
+  $('#audPlay').onclick = async () => { try{ playUrl(S.audioDraft || await rpc('gs_b_audio_get', {p_id:ME.id, p_team:S.team.id})); }catch(e){ toast(e.message); } };
+  $('#audUse').onclick = async () => { try{ await rpc('gs_b_audio_set', {p_id:ME.id, p_data:S.audioDraft}); S.team.audio = true; S.audioDraft = null; $('#audUse').classList.add('hidden'); msg('✓ บันทึกเสียงรถแห่ของทีมแล้ว'); }catch(e){ msg(e.message); } };
+  $('#audDel').onclick = async () => { if(!confirm('ลบเสียงรถแห่ของทีมใช่ไหมคะ?')) return; try{ if(S.team.audio) await rpc('gs_b_audio_set', {p_id:ME.id, p_data:''}); S.team.audio = false; S.audioDraft = null; $('#audPlay').classList.add('hidden'); $('#audDel').classList.add('hidden'); $('#audUse').classList.add('hidden'); $('#audRec').textContent = '🎙️ เริ่มอัด'; msg('ลบเสียงแล้ว'); }catch(e){ msg(e.message); } };
 }
 function brandCard(k, opt={}){
   const c = k.colors && k.colors.length ? k.colors : ['#5E7F2E','#F2C230','#FFF8E7'], f = k.font || 'Mitr';
@@ -656,6 +715,7 @@ function openBooth(id){
   const m = openModal(`<div style="display:flex;justify-content:flex-end"><button class="btn sec sm" onclick="closeModal()">✕ ปิด</button></div>
     ${br?`<p class="sub" style="margin:4px 0 10px">โจทย์: <b>${esc(br.t)}</b> · ${esc(br.c)}</p>`:''}
     ${brandCard(b.kit, {full:true})}
+    ${b.audio ? `<button class="btn gold full" id="bAud" style="margin-top:10px">📢 ฟังเสียงรถแห่ของบูธนี้</button>` : ''}
     <div class="card" style="margin-top:12px"><h2>แบรนด์นี้คือ Archetype ไหน?</h2><p class="sub" id="gMsg">${b.guess ? (b.correct?'✅ ทายถูก!':'❌ ยังไม่ใช่') + ' · ทีมนี้ตั้งใจเป็น <b>'+AR[b.core].en+' ('+AR[b.core].th+')</b>' : 'ทายได้ครั้งเดียว ดูจากชื่อ สี ฟอนต์ น้ำเสียง และเรื่องราว'}</p>
       <div class="arch" id="gGrid" style="margin-top:10px"></div></div>
     <button class="btn full ${S.booths.vote===id?'sec':'gold'}" id="vBtn">${S.booths.vote===id?'❤️ คุณโหวตแบรนด์นี้แล้ว':'❤️ โหวตให้แบรนด์นี้ (โหวตได้ 1 แบรนด์ เปลี่ยนได้)'}</button>`);
@@ -666,6 +726,7 @@ function openBooth(id){
       $('#gMsg').innerHTML = (r.correct?'✅ ทายถูก! +10':'❌ ยังไม่ใช่') + ' · ทีมนี้ตั้งใจเป็น <b>'+AR[r.core].en+' ('+AR[r.core].th+')</b>' + (r.second?' รองด้วย '+AR[r.second].en:'');
       if(r.correct) leaves(); loadBooths(true); }catch(e){ toast(e.message); } }); };
   grid();
+  if($('#bAud')) $('#bAud').onclick = async () => { try{ playUrl(await rpc('gs_b_audio_get', {p_id:ME.id, p_team:id})); }catch(e){ toast(e.message); } };
   $('#vBtn').onclick = async () => { try{ await rpc('gs_b_vote', {p_id:ME.id, p_team:id}); S.booths.vote = id; toast('❤️ โหวตแล้ว'); $('#vBtn').className='btn full sec'; $('#vBtn').textContent='❤️ คุณโหวตแบรนด์นี้แล้ว'; loadBooths(true); }catch(e){ toast(e.message); } };
 }
 
@@ -696,7 +757,7 @@ function hostRender(){
     <div class="chips" style="margin-bottom:10px">${['ทั้งหมด','Section 1','Section 2'].map((t,i)=>`<button class="chip ${H.sec===i?'on':''}" data-sec="${i}">${t}</button>`).join('')}</div>
     <div class="card"><h2>ทีม (${T.length}) · ส่งแล้ว ${T.filter(t=>t.submitted).length}</h2><div style="overflow-x:auto"><table class="t"><tr><th>ทีม</th><th>โจทย์</th><th>สมาชิก / บทบาท</th><th>ความคืบหน้า</th><th>ทายถูก</th><th>โหวต</th><th>คะแนนอาจารย์</th><th></th></tr>
       ${T.map(t => { const s = hostScore(t), mem = b.members.filter(m => m.team===t.id); const br = t.brief ? BRIEFS[(t.brief-1)%BRIEFS.length].t : '–';
-        return `<tr><td><b>${esc(t.name||t.kit.bname||'(ยังไม่ตั้งชื่อ)')}</b> <a href="#" data-rn="${t.id}" title="เปลี่ยนชื่อ">✎</a><br><small>${t.kit.bname?'แบรนด์ '+esc(t.kit.bname)+' · ':''}Sec ${t.sec} · ${mem.length} คน</small></td><td><small>${esc(br)}</small></td>
+        return `<tr><td><b>${esc(t.name||t.kit.bname||'(ยังไม่ตั้งชื่อ)')}</b> <a href="#" data-rn="${t.id}" title="เปลี่ยนชื่อ">✎</a>${t.audio?` <a href="#" data-aud="${t.id}" title="ฟังเสียงรถแห่">📢</a>`:''}<br><small>${t.kit.bname?'แบรนด์ '+esc(t.kit.bname)+' · ':''}Sec ${t.sec} · ${mem.length} คน</small></td><td><small>${esc(br)}</small></td>
           <td><small>${mem.map(m => (m.role?RL[m.role].e:'❔')+' '+esc(m.full||m.name)+(m.claimed===false?' <i>(ยังไม่เข้าเกม)</i>':'')+` <a href="#" data-mv="${esc(m.id)}" title="เอาออก">✕</a>`).join('<br>')||'–'}</small></td>
           <td>${t.submitted?'✅ ส่งแล้ว':t.filled+'/'+t.required}</td><td>${s.cons==null?'–':s.cons+'% ('+t.right+'/'+t.guesses+')'}</td><td>${t.votes}</td><td>${s.judge==null?'–':s.judge+'/100'}</td><td><button class="btn sec sm" data-view="${t.id}">ดู / ให้คะแนน</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="sub">ยังไม่มีทีม</td></tr>'}</table></div></div>
     <div class="card"><h2>ยังไม่มีทีม (${U.length})${H.sec?'':''}</h2><p class="sub">นักศึกษาที่ยังไม่ถูกจัดเข้าทีม · ✔ = ผ่านเกาะที่ 1 แล้ว · เลือกทีมเพื่อย้ายเข้าได้เลย</p>
@@ -709,6 +770,7 @@ function hostRender(){
       ${M.map(m => { const p = personal(m, b.teams); return `<tr><td><small>${esc(m.id)}</small></td><td>${esc(m.full||m.name)}<br><small>${esc(m.name)}</small></td><td>${m.role?RL[m.role].t+(p.roleDone?' ✅':''):'–'}</td><td>${m.warm??'–'}</td><td>${m.right}/${m.guesses}</td><td>${p.work==null?'–':p.work}</td><td><b>${p.total}</b></td></tr>`; }).join('')}</table></div></div>`;
   $('#hoOpen').onclick = async () => { const on = !b.open; if(on && !confirm('เปิดเกาะที่ 2 ให้นักศึกษาเข้าได้เลยไหมคะ?')) return; try{ await rpc('gs_b_host_open', {p_pin:H.pin, p_on:on}); await hostLoad(); toast(on?'🔓 เปิดเกาะแล้ว':'🔒 ปิดเกาะแล้ว'); }catch(e){ toast(e.message); } };
   $$('[data-st]').forEach(x => x.onclick = async () => { try{ await rpc('gs_b_host_stage', {p_pin:H.pin, p_stage:x.dataset.st}); await hostLoad(); }catch(e){ toast(e.message); } });
+  $$('[data-aud]').forEach(x => x.onclick = async e => { e.preventDefault(); try{ playUrl(await rpc('gs_b_host_audio', {p_pin:H.pin, p_team:+x.dataset.aud})); }catch(er){ toast(er.message); } });
   $$('[data-rn]').forEach(x => x.onclick = async e => { e.preventDefault(); const t = b.teams.find(y => y.id===+x.dataset.rn); const n = prompt('ชื่อทีมใหม่', t.name||t.kit.bname||''); if(n==null) return;
     try{ await rpc('gs_b_host_rename', {p_pin:H.pin, p_team:t.id, p_name:n}); await hostLoad(); }catch(err){ toast(err.message); } });
   $$('[data-mv]').forEach(x => x.onclick = async e => { e.preventDefault(); if(!confirm('เอาคนนี้ออกจากทีมใช่ไหมคะ?')) return;

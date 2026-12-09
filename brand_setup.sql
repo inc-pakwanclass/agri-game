@@ -55,8 +55,13 @@ alter table gs_b_state   enable row level security;
 alter table gs_b_teams   enable row level security;
 alter table gs_b_members enable row level security;
 alter table gs_b_guesses enable row level security;
+create table if not exists gs_b_audio (   -- เสียงรถแห่ของทีม (Section 2) · แยกตาราง เพื่อไม่ให้ข้อมูลเสียงใหญ่ติดไปกับการรีเฟรชทุกครั้ง
+  team_id int primary key references gs_b_teams(id) on delete cascade,
+  data text not null, by text, at timestamptz not null default now()
+);
+alter table gs_b_audio   enable row level security;
 alter table gs_b_votes   enable row level security;
-revoke all on gs_b_state, gs_b_teams, gs_b_members, gs_b_guesses, gs_b_votes from anon, authenticated;
+revoke all on gs_b_state, gs_b_teams, gs_b_members, gs_b_guesses, gs_b_votes, gs_b_audio from anon, authenticated;
 
 -- ---------- helpers ----------
 create or replace function gs_b_open() returns boolean language sql stable security definer set search_path = public as
@@ -263,7 +268,7 @@ begin
     'me', jsonb_build_object('id', m.pid, 'name', m.name, 'sec', m.sec, 'role', m.role, 'warm', m.warm)); end if;
   select * into t from gs_b_teams where id = m.team_id;
   return jsonb_build_object('stage', gs_b_stage(), 'open', gs_b_open(),
-    'team', jsonb_build_object('id', t.id, 'code', t.code, 'name', t.name, 'brief', t.brief, 'kit', t.kit, 'by', t.kit_by, 'submitted', t.submitted_at is not null),
+    'team', jsonb_build_object('id', t.id, 'code', t.code, 'name', t.name, 'brief', t.brief, 'kit', t.kit, 'by', t.kit_by, 'submitted', t.submitted_at is not null, 'audio', exists(select 1 from gs_b_audio a where a.team_id = t.id)),
     'members', (select coalesce(jsonb_agg(jsonb_build_object('id', pid, 'h', gs_b_hid(pid), 'name', name, 'role', role, 'claimed', claimed) order by joined_at), '[]') from gs_b_members where team_id = t.id),
     'me', jsonb_build_object('id', m.pid, 'name', m.name, 'sec', m.sec, 'role', m.role, 'warm', m.warm, 'warmkey', case when m.warm is not null then to_jsonb(gs_b_warmkey()) end));
 end $$;
@@ -320,7 +325,7 @@ begin
     'vote', (select team_id from gs_b_votes where pid = p_id),
     'booths', (select coalesce(jsonb_agg(jsonb_build_object(
         'id', t.id, 'brief', t.brief, 'mine', t.id = m.team_id,
-        'kit', t.kit - 'core' - 'second',
+        'kit', t.kit - 'core' - 'second', 'audio', exists(select 1 from gs_b_audio a where a.team_id = t.id),
         'guess', g.core, 'correct', g.correct,
         'core', case when g.pid is not null or t.id = m.team_id then t.kit->>'core' end
       ) order by t.submitted_at), '[]')
@@ -403,7 +408,7 @@ begin
   return jsonb_build_object('open', gs_b_open(), 'stage', gs_b_stage(),
     'teams', (select coalesce(jsonb_agg(jsonb_build_object(
         'id', t.id, 'sec', t.sec, 'code', t.code, 'name', t.name, 'brief', t.brief, 'kit', t.kit, 'by', t.kit_by,
-        'submitted', t.submitted_at, 'judge', t.judge,
+        'submitted', t.submitted_at, 'judge', t.judge, 'audio', exists(select 1 from gs_b_audio a where a.team_id = t.id),
         'filled', (select count(*) from unnest(gs_b_required()) f where gs_b_filled(t.kit, f)),
         'required', array_length(gs_b_required(), 1),
         'guesses', (select count(*) from gs_b_guesses g where g.team_id = t.id),
@@ -436,14 +441,50 @@ begin
   update gs_b_state set stage = 'team' where id = 1; return true;
 end $$;
 
+-- ---------- เสียงรถแห่ (Section 2 เท่านั้น) ----------
+create or replace function gs_b_audio_set(p_id text, p_data text) returns boolean language plpgsql security definer set search_path = public as $$
+declare m gs_b_members := gs_b_me_row(p_id); t gs_b_teams;
+begin
+  perform gs_b_need_play();
+  if gs_b_stage() = 'results' then raise exception 'ปิดรับงานแล้ว'; end if;
+  if m.sec <> 2 then raise exception 'เสียงรถแห่เปิดเฉพาะ Section 2'; end if;
+  if m.team_id is null then raise exception 'ยังไม่มีทีม'; end if;
+  select * into t from gs_b_teams where id = m.team_id for update;
+  if t.submitted_at is not null then raise exception 'ทีมส่งแบรนด์ไปแล้ว แก้ไม่ได้'; end if;
+  if coalesce(p_data,'') = '' then delete from gs_b_audio where team_id = t.id; return true; end if;
+  if p_data !~ '^data:audio/(wav|x-wav|wave);base64,' then raise exception 'รูปแบบเสียงไม่ถูกต้อง'; end if;
+  if length(p_data) > 320000 then raise exception 'เสียงยาวเกินไป (ไม่เกิน 12 วินาที)'; end if;
+  insert into gs_b_audio (team_id, data, by) values (t.id, p_data, p_id)
+  on conflict (team_id) do update set data = excluded.data, by = excluded.by, at = now();
+  return true;
+end $$;
+
+-- ฟังเสียง: ทีมตัวเองฟังได้ตลอด · บูธอื่นฟังได้เมื่อส่งแล้ว + เปิด Expo + Section เดียวกัน
+create or replace function gs_b_audio_get(p_id text, p_team int) returns text language plpgsql stable security definer set search_path = public as $$
+declare m gs_b_members := gs_b_me_row(p_id); t gs_b_teams; d text;
+begin
+  select * into t from gs_b_teams where id = p_team;
+  if not found then raise exception 'ไม่พบบูธนี้'; end if;
+  if t.id <> m.team_id and not (t.sec = m.sec and t.submitted_at is not null and gs_b_stage() in ('expo','results')) then raise exception 'ยังฟังเสียงนี้ไม่ได้'; end if;
+  select data into d from gs_b_audio where team_id = t.id;
+  return d;
+end $$;
+
+create or replace function gs_b_host_audio(p_pin text, p_team int) returns text language plpgsql stable security definer set search_path = public as $$
+begin
+  if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
+  return (select data from gs_b_audio where team_id = p_team);
+end $$;
+
 -- ---------- grants ----------
 revoke all on function gs_b_open(), gs_b_stage(), gs_b_fields(text), gs_b_required(), gs_b_filled(jsonb,text), gs_b_me_row(text), gs_b_newcode(), gs_b_warmkey(),
   gs_b_status(), gs_b_join(text,text,text), gs_b_team_join(text,text), gs_b_role(text,text), gs_b_draw(text,int),
   gs_b_team(text), gs_b_set(text,text,jsonb), gs_b_submit(text), gs_b_warm(text,jsonb), gs_b_booths(text), gs_b_guess(text,int,text),
   gs_b_vote(text,int), gs_b_host_open(text,boolean), gs_b_host_stage(text,text), gs_b_board(text), gs_b_host_reset(text),
   gs_b_passed(text), gs_b_hid(text), gs_b_need_play(), gs_b_team_create(text,text), gs_b_team_rename(text,text), gs_b_roster(text), gs_b_team_add(text,text), gs_b_team_remove(text,text),
-  gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text), gs_b_host_judge(text,int,int,int,int,int,text) from public;
+  gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text), gs_b_host_judge(text,int,int,int,int,int,text),
+  gs_b_audio_set(text,text), gs_b_audio_get(text,int), gs_b_host_audio(text,int) from public;
 grant execute on function gs_b_status(), gs_b_join(text,text,text), gs_b_team_create(text,text), gs_b_team_rename(text,text), gs_b_roster(text), gs_b_team_add(text,text), gs_b_team_remove(text,text), gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text), gs_b_host_judge(text,int,int,int,int,int,text), gs_b_team_join(text,text), gs_b_role(text,text),
   gs_b_draw(text,int), gs_b_team(text), gs_b_set(text,text,jsonb), gs_b_submit(text), gs_b_warm(text,jsonb), gs_b_booths(text),
   gs_b_guess(text,int,text), gs_b_vote(text,int), gs_b_host_open(text,boolean), gs_b_host_stage(text,text), gs_b_board(text),
-  gs_b_host_reset(text) to anon, authenticated;
+  gs_b_host_reset(text), gs_b_audio_set(text,text), gs_b_audio_get(text,int), gs_b_host_audio(text,int) to anon, authenticated;
