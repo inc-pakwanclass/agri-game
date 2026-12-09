@@ -245,15 +245,28 @@ const ARCH = [
   {k:'creator',  e:'🎨', en:'Creator',   th:'ผู้สร้างสรรค์'},
   {k:'ruler',    e:'👑', en:'Ruler',     th:'ผู้ปกครอง'}];
 const AR = Object.fromEntries(ARCH.map(a => [a.k, a]));
-const ROLES = [
+const ROLES = [   // Section 1 (4 บทบาทเดิม · ไม่เปลี่ยน)
   {k:'strategist', e:'🧠', t:'Strategist', d:'กลุ่มเป้าหมาย · Insight · Archetype'},
   {k:'copywriter', e:'✍️', t:'Copywriter', d:'Position · Brand Story · ชื่อ · Tagline · Voice'},
   {k:'designer',   e:'🎨', t:'Designer',   d:'สี · ฟอนต์ · แนวภาพ · โลโก้'},
   {k:'presenter',  e:'🎤', t:'Presenter',  d:'ข้อความหน้าบูธ · ตรวจทาน · กดส่ง'}];
-const RL = Object.fromEntries(ROLES.map(r => [r.k, r]));
+const ROLES7 = [  // Section 2 (7 บทบาท · แบ่งงานละเอียดขึ้น เหมาะกับทีมใหญ่)
+  {k:'researcher', e:'🔍', t:'Researcher', d:'กลุ่มเป้าหมาย · Insight 3 ข้อ'},
+  {k:'strategist', e:'🧠', t:'Strategist', d:'Archetype หลัก/รอง · บุคลิก · Position'},
+  {k:'storyteller',e:'📖', t:'Storyteller',d:'Brand Story 3 ตอน'},
+  {k:'copywriter', e:'✍️', t:'Copywriter', d:'ชื่อแบรนด์ · Tagline · Voice'},
+  {k:'designer',   e:'🎨', t:'Designer',   d:'สี · ฟอนต์ · แนวภาพ'},
+  {k:'logomaker',  e:'🖼️', t:'Logo Maker', d:'ออกแบบและอัปโหลดโลโก้'},
+  {k:'presenter',  e:'🎤', t:'Presenter',  d:'ข้อความหน้าบูธ · ตรวจทาน · กดส่ง'}];
+const ROLESOF = sec => ((sec == null && S.me ? S.me.sec : sec) === 2) ? ROLES7 : ROLES;
+const RL = Object.fromEntries(ROLES.concat(ROLES7).map(r => [r.k, r]));
 const OWN = {target:'strategist',insight1:'strategist',insight2:'strategist',insight3:'strategist',core:'strategist',second:'strategist',traits:'strategist',
   position:'copywriter',story1:'copywriter',story2:'copywriter',story3:'copywriter',bname:'copywriter',tagline:'copywriter',voice:'copywriter',
   colors:'designer',font:'designer',imagery:'designer',logo:'designer',intro:'presenter'};
+const OWN7 = {target:'researcher',insight1:'researcher',insight2:'researcher',insight3:'researcher',core:'strategist',second:'strategist',traits:'strategist',position:'strategist',
+  story1:'storyteller',story2:'storyteller',story3:'storyteller',bname:'copywriter',tagline:'copywriter',voice:'copywriter',
+  colors:'designer',font:'designer',imagery:'designer',logo:'logomaker',intro:'presenter'};
+const OWNOF = sec => ((sec == null && S.me ? S.me.sec : sec) === 2) ? OWN7 : OWN;
 const REQ = ['target','insight1','core','position','story1','story2','story3','bname','tagline','voice','colors','font','logo','intro'];
 const FNAME = {target:'กลุ่มเป้าหมาย',insight1:'Insight ข้อ 1',core:'Archetype หลัก',position:'Position',story1:'Story ตอน 1',story2:'Story ตอน 2',story3:'Story ตอน 3',bname:'ชื่อแบรนด์',tagline:'Tagline',voice:'Voice 3 คำ',colors:'สีแบรนด์',font:'ฟอนต์',logo:'โลโก้',intro:'ข้อความหน้าบูธ'};
 // โจทย์ลูกค้า (สมมติ) · อาจารย์แก้ไขรายการนี้ได้
@@ -440,7 +453,9 @@ function rosterDraw(){
   $$('[data-add]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await rpc('gs_b_team_add', {p_id:ME.id, p_h:b.dataset.add}); R.sig2=''; await refresh(); await loadRoster(); toast('เพิ่มเข้าทีมแล้ว'); }catch(e){ toast(e.message); b.disabled=false; } });
 }
 
-const ROLE_TAB = {strategist:'s1', copywriter:'s1', designer:'s2', presenter:'send'};
+const ROLE_TAB1 = {strategist:'s1', copywriter:'s1', designer:'s2', presenter:'send'};
+const ROLE_TAB7 = {researcher:'s1', strategist:'s1', storyteller:'s1', copywriter:'s2', designer:'s2', logomaker:'s2', presenter:'send'};
+const ROLE_TAB = new Proxy({}, {get:(_, k) => (S.me && S.me.sec===2 ? ROLE_TAB7 : ROLE_TAB1)[k]});
 function renderPane(){
   const P = $('#pane'), k = kit(), locked = S.team.submitted || S.stage==='results';
   if(S.tab==='team') renderTeam(P);
@@ -448,7 +463,7 @@ function renderPane(){
     const b = S.team.brief ? BRIEFS[(S.team.brief-1) % BRIEFS.length] : null, r = myRole();
     P.innerHTML = `
       <div class="card"><h2>เลือกบทบาทของคุณ</h2><p class="sub">แต่ละคนรับผิดชอบช่องของตัวเอง (ช่องสีเหลือง) แต่ทุกคนเห็นและช่วยกันแก้ได้ · ทีม 3 คนให้ Presenter ควบ Copywriter</p>
-        <div class="roles">${ROLES.map(x => `<button class="role ${r===x.k?'on':''}" data-r="${x.k}"><b>${x.e} ${x.t}</b><small>${x.d}</small></button>`).join('')}</div>
+        <div class="roles">${ROLESOF().map(x => `<button class="role ${r===x.k?'on':''}" data-r="${x.k}"><b>${x.e} ${x.t}</b><small>${x.d}</small></button>`).join('')}</div>
         ${r ? `<button class="btn gold" id="goMine" style="margin-top:12px;width:100%">ไปทำส่วนของฉัน →</button>` : ''}</div>
       <div class="card brief">${b ? `<div class="k">โจทย์ลูกค้าของทีม #${S.team.brief}</div><h2 style="margin-top:4px">${esc(b.t)}</h2><p class="sub"><b>ลูกค้า:</b> ${esc(b.c)}<br><b>ปัญหา:</b> ${esc(b.p)}</p><p class="sub" style="margin-top:8px">💡 โจทย์เป็นแค่จุดตั้งต้น ทีมกำหนดกลุ่มเป้าหมายและมุมเล่าเรื่องเองได้</p>`
         : `<h2>จับฉลากโจทย์ลูกค้า</h2><p class="sub" style="margin-bottom:12px">ทั้งทีมได้โจทย์เดียวกัน กดได้คนเดียวพอ</p><button class="btn gold" id="draw">🎲 จับฉลากโจทย์</button>`}</div>
@@ -498,10 +513,10 @@ function renderPane(){
   else if(S.tab==='expo') { P.innerHTML = '<div class="card"><p class="sub">กำลังโหลดบูธ…</p></div>'; loadBooths(true); }
   if(locked) $$('#pane input, #pane textarea').forEach(x => { if(!x.closest('#warmBox')) x.disabled = true; });
 }
-function lbl(f, t, hint){ const mine = OWN[f]===myRole(); const by = S.team.by && S.team.by[f] && S.team.by[f]!==ME.id ? '✍ '+esc(nameOf(S.team.by[f])) : '';
+function lbl(f, t, hint){ const mine = OWNOF()[f]===myRole(); const by = S.team.by && S.team.by[f] && S.team.by[f]!==ME.id ? '✍ '+esc(nameOf(S.team.by[f])) : '';
   return `<div class="lbl">${t}${REQ.includes(f)?'':' <small>(ไม่บังคับ)</small>'}${mine?'<span class="mine">ส่วนของคุณ</span>':''}<span class="by" data-by="${f}">${by}</span></div>${hint?`<div class="sub" style="font-size:12.5px;margin:-2px 0 6px">${hint}</div>`:''}`; }
-function fieldI(f, t, hint){ return `<div class="${OWN[f]===myRole()?'f-mine':''}">${lbl(f,t,'')}<input type="text" data-f="${f}" maxlength="200" placeholder="${esc(hint)}" value="${esc(kit()[f]||'')}"></div>`; }
-function fieldT(f, t, hint, rows){ return `<div class="${OWN[f]===myRole()?'f-mine':''}">${lbl(f,t,'')}<textarea data-f="${f}" rows="${rows||2}" maxlength="600" placeholder="${esc(hint)}">${esc(kit()[f]||'')}</textarea><div class="save" data-save="${f}"></div></div>`; }
+function fieldI(f, t, hint){ return `<div class="${OWNOF()[f]===myRole()?'f-mine':''}">${lbl(f,t,'')}<input type="text" data-f="${f}" maxlength="200" placeholder="${esc(hint)}" value="${esc(kit()[f]||'')}"></div>`; }
+function fieldT(f, t, hint, rows){ return `<div class="${OWNOF()[f]===myRole()?'f-mine':''}">${lbl(f,t,'')}<textarea data-f="${f}" rows="${rows||2}" maxlength="600" placeholder="${esc(hint)}">${esc(kit()[f]||'')}</textarea><div class="save" data-save="${f}"></div></div>`; }
 const timers = {};
 function bindFields(){
   $$('#pane [data-f]').forEach(el => { const f = el.dataset.f;
@@ -607,9 +622,9 @@ function renderSend(P){
     P.innerHTML = `<div class="card" style="text-align:center" id="sentBox"><div class="big">🎉</div><h2>ส่งแบรนด์แล้ว!</h2><p class="sub">${S.stage==='expo'?'บูธของทีมขึ้นแล้ว ไปเดินทายบูธทีมอื่นในแท็บ Expo':'รออาจารย์เปิด Brand Expo แล้วไปเดินทายบูธทีมอื่นกัน'}</p></div><div class="card">${brandCard(k,{full:true})}</div>`;
     return;
   }
-  const miss = REQ.filter(f => !filled(k,f)), roleMiss = r => REQ.filter(f => OWN[f]===r && !filled(k,f));
+  const miss = REQ.filter(f => !filled(k,f)), roleMiss = r => REQ.filter(f => OWNOF()[f]===r && !filled(k,f));
   P.innerHTML = `<div class="card"><h2>ตรวจทานก่อนส่ง</h2><p class="sub">ส่งแล้วแก้ไม่ได้ · ส่งได้ทุกคนในทีม แต่ให้ Presenter เป็นคนกดดีที่สุด</p>
-      <ul class="check">${ROLES.map(r => { const m = roleMiss(r.k); return `<li>${m.length?'⏳':'✅'} ${r.e} <b>${r.t}</b> ${m.length?'· ขาด '+m.map(f=>FNAME[f]).join(', '):'· ครบ'}</li>`; }).join('')}</ul>
+      <ul class="check">${ROLESOF().map(r => { const m = roleMiss(r.k); return `<li>${m.length?'⏳':'✅'} ${r.e} <b>${r.t}</b> ${m.length?'· ขาด '+m.map(f=>FNAME[f]).join(', '):'· ครบ'}</li>`; }).join('')}</ul>
       <button class="btn full ${miss.length?'sec':'gold'}" id="sGo" ${miss.length?'disabled':''}>${miss.length?'ยังขาดอีก '+miss.length+' ช่อง':'🚀 ส่งแบรนด์เข้างาน Expo'}</button><p class="err" id="sErr"></p></div>
     <div class="card">${brandCard(k,{full:true})}</div>`;
   $('#sGo').onclick = () => { openModal(`<h2>ส่งแบรนด์ "${esc(k.bname)}"?</h2><p class="sub">หลังส่ง ทั้งทีมจะแก้ไม่ได้อีก</p><div class="row" style="margin-top:14px"><button class="btn sec" onclick="closeModal()">ยังก่อน</button><button class="btn gold" id="sYes">ส่งเลย</button></div>`);
@@ -664,7 +679,7 @@ function workScore(t){ const J = jTotal(t); return J==null ? null : Math.round(J
 function hostScore(t){ const fillP = t.filled/t.required*100, cons = t.guesses ? t.right/t.guesses*100 : 0, J = jTotal(t);
   return {fill: Math.round(fillP), cons: t.guesses ? Math.round(cons) : null, judge: J, score: Math.round((J||0)*.5 + cons*.25 + voteShare(t)*.25)}; }
 function personal(m, teams){ const t = teams.find(x => x.id===m.team), k = (t&&t.submitted&&t.kit)||{};
-  const roleDone = m.role ? REQ.filter(f => OWN[f]===m.role).every(f => filled(k,f)) && !!(t&&t.submitted) : false;
+  const roleDone = m.role ? REQ.filter(f => OWNOF(m.sec)[f]===m.role).every(f => filled(k,f)) && !!(t&&t.submitted) : false;
   const g = Math.min(m.right*10, 100), w = t && t.submitted ? workScore(t) : null; return {roleDone, guess:g, work:w, total:(m.warm||0) + g + (w||0)}; }
 async function hostLoad(){ H.b = await rpc('gs_b_board', {p_pin:H.pin}); hostRender(); }
 function hostRender(){

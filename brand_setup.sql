@@ -237,7 +237,8 @@ create or replace function gs_b_role(p_id text, p_role text) returns boolean lan
 declare m gs_b_members := gs_b_me_row(p_id);
 begin
   perform gs_b_need_play();
-  if p_role not in ('strategist','copywriter','designer','presenter') then raise exception 'บทบาทไม่ถูกต้อง'; end if;
+  if p_role not in ('strategist','copywriter','designer','presenter','researcher','storyteller','logomaker') then raise exception 'บทบาทไม่ถูกต้อง'; end if;
+  if p_role in ('researcher','storyteller','logomaker') and m.sec <> 2 then raise exception 'บทบาทนี้ยังไม่เปิดใน Section นี้'; end if;   -- 3 บทบาทใหม่ใช้เฉพาะ Section 2
   update gs_b_members set role = p_role where pid = p_id; return true;
 end $$;
 
