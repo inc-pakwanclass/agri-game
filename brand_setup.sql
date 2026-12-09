@@ -441,16 +441,14 @@ begin
   update gs_b_state set stage = 'team' where id = 1; return true;
 end $$;
 
--- ---------- เสียงรถแห่ (Section 2 เท่านั้น) ----------
+-- ---------- เสียงรถแห่ (ทุก Section · ไม่บังคับ) ----------
 create or replace function gs_b_audio_set(p_id text, p_data text) returns boolean language plpgsql security definer set search_path = public as $$
 declare m gs_b_members := gs_b_me_row(p_id); t gs_b_teams;
 begin
   perform gs_b_need_play();
   if gs_b_stage() = 'results' then raise exception 'ปิดรับงานแล้ว'; end if;
-  if m.sec <> 2 then raise exception 'เสียงรถแห่เปิดเฉพาะ Section 2'; end if;
   if m.team_id is null then raise exception 'ยังไม่มีทีม'; end if;
-  select * into t from gs_b_teams where id = m.team_id for update;
-  if t.submitted_at is not null then raise exception 'ทีมส่งแบรนด์ไปแล้ว แก้ไม่ได้'; end if;
+  select * into t from gs_b_teams where id = m.team_id for update;   -- เพิ่ม/เปลี่ยนเสียงได้แม้ส่งแบรนด์แล้ว (เป็นส่วนเสริม ไม่กระทบงานหลัก) จนกว่าจะปิดงาน
   if coalesce(p_data,'') = '' then delete from gs_b_audio where team_id = t.id; return true; end if;
   if p_data !~ '^data:audio/(wav|x-wav|wave);base64,' then raise exception 'รูปแบบเสียงไม่ถูกต้อง'; end if;
   if length(p_data) > 320000 then raise exception 'เสียงยาวเกินไป (ไม่เกิน 12 วินาที)'; end if;

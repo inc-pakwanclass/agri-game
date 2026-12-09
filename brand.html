@@ -502,9 +502,9 @@ function renderPane(){
         ${lbl('logo','โลโก้','อัปโหลดรูป PNG/JPG (วาดในแอปไหนก็ได้ ถ่ายรูปภาพสเก็ตช์ก็ได้)')}
         <div class="drop" id="logoDrop">${k.logo?`<img src="${esc(k.logo)}">แตะเพื่อเปลี่ยนรูป`:'📤 แตะเพื่ออัปโหลดโลโก้'}</div><input type="file" id="logoFile" accept="image/*" class="hidden"></div>
       <div class="card">${fieldT('intro','ข้อความหน้าบูธ (Presenter)','ชวนคนเข้าบูธใน 2–3 ประโยค ห้ามบอกชื่อ Archetype ตรง ๆ นะ เพื่อนต้องทายจากแบรนด์',3)}</div>
-      ${S.me.sec===2 ? audioCard() : ''}
+      ${audioCard()}
       <div class="card"><h2>ตัวอย่างบูธของทีม</h2><div id="preview"></div></div>`;
-    voiceChips(); fontGrid(); bindFields(); if(S.me.sec===2) bindAudio();
+    voiceChips(); fontGrid(); bindFields(); bindAudio();
     $$('.sw input').forEach(inp => inp.oninput = () => { const c = $$('.sw input').map(x => x.value); saveField('colors', c, true); preview(); });
     $('#logoDrop').onclick = () => { if(!locked) $('#logoFile').click(); };
     $('#logoFile').onchange = e => { const f = e.target.files[0]; if(f) uploadLogo(f); };
@@ -692,7 +692,7 @@ function renderSend(P){
 
 /* ---- expo ---- */
 async function loadBooths(force){
-  try{ const r = await rpc('gs_b_booths', {p_id:ME.id}); const sig = JSON.stringify([r.booths.map(b=>[b.id,b.guess]), r.vote]);
+  try{ const r = await rpc('gs_b_booths', {p_id:ME.id}); const sig = JSON.stringify([r.booths.map(b=>[b.id,b.guess,b.audio]), r.vote]);
     if(!force && sig===S.boothSig) return; S.booths = r; S.boothSig = sig; if(S.tab==='expo') renderExpo($('#pane')); }catch(e){ toast(e.message); }
 }
 function expoNeed(){ const others = S.booths.booths.filter(b => !b.mine); return Math.min(MIN_GUESS, others.length); }
