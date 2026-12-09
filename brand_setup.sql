@@ -474,6 +474,11 @@ begin
   return (select data from gs_b_audio where team_id = p_team);
 end $$;
 
+-- อวตารของตัวเองจากเกาะ 1 (ใช้เดินในลานงาน Expo)
+create or replace function gs_b_my_av(p_id text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare m gs_b_members := gs_b_me_row(p_id);
+begin return (select av from gs_players where id = m.pid); end $$;
+
 -- ---------- grants ----------
 revoke all on function gs_b_open(), gs_b_stage(), gs_b_fields(text), gs_b_required(), gs_b_filled(jsonb,text), gs_b_me_row(text), gs_b_newcode(), gs_b_warmkey(),
   gs_b_status(), gs_b_join(text,text,text), gs_b_team_join(text,text), gs_b_role(text,text), gs_b_draw(text,int),
@@ -481,8 +486,8 @@ revoke all on function gs_b_open(), gs_b_stage(), gs_b_fields(text), gs_b_requir
   gs_b_vote(text,int), gs_b_host_open(text,boolean), gs_b_host_stage(text,text), gs_b_board(text), gs_b_host_reset(text),
   gs_b_passed(text), gs_b_hid(text), gs_b_need_play(), gs_b_team_create(text,text), gs_b_team_rename(text,text), gs_b_roster(text), gs_b_team_add(text,text), gs_b_team_remove(text,text),
   gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text), gs_b_host_judge(text,int,int,int,int,int,text),
-  gs_b_audio_set(text,text), gs_b_audio_get(text,int), gs_b_host_audio(text,int) from public;
+  gs_b_audio_set(text,text), gs_b_audio_get(text,int), gs_b_host_audio(text,int), gs_b_my_av(text) from public;
 grant execute on function gs_b_status(), gs_b_join(text,text,text), gs_b_team_create(text,text), gs_b_team_rename(text,text), gs_b_roster(text), gs_b_team_add(text,text), gs_b_team_remove(text,text), gs_b_host_move(text,text,int), gs_b_host_rename(text,int,text), gs_b_host_judge(text,int,int,int,int,int,text), gs_b_team_join(text,text), gs_b_role(text,text),
   gs_b_draw(text,int), gs_b_team(text), gs_b_set(text,text,jsonb), gs_b_submit(text), gs_b_warm(text,jsonb), gs_b_booths(text),
   gs_b_guess(text,int,text), gs_b_vote(text,int), gs_b_host_open(text,boolean), gs_b_host_stage(text,text), gs_b_board(text),
-  gs_b_host_reset(text), gs_b_audio_set(text,text), gs_b_audio_get(text,int), gs_b_host_audio(text,int) to anon, authenticated;
+  gs_b_host_reset(text), gs_b_audio_set(text,text), gs_b_audio_get(text,int), gs_b_host_audio(text,int), gs_b_my_av(text) to anon, authenticated;

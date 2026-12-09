@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@400;500&family=Kanit:wght@400;600&family=Prompt:wght@400;600&family=Sarabun:wght@400;700&family=Chakra+Petch:wght@400;600&family=Sriracha&family=Itim&family=Pridi:wght@400;600&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<script src="avatar.js"></script>
 <style>
 :root{--bg:#F3F0E3;--card:#FFFEF8;--ink:#2F3A22;--muted:#7A7E6A;--line:#E4E0CC;--sage:#E7EDDD;--accent:#5E7F2E;--accent2:#7A9A3A;--gold:#C9A646;--bad:#B5543C;--blue:#3F6E8C;
   --sans:'Noto Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;--head:'Mitr','Noto Sans Thai',sans-serif}
@@ -704,10 +705,88 @@ function renderExpo(P){
       <div class="prog"><i style="width:${need? Math.min(100, g/need*100):0}%"></i></div>
       <div class="sub" style="font-size:13px">ทายแล้ว ${g}/${need} บูธ · โหวต ${voted && others.length?'✅':'ยังไม่โหวต'}</div></div>
     ${done ? `<div class="card" style="text-align:center;border-color:var(--accent)"><div class="big">🌻</div><h2>ภารกิจครบแล้ว กลับได้เลย!</h2><p class="sub">จะทายบูธเพิ่มก็ได้ ได้คะแนนเพิ่มอีก</p></div>` : ''}
-    ${others.length ? `<div class="booths">${others.map(b => `<button class="bt" data-b="${b.id}"><span class="st">${b.guess?(b.correct?'✅':'❌'):''}${B.vote===b.id?'❤️':''}</span>${b.kit.logo?`<img src="${esc(b.kit.logo)}">`:'<div style="font-size:40px">🏷️</div>'}<b style="font-family:'${esc(b.kit.font||'Mitr')}'">${esc(b.kit.bname)}</b><small>${esc(b.kit.tagline||'')}</small></button>`).join('')}</div>`
+    ${others.length && S.expoMode!=='list' ? `<div class="card" id="hallCard" style="padding:8px"><canvas id="hall" style="width:100%;height:380px;display:block;border-radius:14px;touch-action:none;image-rendering:pixelated"></canvas><div class="sub" id="hallHint" style="text-align:center;margin:8px 0">แตะที่ลานเพื่อเดิน · แตะบูธเพื่อเข้าดู</div><button class="btn sec sm full" id="hallList">📋 ดูแบบรายการ</button></div>`
+    : others.length ? `<button class="btn sec sm full" id="hallBack" style="margin-bottom:10px">🎪 กลับไปเดินลานงาน</button><div class="booths">${others.map(b => `<button class="bt" data-b="${b.id}"><span class="st">${b.guess?(b.correct?'✅':'❌'):''}${B.vote===b.id?'❤️':''}</span>${b.kit.logo?`<img src="${esc(b.kit.logo)}">`:'<div style="font-size:40px">🏷️</div>'}<b style="font-family:'${esc(b.kit.font||'Mitr')}'">${esc(b.kit.bname)}</b><small>${esc(b.kit.tagline||'')}</small></button>`).join('')}</div>`
       : `<div class="card"><p class="sub">ยังไม่มีทีมอื่นส่งแบรนด์ รอสักครู่ หน้านี้จะอัปเดตเอง</p></div>`}`;
   $$('.bt').forEach(x => x.onclick = () => openBooth(+x.dataset.b));
+  if($('#hallList')) $('#hallList').onclick = () => { S.expoMode = 'list'; renderExpo(P); };
+  if($('#hallBack')) $('#hallBack').onclick = () => { S.expoMode = 'hall'; renderExpo(P); };
+  if($('#hall')) startHall(others);
   if(done && !S.doneShown){ S.doneShown = true; leaves(); }
+}
+/* ---------- ลานงาน Expo: เดินดูบูธด้วยอวตาร (เดินคนเดียว) ---------- */
+const HL = {cols:3, cw:150, rh:190, bw:112, bh:78, top:96};
+let HALLGEN = 0; const HIMG = {};
+const hallSize = n => ({w: HL.cols*HL.cw + 40, h: HL.top + Math.ceil(n/HL.cols)*HL.rh + 50});
+const boothRect = i => ({x: 20 + (i%HL.cols)*HL.cw + (HL.cw-HL.bw)/2, y: HL.top + Math.floor(i/HL.cols)*HL.rh, w: HL.bw, h: HL.bh});
+const doorPt = r => ({x: r.x + r.w/2, y: r.y + r.h + 22});
+const DEF_AV = {v:2, skin:1, hairC:1, hairS:0, hat:0, shirt:0, top:0, pants:1, bot:0, shoe:0, face:0, acc:0, hand:0, cape:0};
+function startHall(others){
+  const cv = $('#hall'); if(!cv || !window.drawAvatar) return; const gen = ++HALLGEN;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), PW = cv.clientWidth || 360, PH = 380, WS0 = hallSize(others.length), Z = Math.min(1, PW/WS0.w), VW = PW/Z, VH = PH/Z;
+  cv.width = PW*dpr; cv.height = PH*dpr; const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  const WS = hallSize(others.length), H = S.hall = S.hall || {x: WS.w/2, y: WS.h-34, tx: null, ty: null, dir: 1, open: null};
+  if(!S.myAv && !S.myAvLoading){ S.myAvLoading = true; rpc('gs_b_my_av', {p_id:ME.id}).then(a => { S.myAv = a || DEF_AV; }).catch(() => { S.myAv = DEF_AV; }); }
+  others.forEach(b => { if(b.kit.logo && !HIMG[b.id]){ const im = new Image(); im.src = b.kit.logo; HIMG[b.id] = im; } });
+  const blocked = (x, y) => others.some((b, i) => { const r = boothRect(i); return x > r.x-10 && x < r.x+r.w+10 && y > r.y+6 && y < r.y+r.h+6; });
+  const keys = {}; const kd = e => { keys[e.key.toLowerCase()] = true; if(e.key.startsWith('Arrow')) e.preventDefault(); }, ku = e => { keys[e.key.toLowerCase()] = false; };
+  window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+  const near = () => { let best = null, bd = 1e9; others.forEach((b, i) => { const d = doorPt(boothRect(i)); const dd = Math.hypot(H.x-d.x, H.y-d.y); if(dd < bd){ bd = dd; best = {b, i, dd}; } }); return best && best.dd < 70 ? best : null; };
+  cv.onpointerdown = e => { const rc = cv.getBoundingClientRect(), cam = camera(), wx = (e.clientX-rc.left)/rc.width*VW + cam.x, wy = (e.clientY-rc.top)/rc.height*VH + cam.y;
+    const hit = others.findIndex((b, i) => { const r = boothRect(i); return wx > r.x-6 && wx < r.x+r.w+6 && wy > r.y-30 && wy < r.y+r.h+10; });
+    if(hit >= 0){ const d = doorPt(boothRect(hit)); if(Math.hypot(H.x-d.x, H.y-d.y) < 70) return openBooth(others[hit].id); H.open = others[hit].id; H.tx = d.x; H.ty = d.y; }
+    else { H.open = null; H.tx = Math.max(16, Math.min(WS.w-16, wx)); H.ty = Math.max(HL.top-20, Math.min(WS.h-16, wy)); } };
+  const camera = () => ({x: Math.max(0, Math.min(WS.w-VW, H.x-VW/2)), y: Math.max(0, Math.min(WS.h-VH, H.y-VH*0.62))});
+  let last = performance.now();
+  const frame = now => {
+    if(gen !== HALLGEN || !document.body.contains(cv)){ window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); return; }
+    const dt = Math.min(0.05, (now-last)/1000), t = now/1000; last = now; let mx = 0, my = 0;
+    if(keys.arrowleft||keys.a) mx -= 1; if(keys.arrowright||keys.d) mx += 1; if(keys.arrowup||keys.w) my -= 1; if(keys.arrowdown||keys.s) my += 1;
+    if(mx||my){ H.tx = null; H.open = null; } else if(H.tx != null){ const dx = H.tx-H.x, dy = H.ty-H.y, d = Math.hypot(dx, dy); if(d < 5){ H.tx = null; if(H.open){ const id = H.open; H.open = null; openBooth(id); } } else { mx = dx/d; my = dy/d; } }
+    const moving = !!(mx||my);
+    if(moving){ const sp = 150*dt, nx = H.x + mx*sp, ny = H.y + my*sp; let ok = false;
+      if(!blocked(nx, ny) && nx>16 && nx<WS.w-16 && ny>HL.top-20 && ny<WS.h-12){ H.x = nx; H.y = ny; ok = true; }
+      else if(!blocked(nx, H.y) && nx>16 && nx<WS.w-16){ H.x = nx; ok = true; } else if(!blocked(H.x, ny) && ny>HL.top-20 && ny<WS.h-12){ H.y = ny; ok = true; }
+      if(!ok && H.tx != null && Math.hypot(H.tx-H.x, H.ty-H.y) < 40){ H.tx = null; }
+      if(mx) H.dir = mx > 0 ? 1 : -1; }
+    const cam = camera(); ctx.setTransform(dpr*Z, 0, 0, dpr*Z, 0, 0); ctx.clearRect(0, 0, VW+2, VH+2); ctx.save(); ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+    drawHallGround(ctx, WS, t);
+    const nb = near(), order = others.map((b, i) => ({b, i, r: boothRect(i)}));
+    order.filter(o => o.r.y+o.r.h <= H.y).forEach(o => drawBooth(ctx, o, nb && nb.i===o.i));
+    drawAvatar(ctx, H.x, H.y, S.myAv || DEF_AV, t, moving, H.dir, 0.67);
+    ctx.font = '600 11px Mitr, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,.55)'; const nm = (ME.name||'').slice(0, 12), tw = ctx.measureText(nm).width + 10; ctx.fillRect(H.x-tw/2, H.y+4, tw, 15); ctx.fillStyle = '#fff'; ctx.fillText(nm, H.x, H.y+15);
+    order.filter(o => o.r.y+o.r.h > H.y).forEach(o => drawBooth(ctx, o, nb && nb.i===o.i));
+    ctx.restore();
+    const hint = $('#hallHint'); if(hint) hint.textContent = nb ? '👉 แตะบูธ “'+(nb.b.kit.bname||'')+'” เพื่อเข้าดู' : 'แตะที่ลานเพื่อเดิน · แตะบูธเพื่อเข้าดู';
+    requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+}
+function drawHallGround(ctx, WS, t){
+  ctx.fillStyle = '#8CC56A'; ctx.fillRect(0, 0, WS.w, WS.h);
+  for(let y = 0; y < WS.h; y += 24) for(let x = ((y/24)%2)*24; x < WS.w; x += 48){ ctx.fillStyle = '#82BC60'; ctx.fillRect(x, y, 24, 24); }
+  ctx.fillStyle = '#E3CB93'; ctx.fillRect(14, HL.top-24, WS.w-28, WS.h-HL.top+8);                      // ลานดิน
+  for(let y = HL.top-24; y < WS.h; y += 32) for(let x = 14 + ((y/32)%2)*32; x < WS.w-14; x += 64){ ctx.fillStyle = '#D9BE82'; ctx.fillRect(x, y, 32, 32); }
+  ctx.strokeStyle = '#6B4A1F'; ctx.lineWidth = 4; ctx.strokeRect(14, HL.top-24, WS.w-28, WS.h-HL.top+8);
+  // ป้ายหัวงาน + ธงราว
+  ctx.fillStyle = '#4A2C14'; ctx.fillRect(WS.w/2-110, 8, 220, 36); ctx.fillStyle = '#F7E9C4'; ctx.fillRect(WS.w/2-106, 12, 212, 28);
+  ctx.fillStyle = '#4A2C14'; ctx.font = '700 17px "Pixelify Sans", Mitr, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BRAND EXPO', WS.w/2, 33);
+  const cols = ['#E76F51','#F4D35E','#3E7D3A','#2F7FC1','#B15AA8'];
+  for(let x = 24, i = 0; x < WS.w-24; x += 30, i++){ const sag = 6 + Math.sin(x/WS.w*Math.PI)*6; ctx.fillStyle = cols[i%cols.length]; ctx.beginPath(); ctx.moveTo(x, 58+sag); ctx.lineTo(x+22, 58+sag); ctx.lineTo(x+11, 78+sag + Math.sin(t*2+i)*1.5); ctx.fill(); }
+}
+function drawBooth(ctx, o, hi){
+  const b = o.b, r = o.r, k = b.kit || {}, c1 = (k.colors && k.colors[0]) || '#3E7D3A', c2 = (k.colors && k.colors[1]) || '#F4D35E';
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(r.x+4, r.y+r.h-2, r.w, 8);
+  ctx.fillStyle = '#A06B33'; ctx.fillRect(r.x, r.y+r.h*0.42, r.w, r.h*0.58); ctx.fillStyle = '#7A4E22'; ctx.fillRect(r.x, r.y+r.h-8, r.w, 8);       // เคาน์เตอร์
+  ctx.fillStyle = '#4A2C14'; ctx.fillRect(r.x-2, r.y-2, 4, r.h*0.5); ctx.fillRect(r.x+r.w-2, r.y-2, 4, r.h*0.5);                                       // เสา
+  const sw = r.w/7; for(let i = 0; i < 7; i++){ ctx.fillStyle = i%2 ? '#FFFFFF' : c1; ctx.fillRect(r.x-4+i*(r.w+8)/7, r.y-6, (r.w+8)/7+1, 26); ctx.beginPath(); ctx.arc(r.x-4+i*(r.w+8)/7+(r.w+8)/14, r.y+20, (r.w+8)/14, 0, Math.PI); ctx.fill(); }   // หลังคาผ้าใบ
+  const im = HIMG[b.id]; if(im && im.complete && im.naturalWidth){ ctx.fillStyle = '#fff'; ctx.fillRect(r.x+r.w/2-19, r.y+r.h*0.5-1, 38, 38); ctx.drawImage(im, r.x+r.w/2-17, r.y+r.h*0.5+1, 34, 34); }
+  else { ctx.fillStyle = c2; ctx.fillRect(r.x+r.w/2-14, r.y+r.h*0.55, 28, 28); }
+  const nm = (k.bname || '').slice(0, 14); ctx.font = `700 13px "${k.font||'Mitr'}", Mitr, sans-serif`; ctx.textAlign = 'center'; const tw = Math.min(r.w+30, ctx.measureText(nm).width + 18);
+  ctx.fillStyle = '#4A2C14'; ctx.fillRect(r.x+r.w/2-tw/2-2, r.y-34, tw+4, 24); ctx.fillStyle = '#F7E9C4'; ctx.fillRect(r.x+r.w/2-tw/2, r.y-32, tw, 20); ctx.fillStyle = '#4A2C14'; ctx.fillText(nm, r.x+r.w/2, r.y-17);
+  let bx = r.x+r.w-2; ctx.font = '15px sans-serif'; ctx.textAlign = 'right';
+  [b.guess ? (b.correct ? '✅' : '❌') : '', (S.booths && S.booths.vote===b.id) ? '❤️' : '', b.audio ? '📢' : ''].filter(Boolean).forEach(ic => { ctx.fillText(ic, bx, r.y-38); bx -= 20; });
+  if(hi){ ctx.strokeStyle = '#F2B33D'; ctx.lineWidth = 3; ctx.strokeRect(r.x-6, r.y-36, r.w+12, r.h+42); }
+  ctx.restore();
 }
 function openBooth(id){
   const b = S.booths.booths.find(x => x.id===id); if(!b) return;
