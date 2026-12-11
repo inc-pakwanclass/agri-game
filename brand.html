@@ -584,9 +584,10 @@ const AUD_MAX = 12;   // วินาที
 function audioCard(){
   const has = S.team.audio || S.audioDraft;
   return `<div class="card" id="audBox"><h2>📢 เสียงรถแห่ / เสียงตามสาย <small style="font-weight:400">(ไม่บังคับ)</small></h2>
-    <p class="sub">อัดเสียงชวนคนมาบูธสไตล์รถแห่ขายของหรือเสียงตามสายในชุมชน ไม่เกิน ${AUD_MAX} วินาที เพื่อนจะกดฟังได้ตอนเดินดูบูธ</p>
+    <p class="sub">อัดเสียงชวนคนมาบูธสไตล์รถแห่ขายของหรือเสียงตามสายในชุมชน ไม่เกิน ${AUD_MAX} วินาที (อัดสดหรือแนบไฟล์เสียงก็ได้) เพื่อนจะกดฟังได้ตอนเดินดูบูธ</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
       <button class="btn gold sm" id="audRec">🎙️ ${has?'อัดใหม่':'เริ่มอัด'}</button>
+      <button class="btn sec sm" id="audFileBtn">📁 เลือกไฟล์เสียง</button><input type="file" id="audFile" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm" class="hidden">
       <button class="btn sec sm ${has?'':'hidden'}" id="audPlay">▶️ ฟัง</button>
       <button class="btn sec sm ${has?'':'hidden'}" id="audDel">🗑️ ลบ</button>
       <button class="btn gold sm ${S.audioDraft?'':'hidden'}" id="audUse">✅ ใช้เสียงนี้</button></div>
@@ -632,6 +633,16 @@ function bindAudio(){
     };
     AUD.rec.start(); let left = AUD_MAX; $('#audRec').textContent = '⏹️ หยุด ('+left+')'; msg('กำลังอัด… พูดได้เลย');
     AUD.timer = setInterval(() => { left--; if(left<=0) return stop(); $('#audRec').textContent = '⏹️ หยุด ('+left+')'; }, 1000);
+  };
+  $('#audFileBtn').onclick = () => $('#audFile').click();
+  $('#audFile').onchange = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return;
+    if(f.size > 15*1024*1024) return msg('ไฟล์ใหญ่เกินไป (ไม่เกิน 15 MB)');
+    msg('กำลังแปลงไฟล์เสียง…');
+    try{ S.audioDraft = await toWav8k(f); }catch(er){ S.audioDraft = null; $('#audUse').classList.add('hidden'); return msg('อ่านไฟล์นี้ไม่ได้ · ลองไฟล์ mp3, m4a หรือ wav'); }
+    if(S.audioDraft.length > 310000){ S.audioDraft = null; $('#audUse').classList.add('hidden'); return msg('เสียงยาวเกินไป ลองไฟล์ที่สั้นลง'); }
+    $('#audPlay').classList.remove('hidden'); $('#audDel').classList.remove('hidden'); $('#audUse').classList.remove('hidden');
+    msg('แนบไฟล์แล้ว (ใช้ ' + AUD_MAX + ' วินาทีแรก) · กด ▶️ ฟัง แล้วกด ✅ ใช้เสียงนี้');
   };
   $('#audPlay').onclick = async () => { try{ playUrl(S.audioDraft || await rpc('gs_b_audio_get', {p_id:ME.id, p_team:S.team.id})); }catch(e){ toast(e.message); } };
   $('#audUse').onclick = async () => { try{ await rpc('gs_b_audio_set', {p_id:ME.id, p_data:S.audioDraft}); S.team.audio = true; S.audioDraft = null; $('#audUse').classList.add('hidden'); msg('✓ บันทึกเสียงรถแห่ของทีมแล้ว'); }catch(e){ msg(e.message); } };
