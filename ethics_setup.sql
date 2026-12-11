@@ -164,7 +164,7 @@ begin
     from (select hid, x, y, d from gs_e_pres where at > now() - interval '25 seconds' and pid <> p_id order by at desc limit 150) o;
   return jsonb_build_object('open', s.open, 'stage', s.stage, 'now', (extract(epoch from now()) * 1000)::bigint,
     'prep', case when s.prep_until is null then null else (extract(epoch from s.prep_until) * 1000)::bigint end,
-    'team', v_team, 'round', v_round, 'others', v_oth, 'sec', m.sec);
+    'team', v_team, 'round', v_round, 'others', v_oth, 'sec', m.sec, 'winners', s.winners);
 end $$;
 
 -- ชื่อ/อวตารของผู้เล่นที่เห็น (ขอเฉพาะรหัสย่อที่ยังไม่รู้จัก)
