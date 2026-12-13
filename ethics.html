@@ -176,8 +176,7 @@ const BUILDINGS = [
   {key:'spin', name:'Truth or Spin', sub:'เควสต์ 1 · ทายโฆษณา', icon:'🎰', x:1250, y:965,  w:300, h:230, roof:'#FF3B6B', wall:'#FFC21A', style:'block', v:3, floors:5, feat:'billboard'},
   {key:'court',name:'ศาลจริยธรรม',   sub:'เควสต์ 2 · เถียงและโหวต', icon:'⚖️', x:2200, y:355,  w:300, h:240, roof:'#6A3F8C', wall:'#F1EBE0', style:'block', v:0, floors:4, feat:'civic'},
   {key:'audit',name:'Ethics Audit',  sub:'เควสต์ 3 · ตรวจบูธเพื่อน', icon:'🔍', x:2250, y:965, w:300, h:230, roof:'#17B6FF', wall:'#EEF2F6', style:'block', v:1, floors:6, feat:'dome'},
-  {key:'vote', name:'โหวตจรรยาบรรณ',sub:'เควสต์ 4 · ข้อที่ดีที่สุด', icon:'🏆', x:1380, y:1310,  w:300, h:230, roof:'#FF7A1A', wall:'#FFB3C7', style:'block', v:6, floors:5, feat:'ac'},
-  {key:'exit', name:'Exit Ticket',   sub:'เควสต์ 5 · ปิดคาบ', icon:'🎟️', x:2250,  y:1505,  w:300, h:230, roof:'#2ED47A', wall:'#FFB347', style:'block', v:4, floors:6, feat:'tank'},
+  {key:'exit', name:'Exit Ticket',   sub:'เควสต์ 4 · ปิดคาบ', icon:'🎟️', x:2250,  y:1505,  w:300, h:230, roof:'#2ED47A', wall:'#FFB347', style:'block', v:4, floors:6, feat:'tank'},
 ];
 BUILDINGS.forEach(b => { b.door = {x:b.x+b.w/2, y:b.y+b.h+18}; });
 const SPAWN = {x:620, y:1000};
@@ -971,7 +970,7 @@ const CARDS=[
 const AUDITQ=[['จริงไหม','ข้อความและภาพ เช่น “ปลอดภัย/ธรรมชาติ/ยั่งยืน” มีหลักฐานหรือเงื่อนไขกำกับหรือไม่'],['ใครได้ ใครเสีย','เล่าถึงเกษตรกร/ชุมชนอย่างมีศักดิ์ศรีไหม มีใครถูกพูดถึงทางลบโดยไม่มีหลักฐานไหม'],['เปิดเผยครบไหม','ระบุว่าเป็นโฆษณา/ภาพสมมติหรือ AI/ข้อจำกัดของสินค้าหรือไม่'],['ยินยอมไหม','ภาพ เรื่องเล่า ภูมิปัญญา มีเจ้าของรู้และอนุญาตหรือไม่ (ถ้าเป็นภาพสมมติ ต้องบอกให้ชัด)']];
 const SCORE=[['1','มีปัญหา'],['2','พอใช้ / ควรปรับ'],['3','ชัดเจน']];
 const KITL={bname:'ชื่อแบรนด์',tagline:'สโลแกน',position:'จุดยืน',story1:'เรื่องเล่า 1',story2:'เรื่องเล่า 2',story3:'เรื่องเล่า 3',voice:'น้ำเสียง',target:'กลุ่มเป้าหมาย',insight1:'อินไซต์',colors:'สี',imagery:'ภาพ',logo:'โลโก้',intro:'ข้อความเปิดตัว'};
-const STAGES=[['lobby','รอเริ่ม'],['spin','Truth or Spin'],['deal','แจกการ์ด+เตรียม'],['court','ศาลจริยธรรม'],['audit','Ethics Audit'],['code','เขียนจรรยาบรรณ'],['vote','โหวตจรรยาบรรณ'],['exit','Exit Ticket'],['done','จบคาบ']];
+const STAGES=[['lobby','รอเริ่ม'],['spin','Truth or Spin'],['deal','แจกการ์ด+เตรียม'],['court','ศาลจริยธรรม'],['audit','Ethics Audit'],['exit','Exit Ticket'],['done','จบคาบ']];
 const STAGE_BLD={spin:'spin',deal:'court',court:'court',audit:'audit',code:'audit',vote:'vote',exit:'exit'};
 const stName = k => (STAGES.find(s=>s[0]===k)||[,k])[1];
 const hidTeam = {};
@@ -1207,7 +1206,7 @@ async function auditView(){
 function kitHtml(k){ const rows=Object.keys(KITL).filter(f=>k&&k[f]!=null&&String(k[f]).length&&!(Array.isArray(k[f])&&!k[f].length)).map(f=>{ let v=k[f]; if(Array.isArray(v)) v=v.map(x=>/^#[0-9a-f]{3,8}$/i.test(x)?`<span style="display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid #000;background:${esc(x)};vertical-align:middle"></span> ${esc(x)}`:esc(x)).join(' · '); else v=esc(v); return `<tr><td style="color:#7a6338;white-space:nowrap;vertical-align:top;padding-right:8px">${KITL[f]}</td><td>${v}</td></tr>`; }); return rows.length?`<table style="font-size:14px">${rows.join('')}</table>`:'<p class="sub">บูธนี้ยังไม่มีเนื้อหา</p>'; }
 function auditDraw(){
   const live=G.stage==='audit', codeOK=['audit','code','vote'].includes(G.stage);
-  const tabs=`<div class="row" style="margin-bottom:10px"><button class="opt" data-t="check" aria-pressed="${AU.tab==='check'}">ตรวจบูธเพื่อน</button><button class="opt" data-t="inbox" aria-pressed="${AU.tab==='inbox'}">เพื่อนตรวจเรา${AU.inbox&&AU.inbox.length?` (${AU.inbox.length})`:''}</button><button class="opt" data-t="code" aria-pressed="${AU.tab==='code'}">จรรยาบรรณทีม</button></div>`;
+  const tabs=`<div class="row" style="margin-bottom:10px"><button class="opt" data-t="check" aria-pressed="${AU.tab==='check'}">ตรวจบูธเพื่อน</button><button class="opt" data-t="inbox" aria-pressed="${AU.tab==='inbox'}">เพื่อนตรวจเรา${AU.inbox&&AU.inbox.length?` (${AU.inbox.length})`:''}</button></div>`;
   let b='';
   if(AU.tab==='check'){
     if(AU.open!=null){ const t=AU.list.find(x=>x.id===AU.open); const my=t.my; if(my&&!AU.sc.some(x=>x)){ AU.sc=my.q; AU.note=my.note; }
@@ -1285,7 +1284,7 @@ function hostDraw(){
   const teamOpt=(sel,list)=>`<option value="">— เลือกทีม —</option>`+list.map(t=>`<option value="${t.id}" ${String(sel)===String(t.id)?'selected':''}>${esc(t.name)} (Sec ${t.sec}${t.card?` · ใบ ${t.card}`:''})</option>`).join('');
   const prepLeft=b.prep?b.prep-now:null;
   $('#hoMain').innerHTML=`
-  <div class="panel"><div class="row" style="align-items:center"><b>${b.open?'🟢 เกาะเปิด':'🔴 เกาะปิด'}</b><button class="btn ${b.open?'red':''}" id="hOpen">${b.open?'ปิดเกาะ':'เปิดเกาะ'}</button><span class="chip">ออนไลน์ ${b.online}</span><span class="chip">ตรวจ ${b.audits} · ปรับ ${b.fixes}</span><span class="chip">โหวต ${b.voted} · Exit ${b.exits}</span></div>
+  <div class="panel"><div class="row" style="align-items:center"><b>${b.open?'🟢 เกาะเปิด':'🔴 เกาะปิด'}</b><button class="btn ${b.open?'red':''}" id="hOpen">${b.open?'ปิดเกาะ':'เปิดเกาะ'}</button><span class="chip">ออนไลน์ ${b.online}</span><span class="chip">ตรวจ ${b.audits} · ปรับ ${b.fixes}</span><span class="chip">Exit ${b.exits}</span></div>
   <p class="lbl">ช่วงของเกม (นักศึกษาเห็นลูกศรชี้อาคารตามช่วง)</p><div class="row">${STAGES.map(([k,l])=>`<button class="opt" data-st="${k}" aria-pressed="${b.stage===k}" style="flex:1 1 120px">${l}</button>`).join('')}</div></div>
   <div class="panel"><h2>Truth or Spin</h2>${spinBars}<p class="sub">เขียว/เหลือง/แดง ทั้งสองห้องรวมกัน</p></div>
   <div class="panel"><h2>แจกการ์ด + เตรียมตัว</h2><div class="row"><input id="hoMin" type="number" value="${H.min}" min="1" max="30" style="width:70px;border:3px solid var(--wood);border-radius:8px;padding:6px"> นาที <button class="btn" id="hDeal">แจกการ์ด 12 ใบ + เริ่มจับเวลา</button></div>
@@ -1304,8 +1303,6 @@ function hostDraw(){
   <p class="sub">แนวนำอภิปราย: ฝ่ายไหนเสียงเบาที่สุดในเรื่องนี้ ใครพูดแทนเขา · ถ้าเกษตรกรมาดูผลงานนี้จะรู้สึกอย่างไร · มีทางเลือกที่ยังขายได้โดยไม่แลกความเชื่อใจไหม</p></div>
   <div class="panel"><h2>ทีม · หัวใจ</h2>${secs.map(sec=>`<p class="lbl">Section ${sec}</p>`+ts(sec).map(t=>`<div class="row" style="align-items:center;border-bottom:1px dashed #c9b27a;padding:4px 0"><b style="min-width:110px">${esc(t.name)}</b><span class="chip">${t.n} คน</span>${t.card?`<span class="chip">ใบ ${t.card}</span>`:''}<span class="hearts" style="margin:0">${hearts(t.hearts)}</span>${t.shield?`<span class="shield">🛡${t.shield}</span>`:''}<button class="btn sec" data-h="${t.id}" data-d="-1" style="padding:2px 8px">−❤</button><button class="btn sec" data-h="${t.id}" data-d="1" style="padding:2px 8px">+❤</button><button class="btn sec" data-h="${t.id}" data-sh="1" style="padding:2px 8px">+🛡</button>${t.hearts===0&&t.recover?`<span class="chip" title="${esc(t.recover)}">แผนฟื้นฟู</span><button class="btn" data-rc="${t.id}" ${t.recoverOk?'disabled':''} style="padding:2px 8px">${t.recoverOk?'อนุมัติแล้ว':'อนุมัติ +❤'}</button>`:''}</div>`).join('')).join('')}</div>
   <div class="panel"><h2>Ethics Audit · ข้อที่ทีม “คงไว้” รอตัดสิน (${b.contested.length})</h2>${b.contested.length?b.contested.map(c=>`<div class="case"><b>${esc(c.tn)}</b> · คะแนน ${c.q.join('/')}<p style="margin:4px 0">ผู้ตรวจ: “${esc(c.note)}”</p><p style="margin:4px 0">ทีมตอบ: “${esc(c.rnote)}”</p><div class="row"><button class="btn red" data-vd="issue" data-vh="${c.h}" data-vt="${c.team}">มีปัญหาจริง −1❤</button><button class="btn sec" data-vd="ok" data-vh="${c.h}" data-vt="${c.team}">ยอมรับเหตุผล</button></div></div>`).join(''):'<p class="sub">ไม่มีรายการรอ</p>'}</div>
-  <div class="panel"><h2>จรรยาบรรณ · โหวต</h2>${teams.map(t=>`<div style="border-bottom:1px dashed #c9b27a;padding:5px 0"><b>${esc(t.name)}</b> (Sec ${t.sec}) · ${t.votes} โหวต ${b.winners[t.sec]===t.id?'🏆':''}${(t.code||[]).map((c,i)=>c?`<div style="font-size:13px;${t.proud===i?'background:#fff0b3':''}">${i+1}. ${esc(c)}${t.proud===i?' ⭐':''}</div>`:'').join('')}</div>`).join('')}
-  <button class="btn" id="hWin" style="margin-top:8px">ประกาศผู้ชนะ (ทีมที่ได้โหวตมากสุดของแต่ละ Section)</button></div>
   <div class="panel"><h2>รายงานสำหรับให้คะแนน</h2><div class="row">${[['audit','ผลตรวจบูธ'],['jury','คำโหวตลูกขุน'],['prep','เหตุผลที่ทีมเตรียม'],['exit','Exit ticket']].map(([k,l])=>`<button class="btn sec" data-rp="${k}">${l}</button>`).join('')}</div>
   <div id="rep">${H.rep||''}</div></div>
   <div class="panel"><button class="btn red" id="hReset">ล้างข้อมูลเกาะนี้ทั้งหมด (เริ่มคาบใหม่)</button></div>`;
@@ -1320,7 +1317,6 @@ function hostDraw(){
   $$('[data-h]').forEach(x=>x.onclick=()=>hostCall('gs_e_host_heart',{p_team:+x.dataset.h,p_hearts:+(x.dataset.d||0),p_shield:x.dataset.sh?1:0}));
   $$('[data-rc]').forEach(x=>x.onclick=()=>hostCall('gs_e_host_recover',{p_team:+x.dataset.rc},'อนุมัติแล้ว'));
   $$('[data-vd]').forEach(x=>x.onclick=()=>hostCall('gs_e_host_verdict',{p_h:x.dataset.vh,p_team:+x.dataset.vt,p_verdict:x.dataset.vd},'ตัดสินแล้ว'));
-  $('#hWin').onclick=()=>hostCall('gs_e_host_winners',{},'ประกาศผู้ชนะแล้ว');
   $$('[data-rp]').forEach(x=>x.onclick=async()=>{ try{ const rows=await rpc('gs_e_host_report',{p_pin:H.pin,p_kind:x.dataset.rp}); H.rep=reportHtml(x.dataset.rp,rows); H.repK=x.dataset.rp; H.repRows=rows; $('#rep').innerHTML=H.rep; const d=$('#dl'); if(d) d.onclick=()=>dlCsv(x.dataset.rp,rows); }catch(e){ toast(e.message); } });
   { const d=$('#dl'); if(d&&H.repRows) d.onclick=()=>dlCsv(H.repK,H.repRows); }
   $('#hReset').onclick=()=>{ if(prompt('พิมพ์ ล้าง เพื่อยืนยันการลบข้อมูลเกาะ 3 ทั้งหมด')==='ล้าง') hostCall('gs_e_host_reset',{},'ล้างแล้ว'); };
