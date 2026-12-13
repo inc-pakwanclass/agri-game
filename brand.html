@@ -128,6 +128,16 @@ header.top h1{font-family:var(--pix);font-weight:700;font-size:30px;letter-spaci
 .card,.modal .sheet{border:4px solid #5A3418;border-radius:6px;background:#F7E9C4;box-shadow:inset 0 0 0 3px #E2B979,0 6px 0 #3B220F}
 .modal .sheet{border-radius:6px}
 .modal{background:rgba(20,40,70,.6)}
+.sheet.booth .bcard .hero img{width:170px;height:170px;padding:8px;border-radius:22px}
+.sheet.booth .bcard .nm{font-size:32px}.sheet.booth .bcard .tg{font-size:17px}
+.sheet.booth .bcard .body{font-size:16px;padding:16px 18px 18px}.sheet.booth .bcard .vc span{font-size:14px;padding:4px 12px}
+.sheet.booth .bcard .pal i{width:34px;height:34px}
+@media(min-width:700px){.modal .sheet.booth{max-width:1000px;max-height:94vh;padding:20px 28px 34px}
+ .sheet.booth .bcard .hero{padding:30px 24px 24px}.sheet.booth .bcard .hero img{width:240px;height:240px}
+ .sheet.booth .bcard .nm{font-size:42px}.sheet.booth .bcard .tg{font-size:21px}
+ .sheet.booth .bcard .body{font-size:18px;line-height:1.7;padding:22px 28px 26px}
+ .sheet.booth .arch{grid-template-columns:repeat(4,1fr)}}
+
 h2{color:#4A2C14}
 .pill{border-radius:4px;background:#E9D3A0;border:2px solid #A8743F;color:#4A2C14}
 .btn{border-radius:6px;border:3px solid #2F5A16;background:#6DA83A;color:#fff;box-shadow:0 4px 0 #2F5A16;text-shadow:0 1px 0 rgba(0,0,0,.35);font-family:var(--head);font-weight:500}
@@ -809,6 +819,7 @@ function openBooth(id){
     <div class="card" style="margin-top:12px"><h2>แบรนด์นี้คือ Archetype ไหน?</h2><p class="sub" id="gMsg">${b.guess ? (b.correct?'✅ ทายถูก!':'❌ ยังไม่ใช่') + ' · ทีมนี้ตั้งใจเป็น <b>'+AR[b.core].en+' ('+AR[b.core].th+')</b>' : 'ทายได้ครั้งเดียว ดูจากชื่อ สี ฟอนต์ น้ำเสียง และเรื่องราว'}</p>
       <div class="arch" id="gGrid" style="margin-top:10px"></div></div>
     <button class="btn full ${S.booths.vote===id?'sec':'gold'}" id="vBtn">${S.booths.vote===id?'❤️ คุณโหวตแบรนด์นี้แล้ว':'❤️ โหวตให้แบรนด์นี้ (โหวตได้ 1 แบรนด์ เปลี่ยนได้)'}</button>`);
+  { const sh = m && m.querySelector ? m.querySelector('.sheet') : null; if(sh) sh.classList.add('booth'); }
   const grid = () => { $('#gGrid').innerHTML = ARCH.map(a => { let c = ''; if(b.guess){ if(a.k===b.core) c='right'; else if(a.k===b.guess) c='wrong'; }
       return `<button class="ar ${c}" data-a="${a.k}"><i>${a.e}</i><b>${a.en}</b><small>${a.th}</small></button>`; }).join('');
     if(!b.guess) $$('#gGrid .ar').forEach(x => x.onclick = async () => { try{ const r = await rpc('gs_b_guess', {p_id:ME.id, p_team:id, p_core:x.dataset.a});
