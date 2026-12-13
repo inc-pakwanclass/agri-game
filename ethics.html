@@ -88,6 +88,19 @@ textarea{width:100%;font:inherit;border:3px solid var(--wood);border-radius:8px;
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 .wide{max-width:900px}
 .vsbar>div{min-width:60px;white-space:nowrap}
+
+body.inarena{overflow:hidden;background:#1A6F94}
+body.inarena #vGame{max-width:none;padding:0}
+body.inarena #hud{position:fixed;top:8px;left:8px;right:8px;z-index:6;margin:0;padding:6px 12px;opacity:.96}
+body.inarena #stageBar{position:fixed;top:58px;left:10px;z-index:6}
+body.inarena #main{position:fixed;inset:0;z-index:1}
+#arenaFS{position:absolute;inset:0}
+#arenaFS canvas{width:100%;height:100%;display:block;touch-action:none;background:#1A6F94}
+#arenaFS #notice{position:absolute;left:10px;right:10px;top:88px;z-index:4;margin:0}
+#arenaFS #enterB{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);z-index:4}
+#arenaFS #loadMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;background:#1A6F94;z-index:3}
+#aBar{position:absolute;left:8px;right:8px;bottom:8px;z-index:4;background:var(--paper);border:3px solid var(--wood);border-radius:10px;box-shadow:0 4px 0 var(--wood);padding:6px 10px;opacity:.96}
+#aBar .sub{margin:0 0 4px}
 </style>
 </head>
 <body>
@@ -1068,13 +1081,11 @@ function markDone(k){ G.done[k]=1; store.set('asg_e_done_'+ME.id,G.done); }
 let STL=null;
 const PME={x:SPAWN.x,y:SPAWN.y+90,dir:1,moving:false,target:null};
 function arenaView(){
-  $('#main').innerHTML=`<section class="panel" style="padding:10px"><h2>เมืองอารีน่า</h2><p class="sub" id="aSub"></p><div id="notice" class="note hidden" style="margin:0 0 8px"></div>
-  <div style="position:relative"><canvas id="arena" style="width:100%;height:460px;display:block;border:3px solid var(--wood);border-radius:8px;touch-action:none;background:#1A6F94" aria-label="แผนที่เมืองอารีน่า"></canvas>
-  <button class="btn hidden" id="enterB" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%)"></button>
-  <div id="loadMsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;background:#1A6F94">กำลังสร้างเมือง…</div></div>
-  <div class="row" style="margin-top:10px"><button class="btn" id="zoomB" style="padding:5px 10px;font-size:13px">${G.zoom<1?'ซูมเข้า':'ซูมออก'}</button>${BUILDINGS.map(b=>`<button class="btn sec" data-z="${b.key}" style="padding:5px 10px;font-size:13px">${b.name}</button>`).join('')}</div>
-  <p class="note">ปุ่มด้านบนใช้แทนการเดินได้ · ลูกศรเหลืองชี้อาคารของช่วงนี้ · เห็นเพื่อนที่ออนไลน์เดินอยู่ในเมือง</p>
-  <p class="note" style="background:#fff"><a href="#" id="sw">เปลี่ยนผู้ใช้</a></p></section>`;
+  $('#main').innerHTML=`<div id="arenaFS"><canvas id="arena" aria-label="แผนที่เมืองอารีน่า"></canvas>
+  <div id="notice" class="note hidden"></div>
+  <button class="btn hidden" id="enterB"></button>
+  <div id="loadMsg">กำลังสร้างเมือง…</div>
+  <div id="aBar"><div class="sub" id="aSub"></div><div class="row"><button class="btn" id="zoomB" style="padding:5px 10px;font-size:13px">${G.zoom<1?'ซูมเข้า':'ซูมออก'}</button>${BUILDINGS.map(b=>`<button class="btn sec" data-z="${b.key}" style="padding:5px 10px;font-size:13px">${b.icon} ${b.name}</button>`).join('')}<a href="#" id="sw" style="font-size:12px;align-self:center;margin-left:auto">เปลี่ยนผู้ใช้</a></div></div></div>`;
   $('#sw').onclick=e=>{e.preventDefault();logout()};
   const cb=curBld(); $('#aSub').textContent = G.stage==='lobby' ? 'รออาจารย์เริ่มช่วงแรก · เดินสำรวจเมืองไปก่อนได้' : 'ช่วงตอนนี้: '+stName(G.stage)+(cb?' · ไปที่อาคาร '+BUILDINGS.find(b=>b.key===cb).name:'');
   showNotice();
@@ -1082,7 +1093,7 @@ function arenaView(){
   const enter=b=>{ G.notice=null; if(b.link){ location.href=b.link; return; } go(b.key); };
   $$('[data-z]').forEach(x=>x.onclick=()=>enter(BUILDINGS.find(b=>b.key===x.dataset.z)));
   const cv=$('#arena'),ctx=cv.getContext('2d'),gen=++ARENA_GEN,cam={x:0,y:0};let dpr=1,last=performance.now(),nearB=null,started=false;
-  const resize=()=>{dpr=Math.min(2,window.devicePixelRatio||1);cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr};resize();
+  const resize=()=>{dpr=Math.min(2,window.devicePixelRatio||1);cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr};resize();const onRs=()=>{ if(gen!==ARENA_GEN){removeEventListener('resize',onRs);return} resize() };addEventListener('resize',onRs);
   const kd=e=>{ if(/INPUT|TEXTAREA/.test((e.target||{}).tagName)) return; KEYS[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow'))e.preventDefault();if((e.key==='e'||e.key==='Enter')&&nearB)enter(nearB)},ku=e=>{KEYS[e.key.toLowerCase()]=false};
   addEventListener('keydown',kd);addEventListener('keyup',ku);
   $('#enterB').onclick=()=>nearB&&enter(nearB);
