@@ -1026,8 +1026,8 @@ async function doBeat(){
   const r=await rpc('gs_e_beat',{p_id:ME.id,p_x:Math.round(PME.x),p_y:Math.round(PME.y),p_d:PME.dir});
   store.set('asg_e_pos_'+ME.id,{x:Math.round(PME.x),y:Math.round(PME.y)});
   G.off=r.now-Date.now(); G.open=r.open; G.sec=r.sec; G.prep=r.prep; G.winners=r.winners||{};
-  const oldStage=G.stage, oldRound=G.round, oldTeam=G.team;
-  G.stage=r.stage; G.team=r.team; G.round=r.round;
+  const oldStage=G.stage, oldRounds=G.rounds||[], oldTeam=G.team;
+  G.stage=r.stage; G.team=r.team; G.rounds=r.rounds||[];
   // เพื่อนที่เห็นในเมือง
   const seen={}; const arr=r.others||[];
   arr.forEach(([h,x,y,d])=>{ seen[h]=1; const ex=G.others[h];
@@ -1039,13 +1039,15 @@ async function doBeat(){
   hud();
   // แจ้งเตือนเมื่อช่วงเปลี่ยน
   if(oldStage!==G.stage && oldStage){ G.notice={k:curBld(),msg:'ช่วงใหม่: '+stName(G.stage)}; if(G.view==='arena') showNotice(); }
-  const rid=G.round&&G.round.id, ost=oldRound&&oldRound.status, nst=G.round&&G.round.status, ori=oldRound&&oldRound.id;
-  if(G.round && (rid!==ori || nst!==ost)){
-    if(G.round.side==='j' && nst==='vote'){ toast('ลูกขุนโหวตได้แล้ว!',4000); go('court'); return; }
-    if(nst==='closed' && G.view==='court'){ render(); return; }
-    if(rid!==ori && G.round.side!=='j'){ toast('ทีมของเราถูกเรียกขึ้นศาล!',4000); }
-  }
-  const sig=[G.stage,G.team&&G.team.card,G.team&&G.team.role,G.team&&G.team.hearts===0,G.team&&G.team.recoverOk,G.round&&[G.round.id,G.round.status,G.round.side].join(),G.winners[G.sec]].join('|');
+  const oldMap={}; oldRounds.forEach(x=>oldMap[x.id]=x);
+  let goCourt=false, called=false;
+  G.rounds.forEach(x=>{ const o=oldMap[x.id];
+    if(x.side==='j' && x.status==='vote' && (!o||o.status!=='vote')) goCourt=true;
+    if(!o && x.side!=='j') called=true; });
+  if(goCourt){ toast('ลูกขุนโหวตได้แล้ว!',4000); go('court'); return; }
+  if(called) toast('ทีมของเราถูกจับคู่ขึ้นศาล!',4000);
+  if(G.view==='court' && JSON.stringify(G.rounds.map(x=>[x.id,x.status]))!==JSON.stringify(oldRounds.map(x=>[x.id,x.status]))){ render(); return; }
+  const sig=[G.stage,G.team&&G.team.card,G.team&&G.team.role,G.team&&G.team.hearts===0,G.team&&G.team.recoverOk,G.rounds.map(x=>[x.id,x.status,x.side].join()).join(';'),G.winners[G.sec]].join('|');
   if(sig!==G.beatSig){ const first=G.beatSig===''; G.beatSig=sig; if(G.view!=='arena'&&!first) { if(G.view==='court'||G.view==='vote'||G.view==='done') render(); } }
 }
 function showNotice(){ const n=$('#notice'); if(!n) return; if(!G.notice){ n.classList.add('hidden'); return; } n.classList.remove('hidden'); n.innerHTML=`<b>${esc(G.notice.msg)}</b>${G.notice.k?` <button class="btn" id="nGo" style="padding:3px 10px;font-size:13px">ไปที่อาคาร</button>`:''}`; const b=$('#nGo'); if(b) b.onclick=()=>{ go(G.notice.k); }; }
@@ -1141,7 +1143,7 @@ function spinDraw(){
 let prepTimer=null, prepSave=null;
 function fmtT(ms){ ms=Math.max(0,ms); const s=Math.floor(ms/1000); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 async function courtView(){
-  clearInterval(prepTimer); const t=G.team, r=G.round;
+  clearInterval(prepTimer); const t=G.team;
   if(needTeam()) return noTeamView();
   if(G.stage==='lobby'||G.stage==='spin'){ $('#main').innerHTML=lockCard('ศาลจริยธรรมยังไม่เปิด · รออาจารย์ให้เริ่มช่วงนี้นะคะ'); $('#bk').onclick=()=>go('arena'); return; }
   let body='';
@@ -1155,22 +1157,29 @@ async function courtView(){
     <p class="lbl">เหตุผลของทีม (ทุกคนในทีมเขียนร่วมกันได้ · ใช้ 4 คำถามเป็นข้อโต้แย้ง)</p>${moves}
     <textarea id="prep" maxlength="1500" placeholder="เช่น เราจะไม่ใช้คำนี้ เพราะ… / ทางเลือกของเรา… / ผู้ที่เสียประโยชน์คือ…">${esc(team?team.prep:'')}</textarea><p class="sub" id="prepS">บันทึกอัตโนมัติ</p>`;
   } else if(G.stage==='court'||G.stage==='audit'||G.stage==='code'||G.stage==='vote'||G.stage==='exit'||G.stage==='done'){
-    if(!r){ body=`<h2>ศาลจริยธรรม</h2><p class="sub">ยังไม่มีรอบที่เปิด · รออาจารย์เรียกทีมขึ้นศาล${t.card?'':''}</p>`; }
+    const rs=G.rounds||[];
+    if(!rs.length){ body=`<h2>ศาลจริยธรรม</h2><p class="sub">ยังไม่มีรอบที่เปิด · รออาจารย์จับคู่ทีมขึ้นศาล</p>`; }
     else {
-      const c=CARDS[r.card-1], side=r.side;
-      let rp={p:'',d:''}; try{ rp=await rpc('gs_e_round_prep',{p_id:ME.id,p_round:r.id}); }catch(e){}
-      const args=`<p class="lbl">เหตุผลของโจทก์ · ${esc(r.pn)}</p><div class="ad" style="font-size:14px;white-space:pre-wrap">${esc(rp.p||'(ทีมนี้ยังไม่ได้เขียน)')}</div><p class="lbl">เหตุผลของจำเลย · ${esc(r.dn)}</p><div class="ad" style="font-size:14px;white-space:pre-wrap">${esc(rp.d||'(ทีมนี้ยังไม่ได้เขียน)')}</div>`;
-      body=`<h2>ศาลจริยธรรม</h2><p class="sub">รอบที่ ${r.id} · โจทก์ <b>${esc(r.pn)}</b> vs จำเลย <b>${esc(r.dn)}</b> · ศาลแบบเขียน ไม่ต้องขึ้นพูด</p>${cardHtml(c)}`;
-      if(side!=='j'){ body+=`<div class="note"><b>ทีมของเราเป็น${side==='p'?'โจทก์':'จำเลย'}</b> · รอเพื่อนลูกขุนอ่านเหตุผลของทั้งสองฝ่ายแล้วโหวต · ไม่ต้องขึ้นพูดหน้าห้อง</div>${args}${moves}`; }
-      else if(r.status==='argue'){ body+=`<div class="note">อ่านเหตุผลของทั้งสองฝ่าย แล้วคิดว่าฝั่งไหนมีเหตุผลมากกว่า · เมื่ออาจารย์เปิดโหวตจะมีปุ่มโหวตขึ้นที่นี่</div>${args}${moves}`; }
-      else if(r.status==='vote'){ const mv=r.voted; body+=`${args}<p class="lbl">คุณเป็นลูกขุน · เลือกฝ่ายที่มีเหตุผลมากกว่า</p><div class="row"><button class="opt" data-s="p" aria-pressed="${JV.side==='p'||(!JV.side&&mv==='p')}">โจทก์<small>${esc(r.pn)}</small></button><button class="opt" data-s="d" aria-pressed="${JV.side==='d'||(!JV.side&&mv==='d')}">จำเลย<small>${esc(r.dn)}</small></button></div>
-        <p class="lbl">คำถามข้อไหนตัดสินสำหรับคุณ</p><div class="row">${MOVES.map((m,i)=>`<button class="opt" data-q="${i+1}" aria-pressed="${JV.q===i+1}">${m[0]}</button>`).join('')}</div>
-        <p class="lbl">เหตุผลสั้น ๆ <small>(ไม่บังคับ)</small></p><textarea id="jr" maxlength="160" style="min-height:50px" placeholder="เพราะ…">${esc(JV.reason||'')}</textarea>
-        <div style="margin-top:8px"><button class="btn" id="jgo">${mv?'เปลี่ยนคำโหวต':'ส่งคำโหวต'}</button></div>${mv?`<p class="ok" style="color:var(--green)">โหวตแล้ว · เปลี่ยนได้จนกว่าอาจารย์จะปิดโหวต</p>`:''}`; }
-      else { const rs=r.result||{}, tot=(rs.p||0)+(rs.d||0), pp=tot?Math.round(rs.p/tot*100):50;
-        body+=`${args}<p class="lbl">ผลโหวตลูกขุน</p><div class="vsbar"><div style="width:${pp}%;background:#2f7fc1">โจทก์ ${rs.p||0}</div><div style="width:${100-pp}%;background:#c8402e">จำเลย ${rs.d||0}</div></div>
-        <p>${rs.loser?`ทีม <b>${esc(rs.loser===r.p?r.pn:r.dn)}</b> เสียหัวใจ ${rs.dmg} ดวง (โล่รับก่อน)`:'เสมอกัน · ไม่มีใครเสียหัวใจ'}</p>
-        ${rs.byq?`<p class="sub">คำถามที่ลูกขุนใช้ตัดสิน: ${MOVES.map((m,i)=>m[0]+' '+(rs.byq[i+1]||0)).join(' · ')}</p>`:''}<p class="note">รอฟังอาจารย์สรุป: ฝ่ายไหนเสียงเบาที่สุดในเรื่องนี้ แล้วใครพูดแทนเขา</p>`; }
+      let pm={}; try{ pm=await rpc('gs_e_rounds_prep',{p_id:ME.id}); }catch(e){}
+      const mine=rs.find(r=>r.side!=='j'), others=rs.filter(r=>r.side==='j');
+      body=`<h2>ศาลจริยธรรม</h2><p class="sub">ศาลแบบเขียน ไม่ต้องขึ้นพูด · มี ${rs.length} คู่แข่งพร้อมกัน · ลูกขุนคือทุกคนที่ไม่ใช่ทีมในคู่นั้น</p>`;
+      const argBox=(r,rp)=>`<p class="lbl">เหตุผลของโจทก์ · ${esc(r.pn)}</p><div class="ad" style="font-size:14px;white-space:pre-wrap">${esc(rp.p||'(ทีมนี้ยังไม่ได้เขียน)')}</div><p class="lbl">เหตุผลของจำเลย · ${esc(r.dn)}</p><div class="ad" style="font-size:14px;white-space:pre-wrap">${esc(rp.d||'(ทีมนี้ยังไม่ได้เขียน)')}</div>`;
+      const resultBox=r=>{ const x=r.result||{}, tot=(x.p||0)+(x.d||0), pp=tot?Math.round(x.p/tot*100):50;
+        return `<p class="lbl">ผลโหวตลูกขุน</p><div class="vsbar"><div style="width:${pp}%;background:#2f7fc1">โจทก์ ${x.p||0}</div><div style="width:${100-pp}%;background:#c8402e">จำเลย ${x.d||0}</div></div>
+        <p>${x.loser?`ทีม <b>${esc(x.loser===r.p?r.pn:r.dn)}</b> เสียหัวใจ ${x.dmg} ดวง (โล่รับก่อน)`:'เสมอกัน · ไม่มีใครเสียหัวใจ'}</p>${x.byq?`<p class="sub">คำถามที่ลูกขุนใช้ตัดสิน: ${MOVES.map((m,i)=>m[0]+' '+(x.byq[i+1]||0)).join(' · ')}</p>`:''}`; };
+      if(mine){ const c=CARDS[mine.card-1], rp=pm[mine.id]||{p:'',d:''};
+        body+=`<div class="note"><b>คู่ของเรา: ${esc(mine.pn)} (โจทก์) vs ${esc(mine.dn)} (จำเลย)</b> · ทีมเราเป็น${mine.side==='p'?'โจทก์':'จำเลย'} · ลูกขุนกำลังอ่านเหตุผลที่ทีมเขียนไว้</div>${cardHtml(c)}${argBox(mine,rp)}${mine.status==='closed'?resultBox(mine):''}`; }
+      if(others.length){ body+=`<h2 style="margin-top:16px">${mine?'คู่อื่นที่ต้องช่วยตัดสิน':'คู่ที่ต้องตัดสิน'} (${others.length})</h2>`;
+        others.forEach((r,i)=>{ const c=CARDS[r.card-1], rp=pm[r.id]||{p:'',d:''}, jv=JV[r.id]||(JV[r.id]={side:null,q:null,reason:''}), mv=r.voted;
+          body+=`<div class="case" style="margin-top:10px"><b>คู่ ${i+1} · ${esc(r.pn)} vs ${esc(r.dn)}</b>${mv&&r.status!=='closed'?' <span class="chip">โหวตแล้ว ✓</span>':''}</div>${cardHtml(c)}${argBox(r,rp)}`;
+          if(r.status==='vote'){ const sd=jv.side||mv;
+            body+=`<p class="lbl">เลือกฝ่ายที่มีเหตุผลมากกว่า</p><div class="row"><button class="opt" data-r="${r.id}" data-s="p" aria-pressed="${sd==='p'}">โจทก์<small>${esc(r.pn)}</small></button><button class="opt" data-r="${r.id}" data-s="d" aria-pressed="${sd==='d'}">จำเลย<small>${esc(r.dn)}</small></button></div>
+            <p class="lbl">คำถามข้อไหนตัดสินสำหรับคุณ</p><div class="row">${MOVES.map((m,j)=>`<button class="opt" data-r="${r.id}" data-q="${j+1}" aria-pressed="${jv.q===j+1}">${m[0]}</button>`).join('')}</div>
+            <p class="lbl">เหตุผลสั้น ๆ <small>(ไม่บังคับ)</small></p><textarea data-jr="${r.id}" maxlength="160" style="min-height:50px" placeholder="เพราะ…">${esc(jv.reason||'')}</textarea>
+            <div style="margin-top:8px"><button class="btn" data-go="${r.id}">${mv?'เปลี่ยนคำโหวต':'ส่งคำโหวต'}</button></div>`; }
+          else if(r.status==='closed') body+=resultBox(r);
+          else body+=`<div class="note">อ่านเหตุผลของทั้งสองฝ่าย แล้วคิดว่าฝั่งไหนมีเหตุผลมากกว่า · เมื่ออาจารย์เปิดโหวตจะมีปุ่มโหวตขึ้นที่นี่</div>`; }); }
+      body+=`<p class="note">รอฟังอาจารย์สรุป: ฝ่ายไหนเสียงเบาที่สุดในเรื่องนี้ แล้วใครพูดแทนเขา</p>`;
     }
   }
   if(t.hearts===0) body+=`<div class="case" style="border-color:var(--heart)"><b>โหมดฟื้นฟูแบรนด์ 💔</b><p class="sub">หัวใจหมดแล้ว ไม่ตกรอบนะ เขียนแผนแก้ไขหรือคำขอโทษสั้น ๆ ${t.recoverOk?'· <b style="color:var(--green)">อาจารย์อนุมัติแล้ว ได้หัวใจคืน</b>':''}</p>
@@ -1179,12 +1188,13 @@ async function courtView(){
   $('#bk').onclick=()=>go('arena');
   if(G.stage==='deal'&&G.prep){ const tick=()=>{ const left=G.prep-(Date.now()+G.off); const e=$('#prepV'); if(e) e.textContent=left>0?fmtT(left):'หมดเวลา'; }; tick(); prepTimer=setInterval(()=>{ if(G.view!=='court'){clearInterval(prepTimer);return} tick(); },1000); }
   const pr=$('#prep'); if(pr) pr.oninput=()=>{ clearTimeout(prepSave); $('#prepS').textContent='กำลังบันทึก…'; prepSave=setTimeout(async()=>{ try{ await rpc('gs_e_prep_set',{p_id:ME.id,p_text:pr.value}); $('#prepS').textContent='บันทึกแล้ว'; }catch(e){ $('#prepS').textContent=e.message; } },900); };
-  $$('[data-s]').forEach(b=>b.onclick=()=>{ JV.side=b.dataset.s; JV.reason=($('#jr')||{}).value||JV.reason; courtView(); });
-  $$('[data-q]').forEach(b=>b.onclick=()=>{ JV.q=+b.dataset.q; JV.reason=($('#jr')||{}).value||JV.reason; courtView(); });
-  const jg=$('#jgo'); if(jg) jg.onclick=async()=>{ const side=JV.side||r.voted; if(!side) return toast('เลือกฝ่ายก่อนนะคะ'); try{ await rpc('gs_e_jury_vote',{p_id:ME.id,p_round:r.id,p_side:side,p_q:JV.q||2,p_reason:($('#jr')||{}).value||''}); r.voted=side; JV.side=null; markDone('court'); toast('บันทึกคำโหวตแล้ว'); courtView(); }catch(e){ toast(e.message); } };
+  const keepR=()=>{ $$('[data-jr]').forEach(x=>{ (JV[x.dataset.jr]=JV[x.dataset.jr]||{}).reason=x.value; }); };
+  $$('[data-s]').forEach(b=>b.onclick=()=>{ keepR(); (JV[b.dataset.r]=JV[b.dataset.r]||{}).side=b.dataset.s; courtView(); });
+  $$('[data-q]').forEach(b=>{ if(b.dataset.r) b.onclick=()=>{ keepR(); (JV[b.dataset.r]=JV[b.dataset.r]||{}).q=+b.dataset.q; courtView(); }; });
+  $$('[data-go]').forEach(b=>b.onclick=async()=>{ keepR(); const id=+b.dataset.go, jv=JV[id]||{}, r=(G.rounds||[]).find(x=>x.id===id); const side=jv.side||(r&&r.voted); if(!side) return toast('เลือกฝ่ายก่อนนะคะ'); try{ await rpc('gs_e_jury_vote',{p_id:ME.id,p_round:id,p_side:side,p_q:jv.q||2,p_reason:jv.reason||''}); r.voted=side; jv.side=null; markDone('court'); toast('บันทึกคำโหวตแล้ว'); courtView(); }catch(e){ toast(e.message); } });
   const rg=$('#rcvgo'); if(rg) rg.onclick=async()=>{ try{ await rpc('gs_e_recover_set',{p_id:ME.id,p_text:$('#rcv').value}); t.recover=$('#rcv').value; toast('ส่งแล้ว รออาจารย์อนุมัติ'); }catch(e){ toast(e.message); } };
 }
-const JV={side:null,q:null,reason:''};
+const JV={};
 
 /* ---------- ด่าน 3 · Ethics Audit + จรรยาบรรณ ---------- */
 const AU={tab:'check',list:null,open:null,sc:[0,0,0,0],note:'',inbox:null,code:['','',''],proud:0,loaded:false,replyNote:{}};
@@ -1266,28 +1276,31 @@ $('#hoBack').onclick=()=>{ clearInterval(H.timer); show(ME?'vGame':'vJoin'); if(
 async function hostCall(fn,args,msg){ try{ const r=await rpc(fn,Object.assign({p_pin:H.pin},args||{})); if(msg) toast(msg); await hostLoad(true); return r; }catch(e){ toast(e.message); } }
 async function hostLoad(force){ const b=await rpc('gs_e_host_board',{p_pin:H.pin}); const sg=JSON.stringify(Object.assign({},b,{now:0,prep:b.prep&&1})); H.b=b; if(!force&&sg===H.sig&&!b.prep) return; H.sig=sg; hostDraw(); }
 function hostDraw(){
-  const b=H.b, now=b.now, rd=b.round, teams=b.teams, secs=[...new Set(teams.map(t=>t.sec))].sort();
+  const b=H.b, now=b.now, rds=b.rounds||[], teams=b.teams, secs=[...new Set(teams.map(t=>t.sec))].sort();
   const ts=sec=>teams.filter(t=>t.sec===sec);
   const act=document.activeElement&&document.activeElement.id; if(act&&/^ho(Card|P|D|Min)$/.test(act)) { H.sel.card=+($('#hoCard')||{}).value||H.sel.card; }
   const spinBars=ADS.map((a,i)=>{ const s=b.spin[i+1]||{g:0,y:0,r:0}, t=s.g+s.y+s.r||1; return `<div style="font-size:13px">${i+1}. ${esc(a.t.slice(0,48))}…</div><div class="bar" style="height:20px;margin:2px 0 6px"><div class="g" style="width:${s.g/t*100}%">${s.g}</div><div class="y" style="width:${s.y/t*100}%">${s.y}</div><div class="r" style="width:${s.r/t*100}%">${s.r}</div></div>`; }).join('');
   const cardOpts=CARDS.map((c,i)=>`<option value="${i+1}" ${H.sel.card===i+1?'selected':''}>${i+1}. ${esc(c.t)}</option>`).join('');
   const selSec=H.sel.p?(teams.find(t=>t.id==H.sel.p)||{}).sec:null;
   const teamOpt=(sel,list)=>`<option value="">— เลือกทีม —</option>`+list.map(t=>`<option value="${t.id}" ${String(sel)===String(t.id)?'selected':''}>${esc(t.name)} (Sec ${t.sec}${t.card?` · ใบ ${t.card}`:''})</option>`).join('');
-  const curCard=rd?CARDS[rd.card-1]:null, prepLeft=b.prep?b.prep-now:null;
+  const prepLeft=b.prep?b.prep-now:null;
   $('#hoMain').innerHTML=`
   <div class="panel"><div class="row" style="align-items:center"><b>${b.open?'🟢 เกาะเปิด':'🔴 เกาะปิด'}</b><button class="btn ${b.open?'red':''}" id="hOpen">${b.open?'ปิดเกาะ':'เปิดเกาะ'}</button><span class="chip">ออนไลน์ ${b.online}</span><span class="chip">ตรวจ ${b.audits} · ปรับ ${b.fixes}</span><span class="chip">โหวต ${b.voted} · Exit ${b.exits}</span></div>
   <p class="lbl">ช่วงของเกม (นักศึกษาเห็นลูกศรชี้อาคารตามช่วง)</p><div class="row">${STAGES.map(([k,l])=>`<button class="opt" data-st="${k}" aria-pressed="${b.stage===k}" style="flex:1 1 120px">${l}</button>`).join('')}</div></div>
   <div class="panel"><h2>Truth or Spin</h2>${spinBars}<p class="sub">เขียว/เหลือง/แดง ทั้งสองห้องรวมกัน</p></div>
   <div class="panel"><h2>แจกการ์ด + เตรียมตัว</h2><div class="row"><input id="hoMin" type="number" value="${H.min}" min="1" max="30" style="width:70px;border:3px solid var(--wood);border-radius:8px;padding:6px"> นาที <button class="btn" id="hDeal">แจกการ์ด 12 ใบ + เริ่มจับเวลา</button></div>
   ${prepLeft!=null?`<p class="chip" style="font-size:16px">⏱ เหลือ ${fmtT(prepLeft)}</p>`:''}<p class="sub">แจกไม่ซ้ำภายใน Section · กำหนดบทบาทสมาชิกอัตโนมัติ · ทีมที่ไม่มีสมาชิกจะไม่ได้การ์ด</p></div>
-  <div class="panel"><h2>ศาลจริยธรรม</h2><div class="row"><select id="hoCard" style="flex:2;border:3px solid var(--wood);border-radius:8px;padding:6px">${cardOpts}</select></div>
+  <div class="panel"><h2>ศาลจริยธรรม · หลายคู่พร้อมกัน</h2>
+  <div class="row"><button class="btn" id="hPair">จับคู่ทุกทีมอัตโนมัติ (ทุก Section)</button></div>
+  <p class="sub">สุ่มจับคู่ทุกทีมที่มีสมาชิก ใบการ์ดใช้ของทีมโจทก์ · ถ้าจำนวนทีมเป็นเลขคี่ ทีมที่เหลือจะเป็นลูกขุนอย่างเดียว · หรือเพิ่มคู่เองด้านล่างได้</p>
+  <details style="margin:6px 0"><summary class="lbl" style="cursor:pointer">เพิ่มคู่เอง (เลือกการ์ด/โจทก์/จำเลย)</summary>
+  <div class="row"><select id="hoCard" style="flex:2;border:3px solid var(--wood);border-radius:8px;padding:6px">${cardOpts}</select></div>
   <div class="row" style="margin-top:6px"><select id="hoP" style="flex:1;border:3px solid var(--wood);border-radius:8px;padding:6px">${teamOpt(H.sel.p,teams)}</select><select id="hoD" style="flex:1;border:3px solid var(--wood);border-radius:8px;padding:6px">${teamOpt(H.sel.d,selSec==null?teams:teams.filter(t=>t.sec===selSec&&t.id!=H.sel.p))}</select></div>
-  <div class="row" style="margin-top:6px"><button class="btn" id="hRound">เปิดรอบศาล (โจทก์ vs จำเลย)</button></div><p class="sub">โจทก์ = ช่องซ้าย · จำเลย = ช่องขวา · ใบการ์ดที่เลือกจะแสดงให้ทั้งห้อง</p>
-  ${rd?`<div class="case"><b>รอบ ${rd.id} · ใบ ${rd.card} ${esc(CARDS[rd.card-1].t)}</b> · ${esc(rd.pn)} vs ${esc(rd.dn)} · สถานะ <span class="chip">${rd.status==='argue'?'กำลังเถียง':rd.status==='vote'?'เปิดโหวต':'ปิดแล้ว'}</span>
-  <p style="margin:6px 0">${esc(curCard.b)}</p><p class="note" style="margin:6px 0"><b>ประเด็นที่ควรโผล่:</b> ${esc(curCard.h)}</p>
-  <div class="vsbar"><div style="width:${(rd.np+rd.nd)?rd.np/(rd.np+rd.nd)*100:50}%;background:#2f7fc1">โจทก์ ${rd.np}</div><div style="flex:1;background:#c8402e">จำเลย ${rd.nd}</div></div><p class="sub">ลูกขุนโหวตแล้ว ${rd.np+rd.nd}/${rd.eligible}</p>
-  <div class="row"><button class="btn sec" id="hArg" ${rd.status==='argue'?'disabled':''}>กลับไปเถียง</button><button class="btn" id="hVote" ${rd.status==='vote'?'disabled':''}>เปิดโหวตลูกขุน</button><button class="btn red" id="hClose" ${rd.status==='closed'?'disabled':''}>ปิดโหวต + สรุปผล</button></div>
-  ${rd.result?`<p>ผล: โจทก์ ${rd.result.p} · จำเลย ${rd.result.d} · ${rd.result.loser?`<b>${esc(rd.result.loser===rd.p?rd.pn:rd.dn)}</b> เสีย ${rd.result.dmg} หัวใจ`:'เสมอ'}</p>`:''}</div>`:''}
+  <div class="row" style="margin-top:6px"><button class="btn sec" id="hRound">เพิ่มคู่นี้</button></div></details>
+  ${rds.length?`<p class="lbl">คู่ในชุดปัจจุบัน (${rds.length})</p>${rds.map(rd=>`<div class="case"><b>Sec ${rd.sec} · ใบ ${rd.card} ${esc(CARDS[rd.card-1].t)}</b> · ${esc(rd.pn)} vs ${esc(rd.dn)} <span class="chip">${rd.status==='argue'?'กำลังอ่าน':rd.status==='vote'?'เปิดโหวต':'ปิดแล้ว'}</span>
+  <div class="vsbar"><div style="width:${(rd.np+rd.nd)?rd.np/(rd.np+rd.nd)*100:50}%;background:#2f7fc1">โจทก์ ${rd.np}</div><div style="flex:1;background:#c8402e">จำเลย ${rd.nd}</div></div><p class="sub" style="margin:2px 0">ลูกขุนโหวตแล้ว ${rd.np+rd.nd}/${rd.eligible}${rd.result&&rd.result.loser?` · <b>${esc(rd.result.loser===rd.p?rd.pn:rd.dn)}</b> เสีย ${rd.result.dmg} หัวใจ`:rd.result?' · เสมอ':''}</p>
+  <p class="note" style="margin:4px 0"><b>ประเด็นที่ควรโผล่:</b> ${esc(CARDS[rd.card-1].h)}</p></div>`).join('')}
+  <div class="row"><button class="btn sec" id="hArg">ทุกคู่: กลับไปอ่าน</button><button class="btn" id="hVote">ทุกคู่: เปิดโหวตลูกขุน</button><button class="btn red" id="hClose">ทุกคู่: ปิดโหวต + สรุปผล</button><button class="btn sec" id="hEnd">จบชุดนี้ (จับคู่ชุดใหม่)</button></div>`:''}
   <p class="sub">แนวนำอภิปราย: ฝ่ายไหนเสียงเบาที่สุดในเรื่องนี้ ใครพูดแทนเขา · ถ้าเกษตรกรมาดูผลงานนี้จะรู้สึกอย่างไร · มีทางเลือกที่ยังขายได้โดยไม่แลกความเชื่อใจไหม</p></div>
   <div class="panel"><h2>ทีม · หัวใจ</h2>${secs.map(sec=>`<p class="lbl">Section ${sec}</p>`+ts(sec).map(t=>`<div class="row" style="align-items:center;border-bottom:1px dashed #c9b27a;padding:4px 0"><b style="min-width:110px">${esc(t.name)}</b><span class="chip">${t.n} คน</span>${t.card?`<span class="chip">ใบ ${t.card}</span>`:''}<span class="hearts" style="margin:0">${hearts(t.hearts)}</span>${t.shield?`<span class="shield">🛡${t.shield}</span>`:''}<button class="btn sec" data-h="${t.id}" data-d="-1" style="padding:2px 8px">−❤</button><button class="btn sec" data-h="${t.id}" data-d="1" style="padding:2px 8px">+❤</button><button class="btn sec" data-h="${t.id}" data-sh="1" style="padding:2px 8px">+🛡</button>${t.hearts===0&&t.recover?`<span class="chip" title="${esc(t.recover)}">แผนฟื้นฟู</span><button class="btn" data-rc="${t.id}" ${t.recoverOk?'disabled':''} style="padding:2px 8px">${t.recoverOk?'อนุมัติแล้ว':'อนุมัติ +❤'}</button>`:''}</div>`).join('')).join('')}</div>
   <div class="panel"><h2>Ethics Audit · ข้อที่ทีม “คงไว้” รอตัดสิน (${b.contested.length})</h2>${b.contested.length?b.contested.map(c=>`<div class="case"><b>${esc(c.tn)}</b> · คะแนน ${c.q.join('/')}<p style="margin:4px 0">ผู้ตรวจ: “${esc(c.note)}”</p><p style="margin:4px 0">ทีมตอบ: “${esc(c.rnote)}”</p><div class="row"><button class="btn red" data-vd="issue" data-vh="${c.h}" data-vt="${c.team}">มีปัญหาจริง −1❤</button><button class="btn sec" data-vd="ok" data-vh="${c.h}" data-vt="${c.team}">ยอมรับเหตุผล</button></div></div>`).join(''):'<p class="sub">ไม่มีรายการรอ</p>'}</div>
@@ -1300,8 +1313,10 @@ function hostDraw(){
   $$('[data-st]').forEach(x=>x.onclick=()=>hostCall('gs_e_host_stage',{p_stage:x.dataset.st},'เปลี่ยนเป็น '+stName(x.dataset.st)));
   $('#hDeal').onclick=()=>{ if(confirm('แจกการ์ดใหม่ให้ทุกทีม และเริ่มจับเวลา?')) hostCall('gs_e_host_deal',{p_min:+$('#hoMin').value||8},'แจกการ์ดแล้ว'); };
   $('#hoMin').onchange=e=>{H.min=+e.target.value||8}; $('#hoCard').onchange=e=>{H.sel.card=+e.target.value}; $('#hoP').onchange=e=>{H.sel.p=e.target.value; H.sel.d=''; hostDraw()}; $('#hoD').onchange=e=>{H.sel.d=e.target.value};
-  $('#hRound').onclick=()=>{ if(!H.sel.p||!H.sel.d) return toast('เลือกโจทก์และจำเลยก่อน'); hostCall('gs_e_host_round',{p_card:H.sel.card,p_plaintiff:+H.sel.p,p_defense:+H.sel.d},'เปิดรอบศาลแล้ว'); };
-  const st=(id,s)=>{ const e=$(id); if(e) e.onclick=()=>hostCall('gs_e_host_round_status',{p_status:s},s==='vote'?'เปิดโหวตแล้ว':s==='closed'?'สรุปผลแล้ว':'กลับไปเถียง'); }; st('#hArg','argue'); st('#hVote','vote'); st('#hClose','closed');
+  $('#hPair').onclick=async()=>{ if(rds.length&&rds.some(r=>r.status!=='closed')&&!confirm('มีคู่ที่ยังไม่ปิดโหวต จับคู่ชุดใหม่ต่อเลยไหม?')) return; const r=await hostCall('gs_e_host_pair',{},'จับคู่แล้ว'); if(r&&r.sitout&&r.sitout.length) toast('ทีมที่เหลือเป็นลูกขุน '+r.sitout.length+' ทีม',3500); };
+  $('#hRound').onclick=()=>{ if(!H.sel.p||!H.sel.d) return toast('เลือกโจทก์และจำเลยก่อน'); hostCall('gs_e_host_round',{p_card:H.sel.card,p_plaintiff:+H.sel.p,p_defense:+H.sel.d},'เพิ่มคู่แล้ว'); };
+  { const e=$('#hEnd'); if(e) e.onclick=()=>hostCall('gs_e_host_batch_end',{},'จบชุดแล้ว'); }
+  const st=(id,s)=>{ const e=$(id); if(e) e.onclick=()=>hostCall('gs_e_host_round_status',{p_status:s},s==='vote'?'เปิดโหวตทุกคู่แล้ว':s==='closed'?'สรุปผลทุกคู่แล้ว':'กลับไปอ่านแล้ว'); }; st('#hArg','argue'); st('#hVote','vote'); st('#hClose','closed');
   $$('[data-h]').forEach(x=>x.onclick=()=>hostCall('gs_e_host_heart',{p_team:+x.dataset.h,p_hearts:+(x.dataset.d||0),p_shield:x.dataset.sh?1:0}));
   $$('[data-rc]').forEach(x=>x.onclick=()=>hostCall('gs_e_host_recover',{p_team:+x.dataset.rc},'อนุมัติแล้ว'));
   $$('[data-vd]').forEach(x=>x.onclick=()=>hostCall('gs_e_host_verdict',{p_h:x.dataset.vh,p_team:+x.dataset.vt,p_verdict:x.dataset.vd},'ตัดสินแล้ว'));
