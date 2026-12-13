@@ -1149,7 +1149,7 @@ async function courtView(){
   const moves=`<div class="row" style="gap:6px">${MOVES.map(m=>`<span class="chip" title="${esc(m[1])}">${m[0]}</span>`).join('')}</div>`;
   if(G.stage==='deal'){
     const card=CARDS[(t.card||1)-1], role=t.role?ROLES[t.role-1]:null; let team=null; try{ team=await rpc('gs_e_team_get',{p_id:ME.id}); }catch(e){}
-    body=`<h2>ศาลจริยธรรม · เตรียมตัว</h2><p class="sub">เล่นบทบาทเจรจาในทีม ลองตกลงกันว่าจะทำอย่างไร แล้วเตรียมเหตุผลสำหรับขึ้นศาล</p>
+    body=`<h2>ศาลจริยธรรม · เตรียมตัว</h2><p class="sub">เล่นบทบาทเจรจาในทีม ลองตกลงกันว่าจะทำอย่างไร แล้วเขียนเหตุผลของทีมให้ชัด · ศาลนี้ไม่ต้องขึ้นพูด ลูกขุนจะอ่านสิ่งที่ทีมเขียน</p>
     <p class="chip" id="prepT" style="font-size:16px">⏱ เตรียมตัว <b id="prepV">--:--</b></p>${cardHtml(card)}
     ${role?`<div class="note"><b>บทบาทของคุณ: ${esc(role[0])}</b> — ${esc(role[1])}</div>`:''}
     <p class="lbl">เหตุผลของทีม (ทุกคนในทีมเขียนร่วมกันได้ · ใช้ 4 คำถามเป็นข้อโต้แย้ง)</p>${moves}
@@ -1158,16 +1158,17 @@ async function courtView(){
     if(!r){ body=`<h2>ศาลจริยธรรม</h2><p class="sub">ยังไม่มีรอบที่เปิด · รออาจารย์เรียกทีมขึ้นศาล${t.card?'':''}</p>`; }
     else {
       const c=CARDS[r.card-1], side=r.side;
-      body=`<h2>ศาลจริยธรรม</h2><p class="sub">รอบที่ ${r.id} · โจทก์ <b>${esc(r.pn)}</b> vs จำเลย <b>${esc(r.dn)}</b></p>${cardHtml(c)}`;
-      if(side!=='j'){ let team=null; try{ team=await rpc('gs_e_team_get',{p_id:ME.id}); }catch(e){}
-        body+=`<div class="note"><b>ทีมของเราเป็น${side==='p'?'โจทก์':'จำเลย'}</b> · พูดหน้าห้องตามที่อาจารย์เรียก · เพื่อนคนอื่นเป็นลูกขุน</div><p class="lbl">เหตุผลที่ทีมเตรียมไว้</p><div class="ad" style="font-size:14px;white-space:pre-wrap">${esc((team&&team.prep)||'(ยังไม่ได้เขียน)')}</div>${moves}`; }
-      else if(r.status==='argue'){ body+=`<div class="note">ฟังสองทีมพูดหน้าห้อง แล้วคิดว่าฝั่งไหนมีเหตุผลมากกว่า · เมื่ออาจารย์เปิดโหวตจะมีปุ่มโหวตขึ้นที่นี่</div>${moves}`; }
-      else if(r.status==='vote'){ const mv=r.voted; body+=`<p class="lbl">คุณเป็นลูกขุน · เลือกฝ่ายที่มีเหตุผลมากกว่า</p><div class="row"><button class="opt" data-s="p" aria-pressed="${JV.side==='p'||(!JV.side&&mv==='p')}">โจทก์<small>${esc(r.pn)}</small></button><button class="opt" data-s="d" aria-pressed="${JV.side==='d'||(!JV.side&&mv==='d')}">จำเลย<small>${esc(r.dn)}</small></button></div>
+      let rp={p:'',d:''}; try{ rp=await rpc('gs_e_round_prep',{p_id:ME.id,p_round:r.id}); }catch(e){}
+      const args=`<p class="lbl">เหตุผลของโจทก์ · ${esc(r.pn)}</p><div class="ad" style="font-size:14px;white-space:pre-wrap">${esc(rp.p||'(ทีมนี้ยังไม่ได้เขียน)')}</div><p class="lbl">เหตุผลของจำเลย · ${esc(r.dn)}</p><div class="ad" style="font-size:14px;white-space:pre-wrap">${esc(rp.d||'(ทีมนี้ยังไม่ได้เขียน)')}</div>`;
+      body=`<h2>ศาลจริยธรรม</h2><p class="sub">รอบที่ ${r.id} · โจทก์ <b>${esc(r.pn)}</b> vs จำเลย <b>${esc(r.dn)}</b> · ศาลแบบเขียน ไม่ต้องขึ้นพูด</p>${cardHtml(c)}`;
+      if(side!=='j'){ body+=`<div class="note"><b>ทีมของเราเป็น${side==='p'?'โจทก์':'จำเลย'}</b> · รอเพื่อนลูกขุนอ่านเหตุผลของทั้งสองฝ่ายแล้วโหวต · ไม่ต้องขึ้นพูดหน้าห้อง</div>${args}${moves}`; }
+      else if(r.status==='argue'){ body+=`<div class="note">อ่านเหตุผลของทั้งสองฝ่าย แล้วคิดว่าฝั่งไหนมีเหตุผลมากกว่า · เมื่ออาจารย์เปิดโหวตจะมีปุ่มโหวตขึ้นที่นี่</div>${args}${moves}`; }
+      else if(r.status==='vote'){ const mv=r.voted; body+=`${args}<p class="lbl">คุณเป็นลูกขุน · เลือกฝ่ายที่มีเหตุผลมากกว่า</p><div class="row"><button class="opt" data-s="p" aria-pressed="${JV.side==='p'||(!JV.side&&mv==='p')}">โจทก์<small>${esc(r.pn)}</small></button><button class="opt" data-s="d" aria-pressed="${JV.side==='d'||(!JV.side&&mv==='d')}">จำเลย<small>${esc(r.dn)}</small></button></div>
         <p class="lbl">คำถามข้อไหนตัดสินสำหรับคุณ</p><div class="row">${MOVES.map((m,i)=>`<button class="opt" data-q="${i+1}" aria-pressed="${JV.q===i+1}">${m[0]}</button>`).join('')}</div>
         <p class="lbl">เหตุผลสั้น ๆ <small>(ไม่บังคับ)</small></p><textarea id="jr" maxlength="160" style="min-height:50px" placeholder="เพราะ…">${esc(JV.reason||'')}</textarea>
         <div style="margin-top:8px"><button class="btn" id="jgo">${mv?'เปลี่ยนคำโหวต':'ส่งคำโหวต'}</button></div>${mv?`<p class="ok" style="color:var(--green)">โหวตแล้ว · เปลี่ยนได้จนกว่าอาจารย์จะปิดโหวต</p>`:''}`; }
       else { const rs=r.result||{}, tot=(rs.p||0)+(rs.d||0), pp=tot?Math.round(rs.p/tot*100):50;
-        body+=`<p class="lbl">ผลโหวตลูกขุน</p><div class="vsbar"><div style="width:${pp}%;background:#2f7fc1">โจทก์ ${rs.p||0}</div><div style="width:${100-pp}%;background:#c8402e">จำเลย ${rs.d||0}</div></div>
+        body+=`${args}<p class="lbl">ผลโหวตลูกขุน</p><div class="vsbar"><div style="width:${pp}%;background:#2f7fc1">โจทก์ ${rs.p||0}</div><div style="width:${100-pp}%;background:#c8402e">จำเลย ${rs.d||0}</div></div>
         <p>${rs.loser?`ทีม <b>${esc(rs.loser===r.p?r.pn:r.dn)}</b> เสียหัวใจ ${rs.dmg} ดวง (โล่รับก่อน)`:'เสมอกัน · ไม่มีใครเสียหัวใจ'}</p>
         ${rs.byq?`<p class="sub">คำถามที่ลูกขุนใช้ตัดสิน: ${MOVES.map((m,i)=>m[0]+' '+(rs.byq[i+1]||0)).join(' · ')}</p>`:''}<p class="note">รอฟังอาจารย์สรุป: ฝ่ายไหนเสียงเบาที่สุดในเรื่องนี้ แล้วใครพูดแทนเขา</p>`; }
     }
