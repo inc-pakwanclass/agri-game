@@ -137,8 +137,8 @@ end $$;
 create or replace function gs_e_host_reset(p_pin text) returns boolean language plpgsql security definer set search_path = public as $$
 begin
   if not gs_is_host(p_pin) then raise exception 'PIN ไม่ถูกต้อง'; end if;
-  delete from gs_e_jury; delete from gs_e_court; delete from gs_e_audit; delete from gs_e_vote; delete from gs_e_exit; delete from gs_e_spin;
-  delete from gs_e_member; delete from gs_e_team; delete from gs_e_pres;
+  delete from gs_e_jury where true; delete from gs_e_court where true; delete from gs_e_audit where true; delete from gs_e_vote where true; delete from gs_e_exit where true; delete from gs_e_spin where true;
+  delete from gs_e_member where true; delete from gs_e_team where true; delete from gs_e_pres where true;
   update gs_e_state set stage = 'lobby', batch = null, prep_until = null, winners = '{}' where id = 1; return true;
 end $$;
 
