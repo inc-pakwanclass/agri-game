@@ -189,7 +189,6 @@ const BUILDINGS = [
   {key:'spin', name:'Truth or Spin', sub:'เควสต์ 1 · ทายโฆษณา', icon:'🎰', x:1250, y:965,  w:300, h:230, roof:'#FF3B6B', wall:'#FFC21A', style:'block', v:3, floors:5, feat:'billboard'},
   {key:'court',name:'ศาลจริยธรรม',   sub:'เควสต์ 2 · เถียงและโหวต', icon:'⚖️', x:2200, y:355,  w:300, h:240, roof:'#6A3F8C', wall:'#F1EBE0', style:'block', v:0, floors:4, feat:'civic'},
   {key:'audit',name:'Ethics Audit',  sub:'เควสต์ 3 · ตรวจบูธเพื่อน', icon:'🔍', x:2250, y:965, w:300, h:230, roof:'#17B6FF', wall:'#EEF2F6', style:'block', v:1, floors:6, feat:'dome'},
-  {key:'exit', name:'Exit Ticket',   sub:'เควสต์ 5 · ปิดคาบ', icon:'🎟️', x:2250,  y:1505,  w:300, h:230, roof:'#2ED47A', wall:'#FFB347', style:'block', v:4, floors:6, feat:'tank'},
 ];
 BUILDINGS.splice(3,0,{key:'expo', name:'Brand Expo', sub:'เควสต์ 4 · ทายและโหวตแบรนด์เพื่อน', icon:'🎪', link:'brand.html', x:1250, y:355, w:300, h:230, roof:'#FF7A1A', wall:'#FFF3C4', style:'block', v:2, floors:4, feat:'billboard'});
 BUILDINGS.forEach(b => { b.door = {x:b.x+b.w/2, y:b.y+b.h+18}; });
@@ -984,8 +983,8 @@ const CARDS=[
 const AUDITQ=[['จริงไหม','ข้อความและภาพ เช่น “ปลอดภัย/ธรรมชาติ/ยั่งยืน” มีหลักฐานหรือเงื่อนไขกำกับหรือไม่'],['ใครได้ ใครเสีย','เล่าถึงเกษตรกร/ชุมชนอย่างมีศักดิ์ศรีไหม มีใครถูกพูดถึงทางลบโดยไม่มีหลักฐานไหม'],['เปิดเผยครบไหม','ระบุว่าเป็นโฆษณา/ภาพสมมติหรือ AI/ข้อจำกัดของสินค้าหรือไม่'],['ยินยอมไหม','ภาพ เรื่องเล่า ภูมิปัญญา มีเจ้าของรู้และอนุญาตหรือไม่ (ถ้าเป็นภาพสมมติ ต้องบอกให้ชัด)']];
 const SCORE=[['1','มีปัญหา'],['2','พอใช้ / ควรปรับ'],['3','ชัดเจน']];
 const KITL={bname:'ชื่อแบรนด์',tagline:'สโลแกน',position:'จุดยืน',story1:'เรื่องเล่า 1',story2:'เรื่องเล่า 2',story3:'เรื่องเล่า 3',voice:'น้ำเสียง',target:'กลุ่มเป้าหมาย',insight1:'อินไซต์',colors:'สี',imagery:'ภาพ',logo:'โลโก้',intro:'ข้อความเปิดตัว'};
-const STAGES=[['lobby','รอเริ่ม'],['spin','Truth or Spin'],['deal','แจกการ์ด+เตรียม'],['court','ศาลจริยธรรม'],['audit','Ethics Audit'],['exit','Exit Ticket'],['done','จบคาบ']];
-const STAGE_BLD={spin:'spin',deal:'court',court:'court',audit:'audit',code:'audit',vote:'vote',exit:'exit'};
+const STAGES=[['lobby','รอเริ่ม'],['spin','Truth or Spin'],['deal','แจกการ์ด+เตรียม'],['court','ศาลจริยธรรม'],['audit','Ethics Audit'],['vote','Brand Expo · ทายและโหวต'],['done','จบคาบ']];
+const STAGE_BLD={spin:'spin',deal:'court',court:'court',audit:'audit',code:'audit',vote:'expo',exit:'audit'};
 const stName = k => (STAGES.find(s=>s[0]===k)||[,k])[1];
 const hidTeam = {};
 
