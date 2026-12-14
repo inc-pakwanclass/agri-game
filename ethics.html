@@ -1330,7 +1330,7 @@ function hostDraw(){
   $$('[data-vd]').forEach(x=>x.onclick=()=>hostCall('gs_e_host_verdict',{p_h:x.dataset.vh,p_team:+x.dataset.vt,p_verdict:x.dataset.vd},'ตัดสินแล้ว'));
   $$('[data-rp]').forEach(x=>x.onclick=async()=>{ try{ const rows=await rpc('gs_e_host_report',{p_pin:H.pin,p_kind:x.dataset.rp}); H.rep=reportHtml(x.dataset.rp,rows); H.repK=x.dataset.rp; H.repRows=rows; $('#rep').innerHTML=H.rep; const d=$('#dl'); if(d) d.onclick=()=>dlCsv(x.dataset.rp,rows); }catch(e){ toast(e.message); } });
   { const d=$('#dl'); if(d&&H.repRows) d.onclick=()=>dlCsv(H.repK,H.repRows); }
-  $('#hReset').onclick=()=>{ if(prompt('พิมพ์ ล้าง เพื่อยืนยันการลบข้อมูลเกาะ 3 ทั้งหมด')==='ล้าง') hostCall('gs_e_host_reset',{},'ล้างแล้ว'); };
+  $('#hReset').onclick=()=>{ const a=(prompt('พิมพ์ ล้าง เพื่อยืนยันการลบข้อมูลเกาะ 3 ทั้งหมด')||'').replace(/[\s\u200b\u0e3a]/g,'').normalize('NFC').toLowerCase(); if(a==='ล้าง'||a==='ลา้ง'||a==='reset') hostCall('gs_e_host_reset',{},'ล้างแล้ว'); else toast('ยังไม่ได้ล้าง · พิมพ์คำว่า ล้าง ให้ตรง'); };
 }
 function reportHtml(k,rows){
   const cols={audit:['by','byTeam','team','q','note','reply','rnote','verdict'],jury:['round','by','team','side','q','reason'],prep:['team','card','prep'],exit:['sec','team','by','a','q']}[k];
