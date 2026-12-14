@@ -189,9 +189,9 @@ const BUILDINGS = [
   {key:'spin', name:'Truth or Spin', sub:'เควสต์ 1 · ทายโฆษณา', icon:'🎰', x:1250, y:965,  w:300, h:230, roof:'#FF3B6B', wall:'#FFC21A', style:'block', v:3, floors:5, feat:'billboard'},
   {key:'court',name:'ศาลจริยธรรม',   sub:'เควสต์ 2 · เถียงและโหวต', icon:'⚖️', x:2200, y:355,  w:300, h:240, roof:'#6A3F8C', wall:'#F1EBE0', style:'block', v:0, floors:4, feat:'civic'},
   {key:'audit',name:'Ethics Audit',  sub:'เควสต์ 3 · ตรวจบูธเพื่อน', icon:'🔍', x:2250, y:965, w:300, h:230, roof:'#17B6FF', wall:'#EEF2F6', style:'block', v:1, floors:6, feat:'dome'},
-  {key:'exit', name:'Exit Ticket',   sub:'เควสต์ 4 · ปิดคาบ', icon:'🎟️', x:2250,  y:1505,  w:300, h:230, roof:'#2ED47A', wall:'#FFB347', style:'block', v:4, floors:6, feat:'tank'},
+  {key:'exit', name:'Exit Ticket',   sub:'เควสต์ 5 · ปิดคาบ', icon:'🎟️', x:2250,  y:1505,  w:300, h:230, roof:'#2ED47A', wall:'#FFB347', style:'block', v:4, floors:6, feat:'tank'},
 ];
-BUILDINGS.splice(3,0,{key:'expo', name:'Brand Expo', sub:'ไปเดินทายและโหวตแบรนด์เพื่อน', icon:'🎪', link:'brand.html', x:1250, y:355, w:300, h:230, roof:'#FF7A1A', wall:'#FFF3C4', style:'block', v:2, floors:4, feat:'billboard'});
+BUILDINGS.splice(3,0,{key:'expo', name:'Brand Expo', sub:'เควสต์ 4 · ทายและโหวตแบรนด์เพื่อน', icon:'🎪', link:'brand.html', x:1250, y:355, w:300, h:230, roof:'#FF7A1A', wall:'#FFF3C4', style:'block', v:2, floors:4, feat:'billboard'});
 BUILDINGS.forEach(b => { b.door = {x:b.x+b.w/2, y:b.y+b.h+18}; });
 const SPAWN = {x:620, y:1000};
 const CITY_V=[[1000,150,1800],[1850,150,1700]], CITY_H=[[700,160,2900],[1300,160,2900]], ROAD_W=55, WALK_W=34, PARK=[1090,185,1760,610];
